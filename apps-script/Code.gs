@@ -1,7 +1,10 @@
-// 작가의 창 상담 접수: 구글 시트에 저장하고, 시트 주인에게 이메일로 알립니다.
-const SHEET = '상담신청';
-const HEAD = ['접수일시', '이름', '연락처', '지금 단계', '쓰고 싶은 이야기', '관심 분야', '개인정보 동의', '접수번호'];
-const STAGES = ['아이디어만 있음', '쓰는 중', '원고 완성'];
+// 작가의 창 신청 접수: 구글 시트에 저장하고, 시트 주인에게 이메일로 알립니다.
+// 출판 상담, 원고 투고, 교육 신청이 각각 다른 탭에 저장됩니다. [이름, 표시할 말, 최대 글자 수, 최소 글자 수]
+const KINDS = {
+  contact: { sheet: '출판상담', fields: [['name', '이름', 50, 1], ['contact', '연락처', 100, 1], ['stage', '지금 단계', 20, 1], ['topic', '관심 서비스', 100, 0], ['story', '쓰고 싶은 이야기', 3000, 5]] },
+  submit: { sheet: '원고투고', fields: [['name', '이름', 50, 1], ['contact', '연락처', 100, 1], ['title', '작품 제목', 100, 1], ['genre', '분야', 30, 1], ['stage', '원고 상태', 20, 1], ['summary', '작품 소개', 2000, 20], ['sample', '원고 일부', 5000, 0]] },
+  apply: { sheet: '교육신청', fields: [['name', '이름', 50, 1], ['contact', '연락처', 100, 1], ['course', '관심 과정', 100, 1], ['stage', '글쓰기 경험', 40, 1], ['message', '궁금한 점', 1000, 0]] },
+};
 
 function doPost(e) {
   const lock = LockService.getScriptLock();
@@ -9,27 +12,30 @@ function doPost(e) {
     if (!e || !e.postData || e.postData.contents.length > 20000) return reply(false);
     const d = JSON.parse(e.postData.contents);
     if (d.website) return reply(true); // 자동 스팸: 저장하지 않음
-    const t = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
-    const row = { name: t(d.name, 50), contact: t(d.contact, 100), stage: t(d.stage, 20), story: t(d.story, 3000), topic: t(d.topic, 100), id: t(d.id, 40) };
-    if (!row.name || !row.contact || row.story.length < 5 || STAGES.indexOf(row.stage) < 0 || d.agree !== true || !/^[0-9a-f]{24}$/.test(row.id)) return reply(false);
+    const kind = Object.prototype.hasOwnProperty.call(KINDS, d.kind) ? KINDS[d.kind] : null;
+    const id = String(d.id || '');
+    if (!kind || d.agree !== true || !/^[0-9a-f]{24}$/.test(id) || (d.kind === 'submit' && d.rights !== true)) return reply(false);
+    const values = kind.fields.map((f) => String(d[f[0]] == null ? '' : d[f[0]]).trim().slice(0, f[2]));
+    if (values.some((v, i) => v.length < kind.fields[i][3])) return reply(false);
 
     lock.waitLock(15000);
+    const head = ['접수일시'].concat(kind.fields.map((f) => f[1]), ['개인정보 동의', '접수번호']);
     const book = SpreadsheetApp.getActiveSpreadsheet();
-    const sheet = book.getSheetByName(SHEET) || book.insertSheet(SHEET);
-    if (sheet.getLastRow() === 0) { sheet.appendRow(HEAD); sheet.setFrozenRows(1); }
+    const sheet = book.getSheetByName(kind.sheet) || book.insertSheet(kind.sheet);
+    if (sheet.getLastRow() === 0) { sheet.appendRow(head); sheet.setFrozenRows(1); }
     const last = sheet.getLastRow(), from = Math.max(2, last - 199);
-    if (last >= 2 && sheet.getRange(from, HEAD.length, last - from + 1, 1).getValues().some((r) => r[0] === row.id)) return reply(true); // 이미 저장된 접수
+    if (last >= 2 && sheet.getRange(from, head.length, last - from + 1, 1).getValues().some((r) => r[0] === id)) return reply(true); // 이미 저장된 접수
 
     // 수식으로 실행되지 않도록 글자로만 저장
     const safe = (v) => (/^[=+\-@\t\r]/.test(v) ? "'" + v : v);
     const when = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm');
-    const values = [when, row.name, row.contact, row.stage, row.story, row.topic, '동의', row.id].map(safe);
-    sheet.getRange(last + 1, 1, 1, HEAD.length).setNumberFormat('@').setValues([values]);
+    const row = [when].concat(values, ['동의', id]).map(safe);
+    sheet.getRange(last + 1, 1, 1, head.length).setNumberFormat('@').setValues([row]);
     SpreadsheetApp.flush();
 
     try {
-      MailApp.sendEmail(Session.getEffectiveUser().getEmail(), '[작가의 창] 새 상담 신청: ' + row.name.replace(/[\r\n]/g, ' '),
-        ['이름: ' + row.name, '연락처: ' + row.contact, '지금 단계: ' + row.stage, '관심 분야: ' + (row.topic || '선택 안 함'), '', row.story, '', book.getUrl()].join('\n'));
+      MailApp.sendEmail(Session.getEffectiveUser().getEmail(), '[작가의 창] 새 ' + kind.sheet + ': ' + values[0].replace(/[\r\n]/g, ' '),
+        kind.fields.map((f, i) => f[1] + ': ' + (values[i] || '적지 않음')).concat(['', book.getUrl()]).join('\n'));
     } catch (err) { console.error('이메일 알림 실패: ' + err); } // 시트에는 저장된 상태
     return reply(true);
   } catch (err) {

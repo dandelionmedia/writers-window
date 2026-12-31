@@ -1,0 +1,414 @@
+// 작가의 창 홈페이지 만들기: content 폴더의 내용을 읽어 각 페이지를 만듭니다.
+// 실행: build.bat 더블 클릭 또는 node build.mjs
+import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync, readdirSync, rmdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = dirname(fileURLToPath(import.meta.url));
+const fail = (m) => { console.error(`\n[멈춤] ${m}\n기존 홈페이지 파일은 바꾸지 않았습니다.`); process.exit(1); };
+const load = (n) => {
+  try { return JSON.parse(readFileSync(join(ROOT, 'content', `${n}.json`), 'utf8').replace(/^\uFEFF/, '')); }
+  catch (e) { return fail(`content/${n}.json 을 읽지 못했습니다. 쉼표나 따옴표가 빠지지 않았는지 확인해 주세요.\n${e.message}`); }
+};
+const site = load('site'), books = load('books'), authors = load('authors'), { services, process: steps } = load('services');
+const courses = load('courses'), faq = load('faq');
+const posts = load('posts').filter((p) => p.public).sort((a, b) => b.date.localeCompare(a.date));
+
+// ---------- 내용 확인 ----------
+const slugOk = (list, name) => { const seen = new Set(); list.forEach((x) => { if (!/^[a-z0-9-]+$/.test(x.slug || '') || seen.has(x.slug)) fail(`${name}: slug "${x.slug}" 는 영문 소문자, 숫자, - 로만 쓰고 겹치지 않아야 합니다.`); seen.add(x.slug); }); };
+slugOk(books, 'books.json'); slugOk(authors, 'authors.json'); slugOk(courses, 'courses.json'); slugOk(posts, 'posts.json');
+const FORMATS = ['전자책', '종이책'], TYPES = ['공지사항', '출판 이야기'];
+const needImage = (f, where) => { if (f && !existsSync(join(ROOT, 'images', f))) fail(`${where}: images 폴더에 ${f} 파일이 없습니다.`); };
+const needDate = (d, where) => { if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) fail(`${where}: 날짜 "${d}" 는 2027-01-15 처럼 적어 주세요.`); };
+books.forEach((b) => {
+  if (!authors.some((a) => a.slug === b.author)) fail(`books.json: 『${b.title}』의 author "${b.author}" 가 authors.json 에 없습니다.`);
+  if (!b.formats.length || b.formats.some((f) => !FORMATS.includes(f))) fail(`books.json: 『${b.title}』의 formats 는 전자책, 종이책만 쓸 수 있습니다.`);
+  needImage(b.cover, `books.json 『${b.title}』`); if (b.date) needDate(b.date, `books.json 『${b.title}』`);
+});
+authors.forEach((a) => needImage(a.photo, `authors.json ${a.name}`));
+posts.forEach((p) => { needDate(p.date, `posts.json ${p.title}`); needImage(p.image, `posts.json ${p.title}`); if (!TYPES.includes(p.type)) fail(`posts.json: ${p.title} 의 type 은 공지사항 또는 출판 이야기로 적어 주세요.`); });
+const isUrl = (u) => { try { return new URL(u).protocol === 'https:'; } catch { return false; } };
+if (site.domain && !isUrl(site.domain)) fail('site.json: domain 은 https://주소/ 형식으로 적어 주세요.');
+if (site.endpoint && !isUrl(site.endpoint)) fail('site.json: endpoint 는 https:// 로 시작하는 주소여야 합니다.');
+
+// ---------- 도구 ----------
+const LIVE = site.domain ? site.domain.replace(/\/*$/, '/') : '';
+const SHARE = LIVE || site.previewUrl; // 공유 이미지에 쓰는 주소
+const BASE = new URL(SHARE).pathname;
+const h = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const day = (d) => { const [y, m, n] = d.split('-').map(Number); return `<time datetime="${d}">${y}년 ${m}월 ${n}일</time>`; };
+const ver = (f) => createHash('sha1').update(readFileSync(join(ROOT, f))).digest('hex').slice(0, 8);
+const V = Object.fromEntries(['css/site.css', 'js/site.js', 'js/slides.js', 'js/form.js'].map((f) => [f, `${f}?v=${ver(f)}`]));
+const authorOf = (b) => authors.find((a) => a.slug === b.author);
+const booksOf = (a) => books.filter((b) => b.author === a.slug);
+const ext = (url, text, cls = 'more') => `<a class="${cls}" href="${h(url)}" target="_blank" rel="noopener">${h(text)}<span class="sr"> (새 창)</span></a>`;
+const soon = (t = '준비 중') => `<span class="soon">${h(t)}</span>`;
+
+const MENU = [
+  ['about/', '출판사 소개', [['about/#intro', '출판사 소개'], ['about/#philosophy', '출판 철학'], ['about/#ceo', '대표 소개'], ['about/#history', '출판사 연혁']]],
+  ['books/', '도서 소개', [['books/#all', '전체 도서'], ['books/#new', '신간 도서'], ['books/#ebook', '전자책'], ['books/#paper', '종이책']]],
+  ['authors/', '작가 소개', [['authors/#writers', '출간 작가'], ['authors/#interview', '작가 인터뷰'], ['authors/#works', '작가별 도서']]],
+  ['publishing/', '출판 서비스', [['publishing/#process', '출판 절차'], ['publishing/#editing', '원고 교정·교열'], ['publishing/#design', '표지·내지 디자인'], ['publishing/#marketing', '출판 마케팅'], ['publishing/#consult', '원고 투고·상담']]],
+  ['academy/', '작가 아카데미', [['academy/#ebook', '전자책 출판'], ['academy/#paper', '종이책 출판'], ['academy/#ai', 'AI 글쓰기'], ['academy/apply/', '교육 신청'], ['academy/#reviews', '수강 후기']]],
+  ['community/', '커뮤니티', [['community/#notice', '공지사항'], ['community/#stories', '출판 이야기'], ['community/#faq', '자주 묻는 질문'], ['community/#inquiry', '문의하기']]],
+];
+const ICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23173B4B'/%3E%3Cpath d='M8 6h16v20H8z' fill='%23F7F4EC'/%3E%3Cpath d='M16 6v20M8 15h16' stroke='%23173B4B' stroke-width='2'/%3E%3Cpath d='M5 26h22' stroke='%23D5B47F' stroke-width='2.5'/%3E%3C/svg%3E";
+
+const files = new Map();
+// 페이지 하나: 본문 안의 @/ 는 홈페이지 첫 주소를 뜻함
+function page({ path, title, desc, body, ld = [], crumbs = [], js = [], image = 'images/share.jpg', noindex = false, abs = false, bodyClass = '' }) {
+  const root = abs ? BASE : '../'.repeat(path.split('/').length - 1) || './';
+  const top = path.split('/')[0] + '/';
+  const full = path ? `${title} - 작가의 창 출판사` : title;
+  const nav = MENU.map(([u, t, sub], i) => `<li${u === top ? ' class="here"' : ''}>
+<a href="@/${u}"${u === path ? ' aria-current="page"' : ''}>${t}</a><button type="button" class="sub-btn" aria-expanded="false" aria-controls="sub-${i}"><span class="sr">${t} 하위 메뉴</span></button>
+<ul id="sub-${i}">${sub.map(([su, st]) => `<li><a href="@/${su}"${su === path ? ' aria-current="page"' : ''}>${st}</a></li>`).join('')}</ul></li>`).join('\n');
+  const graph = [...ld];
+  if (LIVE && crumbs.length) graph.push({ '@type': 'BreadcrumbList', itemListElement: [['', '홈'], ...crumbs].map(([u, n], i) => ({ '@type': 'ListItem', position: i + 1, name: n, item: LIVE + u })) });
+  const html = `<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${h(full)}</title>
+<meta name="description" content="${h(desc)}">
+${noindex ? '<meta name="robots" content="noindex">\n' : ''}${LIVE && !noindex ? `<link rel="canonical" href="${h(LIVE + path)}">\n<meta property="og:url" content="${h(LIVE + path)}">\n` : ''}<meta property="og:type" content="website">
+<meta property="og:site_name" content="작가의 창">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="${h(full)}">
+<meta property="og:description" content="${h(desc)}">
+<meta property="og:image" content="${h(SHARE + image)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#173B4B">
+<link rel="icon" href="${ICON}">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&display=swap">
+<link rel="stylesheet" href="@/${V['css/site.css']}">
+${graph.length ? `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c')}</script>\n` : ''}<script>document.documentElement.classList.add('js');</script>
+${['js/site.js', ...js].map((f) => `<script src="@/${V[f]}" defer></script>`).join('\n')}
+</head>
+<body${bodyClass ? ` class="${bodyClass}"` : ''}>
+<a class="skip" href="#main">본문 바로가기</a>
+<header class="site-header">
+<a class="logo" href="@/"><img src="@/images/logo.png" width="640" height="200" alt="작가의 창 WRITER'S WINDOW"></a>
+<nav class="site-nav" id="site-nav" aria-label="주 메뉴"><ul class="menu">
+${nav}
+</ul><a class="nav-submit" href="@/submit/">원고 투고</a></nav>
+<a class="btn btn-main head-cta" href="@/contact/"${path === 'contact/' ? ' aria-current="page"' : ''}>출판 상담</a>
+<button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav"><span class="bars" aria-hidden="true"></span><span class="sr">메뉴 열기</span></button>
+</header>
+<main id="main" tabindex="-1">
+${body}
+</main>
+<footer class="site-footer">
+<div class="wrap foot-top">
+<div><p class="foot-name">작가의 창 <span lang="en">Writer's Window</span></p><p>${h(site.slogan)}</p></div>
+<nav aria-label="하단 메뉴">${MENU.map(([u, t]) => `<a href="@/${u}">${t}</a>`).join('')}</nav>
+<nav aria-label="신청">${[['contact/', '출판 상담'], ['submit/', '원고 투고'], ['academy/apply/', '교육 신청']].map(([u, t]) => `<a href="@/${u}">${t}</a>`).join('')}</nav>
+<nav aria-label="관련 사이트">${site.links.map((l) => ext(l.url, l.name, '')).join('')}</nav>
+</div>
+<div class="wrap foot-end">
+<p>대표 ${h(site.ceo)}${site.business.map((b) => `<span>${h(b.name)} ${h(b.value)}</span>`).join('')}${site.email ? `<span>이메일 <a href="mailto:${h(site.email)}">${h(site.email)}</a></span>` : ''}${site.business.length && site.email ? '' : '<span>사업자 정보와 연락처는 준비 중입니다</span>'}</p>
+<p><a href="@/privacy/"><b>개인정보처리방침</b></a><span>이용약관 준비 중</span></p>
+</div>
+</footer>
+<a class="to-top" href="#main" aria-label="맨 위로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 12l6-6 6 6"/></svg><span>TOP</span></a>
+</body>
+</html>
+`;
+  files.set(`${path}${path === '404.html' ? '' : 'index.html'}`, { html: html.replace(/@\//g, root), path, noindex });
+}
+
+// ---------- 되풀이되는 조각 ----------
+const cover = (b, { link, lazy = true, alt = '' } = {}) => {
+  const img = `<img src="@/images/${h(b.cover)}" width="${b.coverW}" height="${b.coverH}"${lazy ? ' loading="lazy"' : ''} alt="${h(alt)}">`;
+  return link ? `<a class="cover" href="${link}"${alt ? '' : ' tabindex="-1" aria-hidden="true"'}>${img}</a>` : `<span class="cover">${img}</span>`;
+};
+// 1기 이야기 글이 공개되어 있을 때만 연결
+const firstLink = (t) => (posts.some((p) => p.slug === 'first-class') ? `<a class="more" href="@/community/first-class/">${t}</a>` : '');
+const TAG = { 전자책: 'ebook', 종이책: 'paper' };
+const bookCard = (b, H = 'h3') => `<article class="book" data-tags="${[...b.formats.map((f) => TAG[f]), b.isNew ? 'new' : ''].join(' ').trim()}">
+<div class="shelf">${cover(b, { link: `@/books/${b.slug}/` })}</div>
+<${H}><a href="@/books/${b.slug}/">${h(b.title)}</a></${H}>
+<p class="book-by">${h(authorOf(b).name)} 지음<span>${h(b.formats.join(', '))}</span></p>
+<p>${h(b.short)}</p>
+${b.buy[0] ? ext(b.buy[0].url, `${b.buy[0].name}에서 책 보기`) : soon('구매 링크 준비 중')}
+</article>`;
+const face = (a, lazy = true) => a.photo
+  ? `<span class="face"><img src="@/images/${h(a.photo)}" width="880" height="1101"${lazy ? ' loading="lazy"' : ''} alt="${h(a.photoAlt)}"></span>`
+  : `<span class="face face-none"><b aria-hidden="true">${h(a.name)}</b><small>사진 준비 중</small></span>`;
+const stepList = `<ol class="steps">${steps.map((s) => `<li><h3>${h(s.name)}</h3><p>${h(s.text)}</p></li>`).join('')}</ol>`;
+const postRow = (p) => `<li><a href="@/community/${p.slug}/"><span class="post-type">${h(p.type)}</span><strong>${h(p.title)}</strong><span class="post-sum">${h(p.summary)}</span>${day(p.date)}</a></li>`;
+const courseRow = (c) => `<li><h3>${h(c.name)}</h3><p>${h(c.text)}</p><dl><div><dt>기간</dt><dd>${h(c.weeks)}</dd></div>${[['대상', c.target], ['일정', c.schedule], ['강사', c.teacher], ['수강료', c.price]].filter((x) => x[1]).map(([k, v]) => `<div><dt>${k}</dt><dd>${h(v)}</dd></div>`).join('')}</dl><span class="soon">${h(c.status)}</span><a class="more" href="@/academy/apply/?course=${c.slug}">신청 안내<span class="sr">: ${h(c.name)}</span></a></li>`;
+const head = (title, text, links = []) => `<section class="page-head"><div class="wrap"><h1>${title}</h1><p>${text}</p>${links.length ? `<nav class="in-page" aria-label="이 페이지의 내용">${links.map(([u, t]) => `<a href="${u}">${t}</a>`).join('')}</nav>` : ''}</div></section>`;
+const closing = (title, text) => `<section class="closing"><div class="wrap"><h2>${title}</h2><p>${text}</p><div class="btns"><a class="btn btn-gold" href="@/contact/">출판 상담 신청하기</a><a class="btn" href="@/submit/">원고 투고하기</a></div></div></section>`;
+const empty = (title, text, link = '') => `<div class="empty"><h3>${title}</h3><p>${text}</p>${link}</div>`;
+
+// ---------- 구조화 데이터 (확인된 사실만) ----------
+const person = (a) => ({ '@type': 'Person', name: a.name, jobTitle: a.role, description: a.short, ...(LIVE ? { url: `${LIVE}authors/${a.slug}/` } : a.links[0] ? { url: a.links[0].url } : {}) });
+const ORG = { '@type': 'Organization', name: '작가의 창', alternateName: site.nameEn, description: site.description, slogan: site.slogan, foundingDate: site.foundingYear, founder: { '@type': 'Person', name: site.ceo }, logo: `${SHARE}images/logo.png`, ...(LIVE ? { url: LIVE } : {}), ...(site.email ? { email: site.email } : {}) };
+const bookLd = (b) => ({ '@type': 'Book', name: b.title, alternativeHeadline: b.subtitle, author: person(authorOf(b)), inLanguage: 'ko', description: b.short, image: `${SHARE}images/${b.cover}`, ...(b.isbn ? { isbn: b.isbn } : {}), ...(b.date ? { datePublished: b.date } : {}), ...(b.publisher ? { publisher: { '@type': 'Organization', name: b.publisher } } : {}), bookFormat: b.formats.includes('종이책') ? 'https://schema.org/Paperback' : 'https://schema.org/EBook', ...(b.buy[0] ? { sameAs: b.buy.map((x) => x.url) } : {}) });
+const FAQ_LD = { '@type': 'FAQPage', mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) };
+
+// ---------- 메인 ----------
+const ceo = authors.find((a) => a.name === site.ceo) || authors[0];
+const newBooks = books.filter((b) => b.isNew).slice(0, 3);
+const heroBooks = [1, 0, 2].map((i) => newBooks[i]).filter(Boolean);
+const COURSE_IDS = [['전자책 출판', 'ebook'], ['종이책 출판', 'paper'], ['AI 글쓰기', 'ai'], ['작가 활동', 'writer']];
+page({
+  path: '', title: '작가의 창 출판사 - 당신의 이야기가 세상을 만나는 창', desc: site.description, js: ['js/slides.js'], ld: [ORG, { '@type': 'WebSite', name: '작가의 창', inLanguage: 'ko', ...(LIVE ? { url: LIVE } : {}) }, ...newBooks.map(bookLd)], bodyClass: 'home',
+  body: `<section class="slides" aria-roledescription="슬라이드" aria-label="작가의 창 소개">
+<div class="slide slide-1 on" role="group" aria-label="1 / 3"><div class="wrap">
+<div class="slide-text"><p class="brand">작가의 창 <span lang="en">Writer's Window</span></p><h1>당신의 이야기가<br>세상을 만나는 창</h1><p>개인의 경험과 지식을 책으로 만들어 독자와 연결하는 출판사입니다.</p>
+<div class="btns"><a class="btn btn-gold" href="@/contact/">출판 상담 신청하기</a><a class="btn" href="@/submit/">원고 투고하기</a></div></div>
+<div class="scene"><div class="light" aria-hidden="true"></div><div class="window" aria-hidden="true"></div><div class="sill">${heroBooks.map((b) => cover(b, { link: `@/books/${b.slug}/`, lazy: false, alt: `${b.title} 상세 보기` })).join('')}</div></div>
+</div></div>
+<div class="slide slide-2" role="group" aria-label="2 / 3"><div class="wrap">
+<div class="slide-text"><h2>책의 주인공은<br>언제나 작가입니다</h2><p>AI는 창작을 돕는 도구로 씁니다. 작가의 경험과 진정성, 사실 확인, 저작권 존중을 중심에 둡니다.</p>
+<div class="btns"><a class="btn btn-main" href="@/about/#philosophy">출판 철학 보기</a></div></div>
+<div class="scene"><div class="window window-photo"><img src="@/images/${h(ceo.photo)}" width="880" height="1101" alt="작가의 창 대표 ${h(ceo.name)}"></div><div class="sill"></div></div>
+</div></div>
+<div class="slide slide-3" role="group" aria-label="3 / 3"><div class="wrap">
+<div class="slide-text"><h2>첫 상담부터<br>홍보까지 함께</h2><p>제목도 원고도 없는 단계에서 시작할 수 있습니다. 나누고 싶은 경험이면 충분합니다.</p>
+<div class="btns"><a class="btn btn-gold" href="@/publishing/">출판 서비스 보기</a></div></div>
+<div class="scene"><ol class="window window-steps">${steps.map((s) => `<li>${h(s.name)}</li>`).join('')}<li class="pane-end" aria-hidden="true"><svg viewBox="0 0 48 40"><path d="M24 9C18 4 10 4 4 6v27c6-2 14-2 20 3 6-5 14-5 20-3V6c-6-2-14-2-20 3zM24 9v27"/></svg></li></ol><div class="sill"></div></div>
+</div></div>
+<div class="slide-nav" hidden><div class="wrap">
+<button type="button" data-to="0">출판사 소개</button><button type="button" data-to="1">책의 원칙</button><button type="button" data-to="2">함께하는 과정</button>
+<button type="button" class="slide-stop" aria-label="자동 넘김 멈추기"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-stop" d="M9 6v12M15 6v12"/><path class="i-play" d="M8 5l11 7-11 7z"/></svg></button>
+</div></div>
+</section>
+
+<section class="sec" aria-labelledby="t-about"><div class="wrap split">
+<h2 id="t-about">생각을 글로,<br>글을 책으로,<br>책을 세상으로</h2>
+<div><p class="lead">자신만의 지식과 경험이 있어도 책으로 정리하는 일은 어렵습니다. 작가의 창은 그 첫 문장부터 독자를 만나는 날까지 곁에서 돕기 위해 시작했습니다.</p>
+<p>교육에서 쓴 원고를 출판으로 잇고, 출간 뒤에는 작가와 책을 알리는 일까지 함께 준비합니다.</p>
+<a class="more" href="@/about/">출판사 소개 보기</a></div>
+</div></section>
+
+<section class="sec sec-white" aria-labelledby="t-service"><div class="wrap">
+<div class="sec-head"><h2 id="t-service">책을 만드는 일,<br>책을 알리는 일</h2><a class="more" href="@/publishing/">출판 서비스 전체 보기</a></div>
+<div class="panes">${[['출판', '전자책과 종이책을 기획부터 유통 등록까지 함께 준비합니다.', 'publishing/#services'], ['교육', '작가 아카데미에서 주제 찾기부터 원고 완성까지 배웁니다.', 'academy/'], ['제작 지원', '교정·교열, 표지와 내지 디자인, EPUB 제작을 돕습니다.', 'publishing/#editing'], ['작가 마케팅', '작가 프로필과 홍보영상, 온라인 홍보를 준비합니다.', 'publishing/#marketing']].map(([t, x, u]) => `<a href="@/${u}"><h3>${t}</h3><p>${x}</p></a>`).join('')}</div>
+</div></section>
+
+<section class="sec" aria-labelledby="t-books"><div class="wrap">
+<div class="sec-head"><h2 id="t-books">신간 도서</h2><a class="more" href="@/books/">전체 도서 보기</a></div>
+<div class="books">${newBooks.length ? newBooks.map((b) => bookCard(b)).join('\n') : empty('새 책을 준비하고 있습니다', '출간하면 이곳에서 소개하겠습니다.')}</div>
+</div></section>
+
+<section class="sec sec-white" aria-labelledby="t-authors"><div class="wrap">
+<div class="sec-head"><h2 id="t-authors">책을 쓴 사람들</h2><a class="more" href="@/authors/">작가 소개 보기</a></div>
+<ul class="people">${authors.slice(0, 3).map((a) => `<li>${face(a)}<div><h3><a href="@/authors/${a.slug}/">${h(a.name)}</a></h3><p class="role">${h(a.role)}</p><p>${h(a.short)}</p>${booksOf(a).map((b) => `<p class="wrote"><a href="@/books/${b.slug}/">『${h(b.title)}』</a></p>`).join('')}</div></li>`).join('')}</ul>
+</div></section>
+
+<section class="sec sec-forest" aria-labelledby="t-academy"><div class="wrap split">
+<div><h2 id="t-academy">작가 아카데미</h2><p>쓰고 싶은 이야기를 원고로, 원고를 책으로 만드는 실습 과정입니다. 일정과 수강료는 준비 중이며 정해지면 알려드립니다.</p><div class="btns"><a class="btn btn-gold" href="@/academy/">교육 과정 보기</a><a class="btn" href="@/academy/apply/">교육 신청 안내</a></div></div>
+<ul class="course-lines">${courses.map((c) => `<li><span>${h(c.name)}</span><span>${h(c.weeks)}</span></li>`).join('')}</ul>
+</div></section>
+
+<section class="sec" aria-labelledby="t-process"><div class="wrap">
+<div class="sec-head"><h2 id="t-process">출판은 이렇게 진행합니다</h2><a class="more" href="@/publishing/#process">출판 절차 자세히 보기</a></div>
+${stepList}
+</div></section>
+
+<section class="sec sec-white" aria-labelledby="t-cases"><div class="wrap split">
+<h2 id="t-cases">4주 동안,<br>세 사람이 세 권을<br>썼습니다</h2>
+<div><p class="lead">2026년 11월 전자책 출판하기 1기 클래스에서 김유성, 김진아, 김용연 작가가 각자의 경험을 책으로 만들었습니다. 세 권 모두 12월에 출간했습니다.</p>
+${firstLink('1기 클래스 이야기 읽기')}
+<dl class="waiting"><div><dt>작가 인터뷰</dt><dd>${soon()}</dd></div><div><dt>수강 후기</dt><dd>${soon()}</dd></div></dl></div>
+</div></section>
+
+<section class="sec" aria-labelledby="t-posts"><div class="wrap">
+<div class="sec-head"><h2 id="t-posts">출판 이야기</h2><a class="more" href="@/community/">커뮤니티 보기</a></div>
+${posts.length ? `<ul class="posts">${posts.slice(0, 3).map(postRow).join('')}</ul>` : empty('첫 글을 준비하고 있습니다', '')}
+</div></section>
+${closing('당신의 이야기는 무엇인가요?', '제목도 원고도 없어도 괜찮습니다.')}`,
+});
+
+// ---------- 출판사 소개 ----------
+page({
+  path: 'about/', title: '출판사 소개', desc: '작가의 창은 김유성 대표가 2026년에 설립한 출판사입니다. 출판 철학, 대표 소개, 연혁을 안내합니다.', ld: [ORG], crumbs: [['about/', '출판사 소개']],
+  body: `${head('출판사 소개', '작가의 생각과 이야기를 세상과 연결하는 창입니다.', [['#intro', '출판사 소개'], ['#philosophy', '출판 철학'], ['#ceo', '대표 소개'], ['#history', '연혁']])}
+<section class="sec" id="intro"><div class="wrap split"><h2>작가의 창은<br>어떤 출판사인가요?</h2><div>
+<p class="lead">작가의 창(Writer's Window)은 개인의 경험과 전문 지식을 책으로 기록하고 독자와 연결하는 출판사입니다.</p>
+<p>강사의 강의 노하우, 직장인의 실무 경험, 소상공인의 사업 이야기, 삶에서 얻은 깨달음은 모두 책의 소재가 됩니다. 전자책에서 시작해 종이책 출판과 작가 발굴로 넓혀 갑니다.</p>
+<dl class="rows"><div><dt>출판사명</dt><dd>작가의 창 (Writer's Window)</dd></div><div><dt>대표</dt><dd>${h(site.ceo)}</dd></div><div><dt>설립</dt><dd>${h(site.foundingYear)}년</dd></div><div><dt>하는 일</dt><dd>전자책·종이책 출판, 출판 교육, 제작 지원, 작가 마케팅</dd></div>${site.business.map((b) => `<div><dt>${h(b.name)}</dt><dd>${h(b.value)}</dd></div>`).join('')}</dl></div></div></section>
+<section class="sec sec-white" id="philosophy"><div class="wrap split"><h2>AI는 도구이고,<br>주인공은 작가입니다</h2><div>
+<p class="lead">${h(site.philosophy)}</p><p>작가의 창은 AI를 창작을 돕는 도구로 씁니다. 작가의 고유한 경험과 진정성, 사실 확인과 저작권 존중을 중심에 둡니다.</p>
+<dl class="rows"><div><dt>지식</dt><dd>경험과 전문 지식을 기록합니다.</dd></div><div><dt>창작</dt><dd>이야기를 독창적인 콘텐츠로 키웁니다.</dd></div><div><dt>성장</dt><dd>쓰고 펴내며 새 역량을 발견합니다.</dd></div><div><dt>소통</dt><dd>책으로 작가와 독자를 연결합니다.</dd></div><div><dt>영감</dt><dd>한 사람의 이야기가 다른 사람의 시작이 됩니다.</dd></div></dl></div></div></section>
+<section class="sec" id="ceo"><div class="wrap split split-photo">${face(ceo)}<div><h2>대표 ${h(ceo.name)}</h2><p class="role">${h(ceo.role)}</p>${ceo.bio.map((p) => `<p>${h(p)}</p>`).join('')}<div class="links"><a class="more" href="@/authors/${ceo.slug}/">작가 ${h(ceo.name)} 보기</a>${ceo.links.slice(0, 1).map((l) => ext(l.url, l.name)).join('')}</div></div></div></section>
+<section class="sec sec-white" id="brands"><div class="wrap"><h2>교육과 출판, 홍보를 잇습니다</h2><dl class="trio"><div><dt>유쌤클래스</dt><dd>AI 글쓰기와 출판 교육으로 예비 작가를 만납니다.</dd></div><div><dt>작가의 창</dt><dd>도서를 기획하고 출판하며 유통을 돕습니다.</dd></div><div><dt>민들레미디어</dt><dd>디자인과 홍보영상, 작가 홈페이지, 온라인마케팅을 맡습니다.</dd></div></dl></div></section>
+<section class="sec" id="history"><div class="wrap split"><h2>출판사 연혁</h2><ol class="history">${site.history.map((x) => `<li>${day(x.date)}<div><strong>${h(x.text)}</strong>${x.note ? `<p>${h(x.note)}</p>` : ''}</div></li>`).join('')}</ol></div></section>
+${closing('함께 만들 다음 책을 기다립니다', '쓰고 싶은 이야기를 들려주세요.')}`,
+});
+
+// ---------- 도서 ----------
+page({
+  path: 'books/', title: '도서 소개', desc: '작가의 창 작가들이 쓴 전자책과 종이책을 소개합니다. 신간, 전자책, 종이책으로 나누어 볼 수 있습니다.', ld: books.map(bookLd), crumbs: [['books/', '도서 소개']],
+  body: `${head('도서 소개', '자신의 경험과 지식을 책으로 옮긴 작가들의 이야기입니다.')}
+<section class="sec sec-tight"><div class="wrap">
+<div class="filters" role="group" aria-label="도서 분류" hidden>${[['all', '전체 도서'], ['new', '신간 도서'], ['ebook', '전자책'], ['paper', '종이책']].map(([k, t]) => `<button type="button" data-filter="${k}" aria-pressed="${k === 'all'}">${t}</button>`).join('')}</div>
+<p class="count" role="status"></p>
+<h2 class="sr">도서 목록</h2>
+<div class="books" data-list>${books.map((b) => bookCard(b)).join('\n')}</div>
+<div class="empty" data-empty hidden><h3>아직 소개할 책이 없습니다</h3><p>이 분류의 책은 출간하면 소개하겠습니다.</p></div>
+</div></section>
+${closing('다음 책은 당신의 이야기일 수 있습니다', '원고가 있다면 투고를, 아직 없다면 상담을 이용해 주세요.')}`,
+});
+books.forEach((b) => {
+  const a = authorOf(b), spec = [['저자', `<a href="@/authors/${a.slug}/">${h(a.name)}</a>`], ['발행처', h(b.publisher)], ['발행일', b.date ? day(b.date) : ''], ['형식', h([b.formats.join(', '), b.file].filter(Boolean).join(', '))], ['분야', h(b.subject)], ['ISBN', h(b.isbn)]];
+  page({
+    path: `books/${b.slug}/`, title: `${b.title} (${a.name})`, desc: `${a.name} 지음. ${b.short}`, ld: [bookLd(b)], crumbs: [['books/', '도서 소개'], [`books/${b.slug}/`, b.title]],
+    body: `<section class="book-top"><div class="wrap"><div class="shelf">${cover(b, { lazy: false, alt: `『${b.title}』 표지` })}</div><div>
+<p class="back"><a href="@/books/">도서 소개</a></p><h1>${h(b.title)}</h1><p class="lead">${h(b.subtitle)}</p>
+<dl class="rows">${spec.map(([k, v]) => `<div><dt>${k}</dt><dd>${v || soon()}</dd></div>`).join('')}</dl>
+<div class="btns">${b.buy.length ? b.buy.map((x) => ext(x.url, `${x.name}에서 책 보기`, 'btn btn-main')).join('') : soon('구매 링크 준비 중')}</div>${b.note ? `<p class="small">${h(b.note)}</p>` : ''}</div></div></section>
+<section class="sec sec-white"><div class="wrap split"><h2>책 소개</h2><div>${b.intro.map((p, i) => `<p${i ? '' : ' class="lead"'}>${h(p)}</p>`).join('')}${b.readers ? `<h3>이런 분께 권합니다</h3><p>${h(b.readers)}</p>` : ''}</div></div></section>
+${b.toc.length ? `<section class="sec"><div class="wrap split"><h2>차례</h2><ol class="toc">${b.toc.map((t) => `<li>${h(t)}</li>`).join('')}</ol></div></section>` : ''}
+<section class="sec sec-white"><div class="wrap split split-photo">${face(a)}<div><h2>${h(a.name)}</h2><p class="role">${h(a.role)}</p><p>${h(a.bio[0])}</p><a class="more" href="@/authors/${a.slug}/">작가 소개 보기</a></div></div></section>
+${books.length > 1 ? `<section class="sec"><div class="wrap"><h2>함께 볼 책</h2><div class="books books-two">${books.filter((x) => x !== b).slice(0, 3).map((x) => bookCard(x)).join('\n')}</div></div></section>` : ''}`,
+  });
+});
+
+// ---------- 작가 ----------
+const interviews = authors.filter((a) => a.interview);
+page({
+  path: 'authors/', title: '작가 소개', desc: `작가의 창과 함께한 ${authors.map((a) => a.name).join(', ')} 작가와 작가별 도서를 소개합니다.`, crumbs: [['authors/', '작가 소개']],
+  body: `${head('작가 소개', '자신의 이야기를 책으로 옮긴 사람들입니다.', [['#writers', '출간 작가'], ['#interview', '작가 인터뷰'], ['#works', '작가별 도서']])}
+<section class="sec" id="writers"><div class="wrap"><h2>출간 작가</h2><ul class="people people-big">${authors.map((a) => `<li>${face(a)}<div><h3><a href="@/authors/${a.slug}/">${h(a.name)}</a></h3><p class="role">${h(a.role)}</p><p>${h(a.short)}</p><a class="more" href="@/authors/${a.slug}/">작가 소개 보기<span class="sr">: ${h(a.name)}</span></a></div></li>`).join('')}</ul></div></section>
+<section class="sec sec-white" id="interview"><div class="wrap split"><h2>작가 인터뷰</h2>${interviews.length ? `<ul class="plain">${interviews.map((a) => `<li>${ext(a.interview, `${a.name} 작가 인터뷰`)}</li>`).join('')}</ul>` : empty('첫 인터뷰를 준비하고 있습니다', '책을 쓰게 된 계기와 집필 과정을 작가에게 직접 듣겠습니다.')}</div></section>
+<section class="sec" id="works"><div class="wrap split"><h2>작가별 도서</h2><dl class="rows works">${authors.map((a) => `<div><dt>${h(a.name)}</dt><dd>${booksOf(a).map((b) => `<a href="@/books/${b.slug}/">『${h(b.title)}』</a>`).join('<br>') || soon()}</dd></div>`).join('')}</dl></div></section>
+${closing('작가의 이름으로 만날 날을 기다립니다', '첫 책을 준비하는 분도 상담할 수 있습니다.')}`,
+});
+authors.forEach((a) => page({
+  path: `authors/${a.slug}/`, title: `${a.name} 작가`, desc: `${a.role} ${a.name}. ${a.short}`, ld: [person(a)], crumbs: [['authors/', '작가 소개'], [`authors/${a.slug}/`, a.name]],
+  body: `<section class="author-top"><div class="wrap split split-photo">${face(a, false)}<div><p class="back"><a href="@/authors/">작가 소개</a></p><h1>${h(a.name)}</h1><p class="role">${h(a.role)}</p>${a.bio.map((p) => `<p>${h(p)}</p>`).join('')}${a.links.length ? `<div class="links">${a.links.map((l) => ext(l.url, l.name)).join('')}</div>` : ''}</div></div></section>
+<section class="sec sec-white"><div class="wrap"><h2>${h(a.name)} 작가의 책</h2><div class="books books-two">${booksOf(a).map((b) => bookCard(b)).join('\n') || empty('다음 책을 준비하고 있습니다', '')}</div></div></section>
+<section class="sec"><div class="wrap split"><h2>작가 인터뷰</h2>${a.interview ? ext(a.interview, '인터뷰 읽기') : empty('인터뷰를 준비하고 있습니다', '공개하면 이곳에서 읽을 수 있습니다.')}</div></section>`,
+}));
+
+// ---------- 출판 서비스 ----------
+page({
+  path: 'publishing/', title: '출판 서비스', desc: '전자책·종이책 출판, 원고 교정·교열, 표지·내지 디자인, 출판 마케팅까지 상담부터 홍보까지의 절차를 안내합니다.', crumbs: [['publishing/', '출판 서비스']],
+  ld: services.map((s) => ({ '@type': 'Service', name: s.name, description: s.short, provider: { '@type': 'Organization', name: '작가의 창' } })),
+  body: `${head('출판 서비스', '상담에서 시작해 원고와 디자인, 출간과 홍보까지 이어집니다.', [['#process', '출판 절차'], ['#services', '서비스 구성'], ['#editing', '원고 교정·교열'], ['#design', '표지·내지 디자인'], ['#marketing', '출판 마케팅'], ['#consult', '원고 투고·상담']])}
+<section class="sec" id="process"><div class="wrap"><h2>출판 절차</h2>${stepList}</div></section>
+<section class="sec sec-white" id="services"><div class="wrap"><h2>서비스 구성</h2><div class="service-list">${services.map((s) => `<article id="s-${s.id}"><h3>${h(s.name)}</h3><p>${h(s.short)}</p><ul>${s.items.map((i) => `<li>${h(i)}</li>`).join('')}</ul></article>`).join('')}</div>
+<p class="notice">서비스별 제공 범위와 비용, 작업 기간은 준비 중입니다. 원고 상태와 책의 형식에 따라 달라 상담에서 안내합니다.</p></div></section>
+<section class="sec" id="editing"><div class="wrap split"><h2>원고 교정·교열</h2><div><p class="lead">맞춤법부터 문장의 흐름, 사실 관계까지 독자의 눈으로 다시 읽습니다.</p><dl class="rows"><div><dt>교정</dt><dd>맞춤법과 띄어쓰기, 잘못 쓴 글자를 바로잡습니다.</dd></div><div><dt>교열</dt><dd>어색한 문장과 표현, 앞뒤가 맞지 않는 내용을 다듬습니다.</dd></div><div><dt>사실 확인</dt><dd>숫자와 인용, 출처를 작가와 함께 확인합니다.</dd></div></dl></div></div></section>
+<section class="sec sec-white" id="design"><div class="wrap split"><h2>표지·내지 디자인</h2><div><p class="lead">책의 첫인상과 읽는 편안함을 함께 만듭니다.</p><dl class="rows"><div><dt>표지</dt><dd>책의 주제와 독자에 맞는 표지를 디자인합니다.</dd></div><div><dt>내지</dt><dd>글자와 여백, 그림의 위치를 읽기 편하게 편집합니다.</dd></div><div><dt>EPUB</dt><dd>휴대폰과 전자책 단말기에서 읽는 파일로 만듭니다.</dd></div></dl></div></div></section>
+<section class="sec" id="marketing"><div class="wrap split"><h2>출판 마케팅</h2><div><p class="lead">책이 나온 다음, 독자가 책과 작가를 알아볼 수 있게 준비합니다.</p><ul class="ticks">${services.find((s) => s.id === 'branding')?.items.map((i) => `<li>${h(i)}</li>`).join('') || ''}</ul></div></div></section>
+<section class="sec sec-white" id="consult"><div class="wrap"><h2>원고 투고·상담</h2><div class="choice"><a href="@/contact/"><h3>출판 상담</h3><p>아이디어만 있거나 원고를 쓰는 중이라면 상담에서 시작하세요.</p><span class="more">상담 신청하기</span></a><a href="@/submit/"><h3>원고 투고</h3><p>완성했거나 거의 다 쓴 원고가 있다면 원고를 소개해 주세요.</p><span class="more">투고하기</span></a></div></div></section>`,
+});
+
+// ---------- 아카데미 ----------
+const group = ([g, id]) => `<section class="sec${id === 'paper' || id === 'writer' ? ' sec-white' : ''}" id="${id}"><div class="wrap split"><h2>${g}</h2><ul class="courses">${courses.filter((c) => c.group === g).map(courseRow).join('') || `<li>${soon()}</li>`}</ul></div></section>`;
+page({
+  path: 'academy/', title: '작가 아카데미', desc: '전자책 출판, 종이책 출판, AI 글쓰기 등 작가의 창이 준비하는 교육 과정과 기간을 안내합니다.', crumbs: [['academy/', '작가 아카데미']],
+  body: `${head('작가 아카데미', '매주 결과물을 하나씩 남기며 자신의 책에 가까워지는 실습 과정입니다.', [['#ebook', '전자책 출판'], ['#paper', '종이책 출판'], ['#ai', 'AI 글쓰기'], ['@/academy/apply/', '교육 신청'], ['#reviews', '수강 후기']])}
+<div class="wrap"><p class="notice notice-top">지금 모집 중인 과정은 없습니다. 아래 기간은 준비 중인 계획이며, 일정과 강사, 수강료는 정해지는 대로 알려드립니다.</p></div>
+${COURSE_IDS.map(group).join('\n')}
+<section class="sec" id="first"><div class="wrap split"><div><h2>1기 클래스는<br>이렇게 진행했습니다</h2><p>2026년 11월에 진행한 전자책 출판하기 과정입니다.</p>${firstLink('1기 이야기 읽기')}</div><ol class="weeks"><li><b>1주</b><div><h3>주제 선정과 목차 기획</h3><p>주제, 가제, 목차</p></div></li><li><b>2주</b><div><h3>AI를 활용한 원고 집필</h3><p>전자책 원고 초안</p></div></li><li><b>3주</b><div><h3>원고 완성과 전자책 디자인</h3><p>최종 원고, 표지, 전자책 파일</p></div></li><li><b>4주</b><div><h3>최종 점검과 출판 도전</h3><p>전자책 출판 준비</p></div></li></ol></div></section>
+<section class="sec sec-white" id="reviews"><div class="wrap split"><h2>수강 후기</h2>${empty('수강 후기를 준비하고 있습니다', '수강생이 직접 쓰고 공개에 동의한 후기만 싣겠습니다.')}</div></section>
+<section class="closing"><div class="wrap"><h2>다음 과정을 기다리신다면</h2><p>관심 있는 과정을 알려주세요. 일정이 정해지면 안내합니다.</p><div class="btns"><a class="btn btn-gold" href="@/academy/apply/">교육 신청하기</a></div></div></section>`,
+});
+
+// ---------- 커뮤니티 ----------
+const list = (t) => { const x = posts.filter((p) => p.type === t); return x.length ? `<ul class="posts">${x.map(postRow).join('')}</ul>` : empty('아직 올린 글이 없습니다', '새 소식이 생기면 이곳에서 알려드리겠습니다.'); };
+const faqGroups = [...new Set(faq.map((f) => f.group))];
+page({
+  path: 'community/', title: '커뮤니티', desc: '작가의 창 공지사항과 출판 이야기, 출판과 교육에 관해 자주 묻는 질문을 모았습니다.', ld: [FAQ_LD], crumbs: [['community/', '커뮤니티']],
+  body: `${head('커뮤니티', '작가의 창 소식과 책을 만드는 이야기를 나눕니다.', [['#notice', '공지사항'], ['#stories', '출판 이야기'], ['#faq', '자주 묻는 질문'], ['#inquiry', '문의하기']])}
+<section class="sec" id="notice"><div class="wrap"><h2>공지사항</h2>${list('공지사항')}</div></section>
+<section class="sec sec-white" id="stories"><div class="wrap"><h2>출판 이야기</h2>${list('출판 이야기')}</div></section>
+<section class="sec" id="faq"><div class="wrap split"><h2>자주 묻는 질문</h2><div class="faq">${faqGroups.map((g) => `<h3>${h(g)}</h3>${faq.filter((f) => f.group === g).map((f) => `<details><summary>${h(f.q)}</summary><p>${h(f.a)}</p></details>`).join('')}`).join('')}</div></div></section>
+<section class="sec sec-white" id="inquiry"><div class="wrap split"><h2>문의하기</h2><div><p class="lead">출판과 관련한 문의는 상담 양식으로 남겨 주세요.</p><dl class="rows"><div><dt>이메일</dt><dd>${site.email ? `<a href="mailto:${h(site.email)}">${h(site.email)}</a>` : soon()}</dd></div></dl><div class="btns"><a class="btn btn-main" href="@/contact/">출판 상담 신청하기</a></div></div></div></section>`,
+});
+const rich = (lines) => { let out = '', ul = false; for (const l of lines) { const li = l.startsWith('- '); if (li !== ul) { out += li ? '<ul>' : '</ul>'; ul = li; } out += li ? `<li>${h(l.slice(2))}</li>` : l.startsWith('## ') ? `<h2>${h(l.slice(3))}</h2>` : `<p>${h(l)}</p>`; } return out + (ul ? '</ul>' : ''); };
+posts.forEach((p) => page({
+  path: `community/${p.slug}/`, title: p.title, desc: p.summary, crumbs: [['community/', '커뮤니티'], [`community/${p.slug}/`, p.title]], image: p.image ? `images/${p.image}` : undefined,
+  ld: [{ '@type': 'Article', headline: p.title, description: p.summary, datePublished: p.date, inLanguage: 'ko', author: { '@type': 'Organization', name: '작가의 창' }, image: `${SHARE}images/${p.image || 'share.jpg'}` }],
+  body: `<article class="article"><header><p class="back"><a href="@/community/#${p.type === '공지사항' ? 'notice' : 'stories'}">${h(p.type)}</a></p><h1>${h(p.title)}</h1>${day(p.date)}</header>${p.image ? `<img src="@/images/${h(p.image)}" alt="${h(p.imageAlt)}">` : ''}${rich(p.body)}${p.source ? ext(p.source.url, p.source.name) : ''}</article>
+<section class="sec sec-white"><div class="wrap"><h2>다른 글</h2><ul class="posts">${posts.filter((x) => x !== p).slice(0, 3).map(postRow).join('')}</ul></div></section>`,
+}));
+
+// ---------- 신청 양식 ----------
+const OPEN = Boolean(site.endpoint);
+const label = (f) => `${h(f.t)}${f.req ? '' : ' <small>선택</small>'}`;
+function field(f) {
+  const attrs = `name="${f.n}"${f.req ? ' required' : ''} aria-describedby="${f.help ? `help-${f.n} ` : ''}err-${f.n}"`;
+  const err = `<p class="err" id="err-${f.n}" role="alert"></p>`, help = f.help ? `<p class="help" id="help-${f.n}">${h(f.help)}</p>` : '';
+  if (f.k === 'check') return `<fieldset class="field" data-k="check" data-n="${f.n}"><legend>${label(f)}</legend><div class="checks">${f.o.map((o) => `<label><input type="checkbox" name="${f.n}" value="${h(o)}"><span>${h(o)}</span></label>`).join('')}</div>${err}</fieldset>`;
+  if (f.k === 'agree') return `<div class="field agree" data-k="agree" data-n="${f.n}" data-e="${h(f.e)}"><label><input type="checkbox" ${attrs}><span>${f.t}</span></label>${err}</div>`;
+  const id = `f-${f.n}`;
+  const input = f.k === 'select' ? `<select id="${id}" ${attrs}><option value="">골라 주세요</option>${f.o.map(([v, t]) => `<option value="${h(v)}">${h(t)}</option>`).join('')}</select>`
+    : f.k === 'long' ? `<textarea id="${id}" ${attrs} rows="${f.rows || 6}" maxlength="${f.max}"></textarea>`
+    : `<input id="${id}" type="text" ${attrs} maxlength="${f.max}"${f.auto ? ` autocomplete="${f.auto}"` : ''}>`;
+  return `<div class="field" data-k="${f.k}" data-n="${f.n}" data-e="${h(f.e || '')}"${f.min ? ` data-min="${f.min}"` : ''}><label for="${id}">${label(f)}</label>${help}${input}${err}</div>`;
+}
+const opt = (...a) => a.map((x) => [x, x]);
+const WHO = [{ n: 'name', k: 'text', t: '이름', req: 1, max: 50, auto: 'name', e: '이름을 적어 주세요.' }, { n: 'contact', k: 'contact', t: '이메일 또는 전화번호', req: 1, max: 100, e: '연락받을 이메일이나 전화번호를 적어 주세요.' }];
+const AGREE = (use) => ({ n: 'agree', k: 'agree', req: 1, t: `${use}을 위해 개인정보를 수집하고 이용하는 데 동의합니다. 적은 내용은 ${use}에만 쓰고 끝난 뒤 1년 동안 보관합니다. 동의하지 않으면 신청할 수 없습니다. <a href="@/privacy/" target="_blank" rel="noopener">개인정보처리방침<span class="sr"> (새 창)</span></a>`, e: '개인정보 수집에 동의해야 신청할 수 있습니다.' });
+const FORMS = {
+  contact: { path: 'contact/', title: '출판 상담', intro: '쓰고 싶은 이야기를 두세 문장으로 들려주세요. 제목도 원고도 없어도 괜찮습니다.', button: '상담 신청하기', done: '상담 신청을 받았습니다', side: [['이미 쓴 원고가 있나요?', '원고 투고에서 작품을 소개해 주세요.', 'submit/', '원고 투고하기'], ['교육을 찾고 있나요?', '작가 아카데미에서 과정을 볼 수 있습니다.', 'academy/', '작가 아카데미 보기']],
+    fields: [...WHO, { n: 'stage', k: 'select', t: '지금 단계', req: 1, o: opt('아이디어만 있음', '쓰는 중', '원고 완성'), e: '지금 단계를 골라 주세요.' }, { n: 'topic', k: 'check', t: '관심 있는 서비스', o: services.map((s) => s.name) }, { n: 'story', k: 'long', t: '쓰고 싶은 이야기', req: 1, min: 5, max: 3000, e: '쓰고 싶은 이야기를 한 문장 이상 적어 주세요.' }, AGREE('상담 답변')] },
+  submit: { path: 'submit/', title: '원고 투고', intro: '완성했거나 거의 다 쓴 원고를 소개해 주세요. 작품의 주제와 내용을 읽고 답변드립니다.', button: '투고 신청하기', done: '원고 투고 신청을 받았습니다', side: [['원고 파일은 받지 않습니다', '원고 전체를 안전하게 받을 방법을 준비하고 있습니다. 지금은 소개와 원고 일부만 적어 주세요.'], ['아직 쓰는 중인가요?', '출판 상담에서 시작할 수 있습니다.', 'contact/', '출판 상담 신청하기']],
+    fields: [...WHO, { n: 'title', k: 'text', t: '작품 제목', req: 1, max: 100, e: '작품 제목을 적어 주세요. 가제도 괜찮습니다.' }, { n: 'genre', k: 'select', t: '분야', req: 1, o: opt('에세이', '소설·시', '실용·취미', '경제·경영', '자기계발', '인문·교육', 'IT·기술', '기타'), e: '분야를 골라 주세요.' }, { n: 'stage', k: 'select', t: '원고 상태', req: 1, o: opt('일부 완성', '초고 완성', '퇴고 완료'), e: '원고 상태를 골라 주세요.' }, { n: 'summary', k: 'long', t: '작품 소개', req: 1, min: 20, max: 2000, help: '주제와 예상 독자, 줄거리나 차례를 적어 주세요.', e: '작품 소개를 20자 이상 적어 주세요.' }, { n: 'sample', k: 'long', t: '원고 일부', max: 5000, rows: 8, help: '보여주고 싶은 부분을 5,000자까지 붙여 넣을 수 있습니다.' }, { n: 'rights', k: 'agree', req: 1, t: '직접 쓴 원고이며 투고할 권리가 있습니다.', e: '투고할 권리가 있는 원고인지 확인해 주세요.' }, AGREE('투고 검토와 답변')] },
+  apply: { path: 'academy/apply/', title: '교육 신청', intro: '관심 있는 과정을 알려주세요. 지금 모집 중인 과정은 없으며, 일정이 정해지면 안내합니다.', button: '교육 신청하기', done: '교육 신청을 받았습니다', side: [['과정을 아직 못 골랐나요?', '과정별 내용과 기간을 먼저 살펴보세요.', 'academy/', '교육 과정 보기']],
+    fields: [...WHO, { n: 'course', k: 'select', t: '관심 과정', req: 1, o: courses.map((c) => [c.slug, `${c.name} (${c.weeks})`]), e: '관심 과정을 골라 주세요.' }, { n: 'stage', k: 'select', t: '글쓰기 경험', req: 1, o: opt('처음 써 봅니다', '블로그나 SNS에 써 봤습니다', '책을 내 봤습니다'), e: '글쓰기 경험을 골라 주세요.' }, { n: 'message', k: 'long', t: '궁금한 점', max: 1000, rows: 4 }, AGREE('교육 안내')] },
+};
+Object.entries(FORMS).forEach(([kind, f]) => page({
+  path: f.path, title: f.title, desc: f.intro, js: ['js/form.js'], crumbs: kind === 'apply' ? [['academy/', '작가 아카데미'], [f.path, f.title]] : [[f.path, f.title]],
+  body: `${head(f.title, f.intro)}
+<section class="sec sec-tight"><div class="wrap form-wrap"><div>
+${OPEN ? '' : '<p class="notice form-off"><strong>온라인 접수를 준비하고 있습니다.</strong> 지금은 양식을 작성해도 전송되거나 저장되지 않습니다.</p>'}
+<form class="form" data-kind="${kind}" data-endpoint="${h(site.endpoint)}" data-email="${h(site.email)}" data-button="${f.button}" method="post" novalidate>
+${f.fields.map(field).join('\n')}
+<div class="trap" aria-hidden="true"><label>비워 두세요 <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+<button class="btn btn-main" type="submit">${OPEN ? f.button : '작성 내용 확인하기'}</button>
+<p class="form-msg" role="status"></p>
+<noscript><p class="notice">신청하려면 브라우저의 자바스크립트를 켜 주세요.</p></noscript>
+</form>
+<div class="done" tabindex="-1" hidden><h2>${f.done}</h2><p>적어 주신 연락처로 답변드리겠습니다.</p><a class="more" href="@/">홈으로 가기</a></div>
+</div><aside aria-label="함께 볼 안내">${f.side.map(([t, x, u, l]) => `<div><h2>${t}</h2><p>${x}</p>${u ? `<a class="more" href="@/${u}">${l}</a>` : ''}</div>`).join('')}</aside></div></section>`,
+}));
+
+// ---------- 정책, 오류 ----------
+page({
+  path: 'privacy/', title: '개인정보처리방침', desc: '작가의 창 출판사가 상담, 투고, 교육 신청에서 받는 개인정보와 보관 기간, 이용자의 권리를 안내합니다.', crumbs: [['privacy/', '개인정보처리방침']],
+  body: `${head('개인정보처리방침', '작가의 창 출판사는 필요한 정보만 받고, 정한 기간이 지나면 지웁니다.')}
+<section class="sec sec-tight"><div class="wrap"><dl class="rows policy">
+<div><dt>받는 정보</dt><dd>공통: 이름, 이메일 또는 전화번호<br>출판 상담: 지금 단계, 관심 있는 서비스(선택), 쓰고 싶은 이야기<br>원고 투고: 작품 제목, 분야, 원고 상태, 작품 소개, 원고 일부(선택)<br>교육 신청: 관심 과정, 글쓰기 경험, 궁금한 점(선택)</dd></div>
+<div><dt>이용 목적</dt><dd>상담 답변, 투고 검토와 답변, 신청한 교육의 안내에만 사용합니다.</dd></div>
+<div><dt>보관 기간</dt><dd>상담, 투고 검토, 교육 안내가 끝난 뒤 1년 동안 보관하고 지웁니다. 그 전에 삭제를 요청하면 바로 지웁니다.</dd></div>
+<div><dt>이용하는 외부 서비스</dt><dd>신청 내용은 Google의 스프레드시트와 이메일 서비스에 저장되며, Google의 해외 서버에서 처리될 수 있습니다. 홈페이지는 GitHub Pages로 제공하고 글꼴은 jsDelivr와 Google Fonts에서 불러오므로, 접속할 때 IP 주소 같은 접속 정보가 이 서비스들에 전달됩니다.</dd></div>
+<div><dt>제3자 제공</dt><dd>받은 정보를 다른 곳에 팔거나 제공하지 않습니다. 법에 따라 요구받은 경우는 예외입니다.</dd></div>
+<div><dt>이용자의 권리</dt><dd>자신의 정보를 보거나 고치거나 지워 달라고 언제든지 요청할 수 있습니다.</dd></div>
+<div><dt>보호책임자</dt><dd>대표 ${h(site.ceo)}, 문의: ${site.email ? `<a href="mailto:${h(site.email)}">${h(site.email)}</a>` : '연락처 준비 중'}</dd></div>
+<div><dt>시행일</dt><dd>온라인 접수를 시작하는 날부터 적용합니다.</dd></div>
+</dl></div></section>`,
+});
+page({ path: '404.html', title: '페이지를 찾을 수 없습니다', desc: '주소가 바뀌었거나 없는 페이지입니다.', noindex: true, abs: true, body: `${head('페이지를 찾을 수 없습니다', '주소가 바뀌었거나 없는 페이지입니다.')}<section class="sec sec-tight"><div class="wrap btns"><a class="btn btn-main" href="@/">홈으로 가기</a><a class="btn" href="@/books/">도서 소개 보기</a></div></section>` });
+
+// ---------- 저장 ----------
+const out = new Map([...files].map(([f, v]) => [f, v.html]));
+// 예전 주소로 들어온 방문자를 새 주소로 보냄
+for (const [old, to] of [['contact.html', 'contact/'], ['privacy.html', 'privacy/']]) out.set(old, `<!DOCTYPE html>\n<html lang="ko"><head><meta charset="UTF-8"><title>작가의 창</title><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url=${to}index.html"></head><body><p><a href="${to}index.html">새 주소로 이동하기</a></p></body></html>\n`);
+if (LIVE) {
+  out.set('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...files.values()].filter((v) => !v.noindex).map((v) => `<url><loc>${h(LIVE + v.path)}</loc></url>`).join('\n')}\n</urlset>\n`);
+  out.set('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${LIVE}sitemap.xml\n`);
+}
+const LOG = join(ROOT, 'content', '.pages');
+const before = existsSync(LOG) ? readFileSync(LOG, 'utf8').split('\n').filter(Boolean) : [];
+for (const [f, html] of out) { mkdirSync(dirname(join(ROOT, f)), { recursive: true }); writeFileSync(join(ROOT, f), html); }
+// 이 프로그램이 전에 만든 페이지 가운데 내용이 없어진 것만 지움
+for (const f of before) {
+  if (out.has(f) || !/^[a-z0-9/-]+\.(html|xml|txt)$/.test(f) || !existsSync(join(ROOT, f))) continue;
+  rmSync(join(ROOT, f)); const d = dirname(join(ROOT, f)); if (d !== ROOT && !readdirSync(d).length) rmdirSync(d);
+}
+writeFileSync(LOG, [...out.keys()].join('\n') + '\n');
+console.log(`완료: 페이지 ${files.size}개를 만들었습니다.`);
+console.log(`- 온라인 접수: ${OPEN ? '연결됨' : '준비 중 (site.json 의 endpoint 가 비어 있음)'}`);
+console.log(`- 운영 도메인: ${LIVE || '미정 (sitemap.xml, robots.txt, 대표 주소는 도메인을 넣으면 만들어집니다)'}`);

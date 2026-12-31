@@ -1,0 +1,25 @@
+{
+  "domain": "",
+  "previewUrl": "https://dandelionmedia.github.io/writers-window/",
+  "endpoint": "",
+  "email": "",
+  "name": "작가의 창",
+  "nameEn": "Writer's Window",
+  "slogan": "당신의 이야기가 세상을 만나는 창",
+  "philosophy": "생각을 글로, 글을 책으로, 책을 세상으로.",
+  "description": "작가의 창(Writer's Window)은 개인의 경험과 지식을 책으로 만들어 독자와 연결하는 출판사입니다. 전자책·종이책 출판, 작가 아카데미, 제작 지원과 작가 마케팅을 안내합니다.",
+  "ceo": "김유성",
+  "foundingYear": "2026",
+  "business": [],
+  "links": [
+    { "name": "유쌤클래스", "url": "https://www.yussamclass.com/" },
+    { "name": "블로그", "url": "https://yussamclass.tistory.com/" }
+  ],
+  "history": [
+    { "date": "2026-11-07", "text": "전자책 출판하기 1기 클래스 시작" },
+    { "date": "2026-11-28", "text": "1기 클래스 4주 과정 마무리" },
+    { "date": "2026-12-10", "text": "1기 작가의 전자책 두 권 출간", "note": "김유성, 김진아 작가" },
+    { "date": "2026-12-15", "text": "출판사 작가의 창 설립 소식 공개", "note": "28명의 의견을 모아 로고 선정" },
+    { "date": "2026-12-17", "text": "1기 작가의 세 번째 전자책 출간", "note": "김용연 작가" }
+  ]
+}

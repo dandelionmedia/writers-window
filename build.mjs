@@ -30,6 +30,7 @@ books.forEach((b) => {
 authors.forEach((a) => needImage(a.photo, `authors.json ${a.name}`));
 posts.forEach((p) => { needDate(p.date, `posts.json ${p.title}`); needImage(p.image, `posts.json ${p.title}`); if (!TYPES.includes(p.type)) fail(`posts.json: ${p.title} 의 type 은 공지사항 또는 출판 이야기로 적어 주세요.`); });
 slugOk(challenge.notices, 'challenge.json notices'); slugOk(challenge.reviews, 'challenge.json reviews'); challenge.notices.forEach((n) => needDate(n.date, `challenge.json ${n.title}`));
+const FT = site.footer; needDate(FT.updated, 'site.json footer.updated');
 const isUrl = (u) => { try { return new URL(u).protocol === 'https:'; } catch { return false; } };
 if (site.domain && !isUrl(site.domain)) fail('site.json: domain 은 https://주소/ 형식으로 적어 주세요.');
 if (site.endpoint && !isUrl(site.endpoint)) fail('site.json: endpoint 는 https:// 로 시작하는 주소여야 합니다.');
@@ -93,7 +94,7 @@ ${noindex ? '<meta name="robots" content="noindex">\n' : ''}${LIVE && !noindex ?
 <meta property="og:image" content="${h(SHARE + image)}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#173B4B">
-${path === '' ? Object.entries(site.searchVerify || {}).filter(([, c]) => c).map(([k, c]) => `<meta name="${k}-site-verification" content="${h(c)}">\n`).join('') : ''}<link rel="icon" sizes="16x16 32x32 48x48" href="@/favicon.ico?v=2">
+${path === '' ? Object.entries(site.searchVerify || {}).filter(([, c]) => c).map(([k, c]) => `<meta name="${k}-site-verification" content="${h(c)}">\n`).join('') : ''}${LIVE ? '<link rel="alternate" type="application/rss+xml" title="작가의 창 새 글" href="@/rss.xml">\n' : ''}<link rel="icon" sizes="16x16 32x32 48x48" href="@/favicon.ico?v=2">
 <link rel="icon" type="image/png" sizes="192x192" href="@/images/icon-192.png?v=2">
 <link rel="apple-touch-icon" href="@/images/icon-192.png?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -119,15 +120,17 @@ ${nav}
 ${body}
 </main>
 <footer class="site-footer">
-<div class="wrap foot-top">
-<div><p class="foot-name">작가의 창 <span lang="en">Writer's Window</span></p><p>${h(site.slogan)}</p></div>
-<nav aria-label="하단 메뉴">${MENU.map(([u, t]) => `<a href="@/${u}">${t}</a>`).join('')}</nav>
-<nav aria-label="신청">${[['contact/', '출판 상담'], ['submit/', '원고 투고'], ['academy/apply/', '교육 신청']].map(([u, t]) => `<a href="@/${u}">${t}</a>`).join('')}</nav>
-<nav aria-label="관련 사이트">${site.links.map((l) => ext(l.url, l.name, '')).join('')}</nav>
-</div>
-<div class="wrap foot-end">
-<p>대표 ${h(site.ceo)}${site.business.map((b) => `<span>${h(b.name)} ${h(b.value)}</span>`).join('')}${site.email ? `<span>이메일 <a href="mailto:${h(site.email)}">${h(site.email)}</a></span>` : ''}${site.business.length && site.email ? '' : '<span>사업자 정보와 연락처는 준비 중입니다</span>'}</p>
-<p><a href="@/privacy/"><b>개인정보처리방침</b></a></p>
+<div class="wrap brands"><p class="brands-title" lang="en">Family Brands</p><ul>${FT.brands.map((b) => { const img = picture(b.image, b.width, b.height, b.name); return `<li>${b.url === '/' ? `<a href="@/" aria-label="작가의 창 첫 화면">${img}</a>` : b.url ? `<a href="${h(b.url)}" target="_blank" rel="noopener" aria-label="${h(b.name)} (새 창)">${img}</a>` : `<span>${img}</span>`}</li>`; }).join('')}</ul></div>
+<div class="wrap foot-info">
+<div><a class="foot-logo" href="@/">${picture('logo-white.png', 700, 220, "작가의 창 WRITER'S WINDOW")}</a>
+<p><b>${h(FT.org)}</b> · ${h(FT.orgRole)}</p>
+<p>${[...(site.email ? [`<span>이메일 <a href="mailto:${h(site.email)}">${h(site.email)}</a></span>`] : []), ...FT.phones.map((t) => `<span>${h(t.name)} <a href="tel:${t.number.replace(/\D/g, '')}">${h(t.number)}</a></span>`)].join(' · ')}</p>
+<p>${ext(FT.site, new URL(FT.site).hostname.replace(/^www\./, ''), '')}</p></div>
+<div><p><b>${h(FT.company)}</b> · <span>대표 ${h(site.ceo)}</span> · <span>사업자등록번호 ${h(FT.businessNo)}</span></p>
+<p>통신판매업신고 ${h(FT.salesNo)}</p>
+<p>${h(FT.address)}</p>
+<p>마지막 업데이트 ${FT.updated.replace(/-/g, '.')} · <a href="@/privacy/"><b>개인정보처리방침</b></a></p>
+<p>© ${FT.updated.slice(0, 4)} ${h(FT.org)} · ${h(FT.company)}. All rights reserved.</p></div>
 </div>
 </footer>
 <a class="to-top" href="#main" aria-label="맨 위로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 12l6-6 6 6"/></svg></a>
@@ -477,6 +480,10 @@ for (const [old, to] of [['contact.html', 'contact/'], ['privacy.html', 'privacy
 if (LIVE) {
   out.set('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...files.values()].filter((v) => !v.noindex).map((v) => `<url><loc>${h(LIVE + v.path)}</loc></url>`).join('\n')}\n</urlset>\n`);
   out.set('CNAME', `${new URL(LIVE).hostname}\n`); // GitHub Pages 에 연결할 도메인
+  // 네이버와 구독 프로그램에 제출하는 새 글 목록 (날짜가 있는 글만)
+  const feed = [...posts.map((p) => [p, `community/${p.slug}/`, p.type]), ...C.notices.map((n) => [n, `challenge/notice/${n.slug}/`, '실행독서챌린지 공지']), ...C.reviews.filter((r) => r.date).map((r) => [r, `challenge/log/${r.slug}/`, '김유성 독서기록'])].sort((a, b) => b[0].date.localeCompare(a[0].date));
+  const rfc = (d) => new Date(`${d}T00:00:00Z`).toUTCString().replace('GMT', '+0900');
+  out.set('rss.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">\n<channel>\n<title>${h(site.name)}</title>\n<link>${h(LIVE)}</link>\n<description>${h(site.description)}</description>\n<language>ko</language>\n<atom:link href="${h(LIVE)}rss.xml" rel="self" type="application/rss+xml"/>\n${feed.map(([x, path, type]) => `<item>\n<title>${h(x.title)}</title>\n<link>${h(LIVE + path)}</link>\n<guid isPermaLink="true">${h(LIVE + path)}</guid>\n<category>${h(type)}</category>\n<pubDate>${rfc(x.date)}</pubDate>\n<description>${h(rich(x.body))}</description>\n</item>`).join('\n')}\n</channel>\n</rss>\n`);
   out.set('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${LIVE}sitemap.xml\n`);
 }
 rmSync(join(ROOT, 'drafts'), { recursive: true, force: true });

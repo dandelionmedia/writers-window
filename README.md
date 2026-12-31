@@ -40,7 +40,9 @@ HTML, CSS, JavaScript로 만든 정적 홈페이지입니다. `content` 폴더�
 
 `slug`는 주소에 쓰는 이름입니다. 영문 소문자, 숫자, `-`만 쓰고, 공개한 뒤에는 바꾸지 마세요.
 
-사업자 정보는 확인된 내용만 이렇게 넣습니다: `"business": [{ "name": "사업자등록번호", "value": "..." }]`
+화면 맨 아래(푸터)의 패밀리 브랜드, 전화, 사업자 정보, 마지막 업데이트 날짜는 `site.json`의 `footer`에서 고칩니다. 내용을 고친 날 `updated`도 바꿔 주세요.
+
+출판사 소개 화면에 사업자 정보를 따로 보이려면 확인된 내용만 이렇게 넣습니다: `"business": [{ "name": "사업자등록번호", "value": "..." }]`
 
 첫 화면의 책 사진(`images/scene/books.webp`, `books-m.webp`)은 표지 세 권을 놓고 미리 만든 그림입니다. 새 책을 등록해도 이 그림은 자동으로 바뀌지 않습니다. 바꾸려면 `tools/scene`의 도구로 다시 만들고 책을 누르는 위치를 `content/hero.json`에 적습니다. 나머지 도서 목록은 자동으로 바뀝니다.
 
@@ -64,7 +66,7 @@ git push
 
 ### 검색 등록
 
-`site.json`의 `searchVerify`에 구글 서치 콘솔(`google`)과 네이버 서치어드바이저(`naver`)의 확인 코드(`content` 값만)를 넣고 `build.bat`을 실행합니다. 등록이 끝난 뒤에도 코드를 지우면 안 됩니다. 두 곳에 제출할 사이트맵 주소는 `https://writerswindow.com/sitemap.xml`입니다.
+`site.json`의 `searchVerify`에 구글 서치 콘솔(`google`)과 네이버 서치어드바이저(`naver`)의 확인 코드(`content` 값만)를 넣고 `build.bat`을 실행합니다. 등록이 끝난 뒤에도 코드를 지우면 안 됩니다. 두 곳에 제출할 사이트맵 주소는 `https://writerswindow.com/sitemap.xml`입니다. 네이버의 RSS 제출에는 `https://writerswindow.com/rss.xml`을 넣습니다. 날짜가 있는 새 글을 추가하고 빌드하면 RSS에도 자동으로 들어갑니다.
 
 ### 도메인
 

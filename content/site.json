@@ -3,7 +3,7 @@
   "previewUrl": "https://dandelionmedia.github.io/writers-window/",
   "searchVerify": { "google": "UzE7reM-WTKeKmET_j99jby7uArWhlZnkP0NRGYUbBA", "naver": "ebe442f35a28bba3432f0c56a218a2093585bf88" },
   "endpoint": "",
-  "email": "",
+  "email": "kyseong3@naver.com",
   "name": "작가의 창",
   "nameEn": "Writer's Window",
   "slogan": "당신의 이야기가 세상을 만나는 창",
@@ -12,6 +12,22 @@
   "ceo": "김유성",
   "foundingYear": "2026",
   "business": [],
+  "footer": {
+    "brands": [
+      { "name": "민들레미디어", "image": "brand-dandelion.png", "width": 700, "height": 183, "url": "" },
+      { "name": "유쌤클래스", "image": "brand-yussam.png", "width": 700, "height": 120, "url": "https://www.yussamclass.com/" },
+      { "name": "작가의 창", "image": "brand-writers.png", "width": 700, "height": 220, "url": "/" }
+    ],
+    "org": "AI콘텐츠마케팅연구소 유쌤클래스",
+    "orgRole": "소장 김유성",
+    "phones": [{ "name": "전화", "number": "010-2781-9669" }, { "name": "대표", "number": "0507-1311-9669" }],
+    "site": "https://www.yussamclass.com/",
+    "company": "민들레미디어",
+    "businessNo": "691-02-00760",
+    "salesNo": "제 2018-수원영통-0484호",
+    "address": "경기도 용인시 수지구 광교중앙로 338, 광교우미뉴브 A동 511호",
+    "updated": "2026-12-31"
+  },
   "links": [
     { "name": "유쌤클래스", "url": "https://www.yussamclass.com/" },
     { "name": "블로그", "url": "https://yussamclass.tistory.com/" }

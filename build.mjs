@@ -476,6 +476,7 @@ const out = new Map([...files].map(([f, v]) => [f, v.html]));
 for (const [old, to] of [['contact.html', 'contact/'], ['privacy.html', 'privacy/']]) out.set(old, `<!DOCTYPE html>\n<html lang="ko"><head><meta charset="UTF-8"><title>작가의 창</title><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url=${to}index.html"></head><body><p><a href="${to}index.html">새 주소로 이동하기</a></p></body></html>\n`);
 if (LIVE) {
   out.set('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...files.values()].filter((v) => !v.noindex).map((v) => `<url><loc>${h(LIVE + v.path)}</loc></url>`).join('\n')}\n</urlset>\n`);
+  out.set('CNAME', `${new URL(LIVE).hostname}\n`); // GitHub Pages 에 연결할 도메인
   out.set('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${LIVE}sitemap.xml\n`);
 }
 rmSync(join(ROOT, 'drafts'), { recursive: true, force: true });

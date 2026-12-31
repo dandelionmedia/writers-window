@@ -62,13 +62,18 @@ git commit -m "내용 수정"
 git push
 ```
 
-### 도메인을 정했을 때
+### 도메인
 
-1. `site.json`의 `domain`에 `https://도메인/`을 넣고 `build.bat`을 실행합니다. `sitemap.xml`, `robots.txt`, 대표 주소(canonical), 경로 구조화 데이터가 만들어집니다.
-2. 도메인 관리 화면과 GitHub 저장소의 Settings → Pages에서 도메인을 연결합니다.
-3. 네이버 서치어드바이저와 구글 서치 콘솔에 사이트를 등록하고 `sitemap.xml`을 제출합니다.
+운영 도메인은 `writerswindow.com`이고 카페24에서 관리합니다. `site.json`의 `domain`을 바꾸고 `build.bat`을 실행하면 `CNAME`, `sitemap.xml`, `robots.txt`, 대표 주소(canonical)가 함께 바뀝니다.
 
-도메인을 정하기 전에는 공유 이미지에만 지금의 GitHub Pages 주소(`previewUrl`)를 씁니다.
+카페24 DNS 설정값:
+
+| 종류 | 호스트 | 값 |
+| --- | --- | --- |
+| A | (빈칸 또는 @) | 185.199.108.153, 185.199.109.153, 185.199.110.153, 185.199.111.153 |
+| CNAME | www | dandelionmedia.github.io |
+
+`CNAME` 파일을 지우면 도메인 연결이 끊어지므로 지우지 마세요. 보안 접속은 GitHub 저장소의 Settings → Pages → Enforce HTTPS에서 켭니다.
 
 ## 다음 단계로 남긴 기능
 

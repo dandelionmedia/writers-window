@@ -29,9 +29,10 @@ HTML, CSS, JavaScript로 만든 정적 홈페이지입니다. `content` 폴더�
 | 파일 | 고칠 내용 |
 | --- | --- |
 | `books.json` | 도서. `formats`는 `전자책`, `종이책`. `isNew`가 `true`면 신간. `author`에는 작가의 `slug`. 구매 링크는 `buy` |
-| `authors.json` | 작가. `photo`에 사진 파일 이름을 넣으면 "사진 준비 중"이 사라집니다. 인터뷰 주소는 `interview` |
-| `courses.json` | 교육. `target`(대상), `schedule`(일정), `teacher`(강사), `price`(수강료)는 채우면 화면에 나옵니다. 모집 상태는 `status` |
+| `authors.json` | 작가. `photo`에 사진 파일 이름을 넣으면 이름판 대신 사진이 나옵니다. 인터뷰 주소는 `interview` |
+| `courses.json` | 교육. `target`(대상), `schedule`(일정), `teacher`(강사), `price`(수강료)는 채우면 화면에 나옵니다. `status`를 `모집 중`으로 바꾸면 안내와 버튼 문구가 신청용으로 바뀝니다 |
 | `posts.json` | 공지사항과 출판 이야기. `type`은 둘 중 하나, `public`이 `false`면 공개하지 않습니다. 본문에서 `## `는 소제목, `- `는 목록입니다 |
+| `drafts.json` | 공개 전 글 초안(깃허브에는 올라가지 않음). `drafts` 폴더에서 미리 보고, 공개할 글은 `posts.json`으로 옮겨 `public`을 `true`로 바꿉니다 |
 | `faq.json` | 자주 묻는 질문 |
 | `services.json` | 출판 서비스와 절차 |
 | `site.json` | 도메인, 접수 주소, 이메일, 사업자 정보, 연혁, 관련 사이트 |
@@ -40,7 +41,7 @@ HTML, CSS, JavaScript로 만든 정적 홈페이지입니다. `content` 폴더�
 
 사업자 정보는 확인된 내용만 이렇게 넣습니다: `"business": [{ "name": "사업자등록번호", "value": "..." }]`
 
-사진을 바꿀 때는 `images`에 새 파일을 넣고 `content`의 파일 이름을 고칩니다. 표지는 너비 800픽셀을 권합니다. `coverW`, `coverH`에는 실제 크기를 적습니다.
+사진을 바꿀 때는 `images`에 새 파일을 넣고 `content`의 파일 이름을 고칩니다. 표지는 너비 800픽셀을 권합니다. `coverW`, `coverH`에는 실제 크기를 적습니다. `images/small`에는 빨리 열리도록 줄인 이미지가 있습니다. 원본을 바꾸면 자동으로 새 원본이 보입니다. 책을 공유할 때 보이는 이미지는 `images/share-책slug.jpg`(1200×630)이고, 없으면 기본 `share.jpg`를 씁니다.
 
 ## 신청 양식 연결
 

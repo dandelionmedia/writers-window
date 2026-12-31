@@ -1,6 +1,9 @@
 node_modules/
-game-src/package-lock.json
 
 # 내부 기획 문서는 공개하지 않음
 홈페이지_설계서.md
 홈페이지_제작기획서.md
+
+# 공개 전 글 초안
+drafts/
+content/drafts.json

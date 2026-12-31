@@ -1,0 +1,36 @@
+{
+ "cover-ai-video.jpg": {
+  "hash": "383c91d84f74",
+  "widths": [
+   480,
+   800
+  ]
+ },
+ "cover-childhood-dream.jpg": {
+  "hash": "dfb083f756a9",
+  "widths": [
+   480,
+   800
+  ]
+ },
+ "cover-safe-table.jpg": {
+  "hash": "b78214f2911e",
+  "widths": [
+   480,
+   800
+  ]
+ },
+ "founder.jpg": {
+  "hash": "97b43b30169f",
+  "widths": [
+   480,
+   800
+  ]
+ },
+ "logo.png": {
+  "hash": "0b322f4b12fe",
+  "widths": [
+   400
+  ]
+ }
+}

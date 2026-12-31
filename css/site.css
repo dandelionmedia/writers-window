@@ -166,6 +166,9 @@ main:focus { outline: 0; }
 /* 작가 */
 .face { display: block; aspect-ratio: 4 / 5; overflow: hidden; background: #E9E3D3; }
 .face img { width: 100%; height: 100%; object-fit: cover; object-position: top; transform: scale(1.18); transform-origin: 50% 12%; }
+.face-full img { transform: none; }
+.name-en { display: inline-block; margin-left: 10px; color: var(--soft); font-size: .5em; font-weight: 500; letter-spacing: .02em; } .lab { margin: 2px 0 0; color: var(--soft); }
+.author-quote { margin: 28px 0 0; padding: 4px 0 4px 22px; border-left: 3px solid var(--gold); color: var(--blue); font-family: var(--serif); font-size: clamp(22px, 2.1vw, 30px); font-weight: 500; line-height: 1.55; } .author-top .author-path { margin: 36px 0 10px; font-size: 24px; } .author-path + p { margin-top: 0; }
 .face-none { display: grid; place-items: center; background: #12242E url(../images/scene/wall.webp) 88% 50% / auto 128%; } .face-none .cover { width: 56%; box-shadow: 0 3px 6px rgba(4, 12, 16, .5), 0 26px 40px -10px rgba(4, 12, 16, .8); } .face-none .cover img { height: auto; transform: none; }
 /* 첫 화면의 작가 목록: 이름을 크게, 소개를 옆에 */
 .names { border-top: 1px solid var(--blue); } .names li { display: grid; grid-template-columns: 5fr 7fr; gap: 8px clamp(40px, 7vw, 110px); padding: 34px 0; border-bottom: 1px solid var(--line); }

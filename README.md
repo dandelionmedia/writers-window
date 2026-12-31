@@ -30,7 +30,7 @@ HTML, CSS, JavaScript로 만든 정적 홈페이지입니다. `content` 폴더�
 | --- | --- |
 | `challenge.json` | 실행독서챌린지. 회비와 결제 주소, 결제 기간 예시(`payExamples`), 공지(`notices`), 본문이 있는 독서기록(`reviews`), 달마다 읽은 책(`logs`). 새 항목은 맨 앞에 넣습니다 |
 | `books.json` | 도서. `formats`는 `전자책`, `종이책`. `isNew`가 `true`면 신간. `author`에는 작가의 `slug`. 구매 링크는 `buy` |
-| `authors.json` | 작가. `photo`에 사진 파일 이름을 넣으면 이름판 대신 사진이 나옵니다. 인터뷰 주소는 `interview` |
+| `authors.json` | 작가. `photo`에 사진 파일 이름을 넣으면 이름판 대신 사진이 나옵니다. 인터뷰 주소는 `interview`. `profile`을 넣으면 소개글(`about`)과 이력(`career`)이 보이고, 자격·관심 분야·좌우명·집필 계획은 적은 것만 보입니다(김진아, 김용연 작가 참고) |
 | `courses.json` | 교육. `target`(대상), `schedule`(일정), `teacher`(강사), `price`(수강료)는 채우면 화면에 나옵니다. `status`를 `모집 중`으로 바꾸면 안내와 버튼 문구가 신청용으로 바뀝니다 |
 | `posts.json` | 공지사항과 출판 이야기. `type`은 둘 중 하나, `public`이 `false`면 공개하지 않습니다. 본문에서 `## `는 소제목, `- `는 목록입니다 |
 | `drafts.json` | 공개 전 글 초안(깃허브에는 올라가지 않음). `drafts` 폴더에서 미리 보고, 공개할 글은 `posts.json`으로 옮겨 `public`을 `true`로 바꿉니다 |

@@ -157,7 +157,7 @@ const bookCard = (b, H = 'h3') => `<article class="book" data-tags="${[...b.form
 ${b.buy[0] ? ext(b.buy[0].url, `${b.buy[0].name}에서 책 보기`) : soon('구매 링크 준비 중')}
 </article>`;
 const face = (a, lazy = true) => a.photo
-  ? `<span class="face">${picture(a.photo, 880, 1101, a.photoAlt, { sizes: '(max-width: 680px) 360px, 480px', lazy })}</span>`
+  ? `<span class="face${a.photoFull ? ' face-full' : ''}">${picture(a.photo, 880, 1101, a.photoAlt, { sizes: '(max-width: 680px) 360px, 480px', lazy })}</span>`
   : booksOf(a)[0] ? `<span class="face face-none">${cover(booksOf(a)[0], { lazy })}</span>` : ''; // 사진이 없으면 쓴 책을 보여 줌
 const stepList = `<ol class="steps">${steps.map((s) => `<li><h3>${h(s.name)}</h3><p>${h(s.text)}</p></li>`).join('')}</ol>`;
 const postRow = (p) => `<li><a href="@/community/${p.slug}/"><span class="post-type">${h(p.type)}</span><strong>${h(p.title)}</strong><span class="post-sum">${h(p.summary)}</span>${day(p.date)}</a></li>`;
@@ -302,11 +302,19 @@ page({
 <section class="sec" id="works"><div class="wrap split"><h2>작가별 도서</h2><dl class="rows works">${authors.map((a) => `<div><dt>${h(a.name)}</dt><dd>${booksOf(a).map((b) => `<a href="@/books/${b.slug}/">『${h(b.title)}』</a>`).join('<br>') || soon()}</dd></div>`).join('')}</dl></div></section>
 ${closing('작가의 이름으로 만날 날을 기다립니다', '첫 책을 준비하는 분도 상담할 수 있습니다.')}`,
 });
-const authorName = (a) => `<p class="back"><a href="@/authors/">작가 소개</a></p><h1>${h(a.name)}</h1><p class="role">${h(a.role)}</p>`;
+const authorName = (a) => `<p class="back"><a href="@/authors/">작가 소개</a></p><h1>${h(a.name)}${a.profile?.nameEn ? ` <span class="name-en" lang="en">${h(a.profile.nameEn)}</span>` : ''}</h1><p class="role">${h(a.role)}</p>${a.profile?.lab ? `<p class="lab">${h(a.profile.lab)}</p>` : ''}`;
+// 자세한 프로필(profile)이 있는 작가: 좌우명과 소개글을 먼저, 이력과 관심 분야를 이어서 보여 줌
+const authorIntro = (a) => a.profile ? `${a.profile.quote ? `<p class="author-quote">${h(a.profile.quote)}</p>` : ''}<h2 class="author-path">${h(a.profile.aboutTitle || '작가 소개글')}</h2>${a.profile.about.map((p) => `<p>${h(p)}</p>`).join('')}` : a.bio.map((p, i) => `<p${a.photo || i ? '' : ' class="lead"'}>${h(p)}</p>`).join('');
+const tickList = (x) => `<ul class="ticks">${x.map((t) => `<li>${h(t)}</li>`).join('')}</ul>`;
+const authorMore = (p) => `<section class="sec sec-white"><div class="wrap split"><h2>주요 이력</h2>${tickList(p.career)}</div></section>
+${p.certs ? `<section class="sec sec-white sec-join"><div class="wrap split"><h2>자격</h2>${tickList(p.certs)}</div></section>` : ''}
+${p.areas ? `<section class="sec sec-white sec-join"><div class="wrap split"><h2>관심 분야와 활동 영역</h2><dl class="rows">${p.areas.map(([t, x]) => `<div><dt>${h(t)}</dt><dd>${h(x)}</dd></div>`).join('')}</dl></div></section>` : ''}`;
 authors.forEach((a) => page({
   path: `authors/${a.slug}/`, title: `${a.name} 작가`, desc: `${a.role} ${a.name}. ${a.short}`, ld: [person(a)], crumbs: [['authors/', '작가 소개'], [`authors/${a.slug}/`, a.name]],
-  body: `<section class="author-top"><div class="wrap split${a.photo ? ' split-photo' : ''}">${a.photo ? `${face(a, false)}<div>${authorName(a)}` : `<div>${authorName(a)}</div><div>`}${a.bio.map((p, i) => `<p${a.photo || i ? '' : ' class="lead"'}>${h(p)}</p>`).join('')}${a.links.length ? `<div class="links">${a.links.map((l) => ext(l.url, l.name)).join('')}</div>` : ''}</div></div></section>
-<section class="sec sec-white"><div class="wrap"><h2>${h(a.name)} 작가의 책</h2><div class="books books-two">${booksOf(a).map((b) => bookCard(b)).join('\n') || empty('다음 책을 준비하고 있습니다', '')}</div></div></section>
+  body: `<section class="author-top"><div class="wrap split${a.photo ? ' split-photo' : ''}">${a.photo ? `${face(a, false)}<div>${authorName(a)}` : `<div>${authorName(a)}</div><div>`}${authorIntro(a)}${a.links.length ? `<div class="links">${a.links.map((l) => ext(l.url, l.name)).join('')}</div>` : ''}</div></div></section>
+${a.profile ? authorMore(a.profile) : ''}
+<section class="sec${a.profile ? '' : ' sec-white'}"><div class="wrap"><h2>${h(a.name)} 작가의 책</h2><div class="books books-two">${booksOf(a).map((b) => bookCard(b)).join('\n') || empty('다음 책을 준비하고 있습니다', '')}</div></div></section>
+${a.profile?.plans ? `<section class="sec sec-white"><div class="wrap split"><h2>앞으로 쓸 책</h2><div>${tickList(a.profile.plans)}<p class="small">집필 계획이며 제목과 내용은 바뀔 수 있습니다.</p></div></div></section>` : ''}
 ${a.interview ? `<section class="sec"><div class="wrap split"><h2>작가 인터뷰</h2><p>${ext(a.interview, '인터뷰 읽기')}</p></div></section>` : ''}`,
 }));
 

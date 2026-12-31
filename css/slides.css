@@ -1,0 +1,78 @@
+/* 메인 슬라이드 */
+.slides { position: relative; display: grid; overflow: hidden; background: var(--navy); }
+.slide { grid-area: 1 / 1; position: relative; display: grid; align-items: center; min-height: clamp(560px, calc(100svh - var(--header-h) - 56px), 780px); padding: 56px 0 104px; overflow: hidden; opacity: 0; visibility: hidden; transition: opacity 0s 1.3s, visibility 0s 1.3s; }
+/* 새 장면이 이전 장면 위로 서서히 떠오름. 이전 장면은 다 덮인 뒤에 사라짐 */
+.slide.on { opacity: 1; visibility: visible; transition: opacity 1.3s ease-in-out; z-index: 1; }
+/* 글자가 겹쳐 보이지 않게 이전 장면의 내용이 먼저 사라짐 */
+.slide-text, .slide-covers, .slide-list { opacity: 0; transition: opacity .4s ease; }
+.on .slide-text, .on .slide-covers, .on .slide-list { opacity: 1; transition: opacity .8s .35s ease; }
+@media (prefers-reduced-motion: no-preference) {
+  .slides.moving .on .slide-text > * { animation: slide-up 1s cubic-bezier(.2, .7, .2, 1) both; }
+  .slides.moving .on .slide-text > :nth-child(1) { animation-delay: .35s; }
+  .slides.moving .on .slide-text > :nth-child(2) { animation-delay: .5s; }
+  .slides.moving .on .slide-text > :nth-child(n+3) { animation-delay: .62s; }
+  .slide-covers, .slide-list, .slide-photo { scale: 1.05; transition: opacity .4s ease, scale 0s 1.3s; }
+  .on .slide-covers, .on .slide-list, .on .slide-photo { scale: 1; transition: opacity .8s .35s ease, scale 5.5s cubic-bezier(.16, .7, .3, 1); }
+}
+@keyframes slide-up { from { opacity: 0; transform: translateY(22px); } }
+.slide > .wrap { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: center; }
+.slide h1, .slide h2 { margin: 0 0 24px; font: 600 clamp(36px, 4.5vw, 62px)/1.36 var(--serif); letter-spacing: -.035em; }
+.slide-text > p { max-width: 25em; margin: 0 0 34px; font-size: 19px; }
+.slide-links { display: flex; flex-wrap: wrap; gap: 12px; }
+.slide-links .btn-outline { margin: 0; }
+
+.slide-books, .slide-founder { color: var(--white); }
+.slide-books { background: var(--navy); }
+.slide-books .slide-text > p { color: var(--mist-text); }
+.slide-books :focus-visible, .slide-founder :focus-visible { outline-color: var(--white); }
+.slide-covers { position: relative; padding: 64px 26px 0; display: grid; grid-template-columns: 1fr 1.24fr 1fr; gap: 22px; align-items: end; }
+.slide-covers::before { content: ""; position: absolute; inset: 0 14% -34px; border-radius: 999px 999px 0 0; background: #17377F; }
+.slide-covers img { position: relative; display: block; width: 100%; border-radius: 2px 4px 4px 2px; box-shadow: 0 18px 40px rgba(0, 0, 0, .4); }
+
+/* 사진 배경색과 같은 색으로 이어지게 함 */
+.slide-founder { background: #22090C; }
+.slide-founder .slide-text > p { color: #EBD9D6; }
+.slide-founder .slide-text > .slide-name { margin-bottom: 30px; font-size: 17px; }
+.slide-name b { margin-right: 6px; color: var(--white); font-size: 19px; }
+.slide-photo { position: absolute; right: max(0px, calc(50% - 640px)); top: 0; width: auto; max-width: none; height: 118%; -webkit-mask: linear-gradient(90deg, transparent, #000 24%, #000 80%, transparent); mask: linear-gradient(90deg, transparent, #000 24%, #000 80%, transparent); }
+
+.slide-steps { background: #E6ECFA; color: var(--navy); }
+.slide-steps .slide-text > p { color: var(--soft); }
+.slide-list { margin: 0; padding: 0; list-style: none; }
+.slide-list li { display: flex; align-items: baseline; gap: 28px; padding: 13px 0; border-top: 1px solid #B4C2E0; font-size: clamp(21px, 2vw, 27px); font-weight: 700; letter-spacing: -.02em; }
+.slide-list li:last-child { border-bottom: 1px solid #B4C2E0; }
+.slide-list b { width: 38px; font: 600 clamp(36px, 3.6vw, 50px)/1 var(--serif); color: var(--blue); }
+
+.slide-nav { position: absolute; left: 0; right: 0; bottom: 28px; z-index: 2; display: flex; align-items: center; gap: 4px; color: var(--white); transition: color .5s; }
+.slide-nav[hidden] { display: none; }
+.slides[data-now="3"] .slide-nav { color: var(--navy); }
+.slide-nav button { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+.slide-nav button:first-child { margin-left: -14px; }
+.slide-nav button:hover { background: rgba(125, 150, 210, .25); }
+.slide-nav :focus-visible { outline-color: currentColor; }
+.slide-nav svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.slide-count { min-width: 48px; font-size: 16px; text-align: center; font-variant-numeric: tabular-nums; }
+.slide-stop .i-play, .slide-stop.off .i-stop { display: none; }
+.slide-stop.off .i-play { display: inline; }
+
+/* 3D 서재 안내 */
+.visit { padding: clamp(72px, 9vw, 120px) 0; }
+.visit .wrap { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 32px 64px; align-items: center; }
+.visit img { display: block; width: 100%; border-radius: 6px; }
+.visit h2 { margin: 0 0 14px; font-size: clamp(28px, 3vw, 38px); line-height: 1.35; letter-spacing: -.025em; }
+.visit p { margin: 0 0 12px; color: var(--soft); }
+
+@media (max-width: 860px) {
+  .slide { align-items: start; min-height: 0; padding: 44px 0 92px; }
+  .slide > .wrap { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+  .slide h1, .slide h2 { margin-bottom: 16px; font-size: clamp(33px, 9.4vw, 52px); }
+  .slide-text > p { margin-bottom: 24px; font-size: 17px; }
+  .slide-covers { max-width: 440px; padding: 30px 0 0; gap: 14px; }
+  .slide-list li { padding: 6px 0; font-size: 19px; }
+  .slide-list b { width: 28px; font-size: 30px; }
+  .slide-photo { top: auto; bottom: -64px; right: -34px; height: 400px; -webkit-mask: linear-gradient(transparent, #000 16%), linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent); -webkit-mask-composite: source-in; mask: linear-gradient(transparent, #000 16%), linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent); mask-composite: intersect; }
+  .slide-founder .slide-text > .slide-name { margin-bottom: 20px; }
+  .slide-nav { bottom: 20px; }
+  .visit .wrap { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .slide-nav { transition: none; } }

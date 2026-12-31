@@ -20,27 +20,27 @@ const SPOTS = {
     label: '창문', piece: '생각 조각', at: [0, -3.45], look: [0, -4.5], mark: [0, 3.0, -4.2],
     pages: ['창밖으로 세상이 보입니다. 작가의 창은 작가의 생각과 이야기를 세상과 연결하는 새로운 창입니다.',
             '생각을 글로, 글을 책으로, 책을 세상으로. 당신은 어떤 이야기를 전하고 싶나요?'],
-    links: [['작가의 창 이야기 보기', '#about', '출판사 소개']],
+    links: [['작가의 창 이야기 보기', 'index.html#about', '출판사 소개']],
   },
   shelf: {
     label: '책장', piece: '영감 조각', at: [2.65, -3.2], look: [3.9, -4.5], mark: [4, 4.05, -4.0],
     pages: ['1기 클래스에서 태어난 책 세 권이 놓여 있습니다. 2026년 11월, 4주 과정에 도전한 세 작가의 책입니다.',
             '어떤 책을 살펴볼까요?'],
-    links: [['AI 영상제작의 기초부터 실전까지 (김유성)', '#book-ai', 'AI 영상제작의 기초부터 실전까지'],
-            ['하다 보니, 어릴 적 꿈을 향해 가고 있었다 (김진아)', '#book-dream', '하다 보니, 어릴 적 꿈을 향해 가고 있었다'],
-            ['안전한 식탁의 비밀 (김용연)', '#book-table', '안전한 식탁의 비밀']],
+    links: [['AI 영상제작의 기초부터 실전까지 (김유성)', 'index.html#book-ai', 'AI 영상제작의 기초부터 실전까지'],
+            ['하다 보니, 어릴 적 꿈을 향해 가고 있었다 (김진아)', 'index.html#book-dream', '하다 보니, 어릴 적 꿈을 향해 가고 있었다'],
+            ['안전한 식탁의 비밀 (김용연)', 'index.html#book-table', '안전한 식탁의 비밀']],
   },
   board: {
     label: '4주 칠판', piece: '계획 조각', at: [-4.65, 0.2], look: [-6, 0.2], mark: [-5.7, 3.45, 0.2],
     pages: ['칠판에 책이 되는 4주가 적혀 있습니다. 1주는 주제와 목차, 2주는 원고 집필입니다.',
             '3주에는 원고를 완성하고 디자인합니다. 4주에는 전자책 출판에 도전합니다.'],
-    links: [['4주 책쓰기 클래스 보기', '#class', '책쓰기 클래스']],
+    links: [['4주 책쓰기 클래스 보기', 'index.html#class', '책쓰기 클래스']],
   },
   frame: {
     label: '대표의 액자', piece: '원칙 조각', at: [-2.75, -3.5], look: [-3.7, -4.5], mark: [-3.7, 3.55, -4.3],
     pages: ['액자에 작가의 창이 지키는 원칙이 적혀 있습니다.',
             '"AI는 창작을 돕는 도구입니다. 책의 주인공은 언제나 작가입니다."'],
-    links: [['김유성 대표 소개 보기', '#founder', '대표 소개']],
+    links: [['김유성 대표 소개 보기', 'index.html#founder', '대표 소개']],
   },
   desk: { label: '작가의 책상', at: [0, 0.65], look: [0, -0.5], mark: [0, 2.35, -0.5] },
   cat: { label: '고양이', at: [2.3, 2.6], look: [3.2, 2.3], mark: [3.2, 1.05, 2.3],
@@ -269,6 +269,7 @@ async function loadHero() {
   const mats = { body: lit(tex[0], tex[1], 0.85, 0.12), head: skin(tex[2], tex[3], 0.84), hair: skin(tex[4], null, 0.8, { transparent: true, alphaTest: 0.05, side: THREE.DoubleSide, depthWrite: false }) };
   const model = gltf.scene; model.scale.setScalar(1.286); hero.g.add(model);
   model.traverse((o) => { if (!o.isMesh) return; o.frustumCulled = false; const n = o.material.name; o.castShadow = n !== 'hair'; o.receiveShadow = n === 'body'; if (mats[n]) o.material = mats[n]; });
+  model.traverse((o) => { if (o.isBone && o.name === 'Bip01_Head') hero.head = o; });
   hero.mixer = new THREE.AnimationMixer(model); hero.act = {};
   for (const c of gltf.animations) { const a = hero.mixer.clipAction(c); a.play(); a.setEffectiveWeight(c.name === 'idle' ? 1 : 0); hero.act[c.name] = a; }
   hero.w = { walk: 0, wave: 0, talk: 0 }; hero.mixer.update(0);
@@ -279,9 +280,9 @@ let waveAt = 1.5, titleTime = 0;
 function poseHero(dt) {
   const { act, w, mixer } = hero; if (!act) return;
   const ease = (k, to, rate) => { w[k] += (to - w[k]) * Math.min(1, dt * rate); };
-  titleTime = playing || turn.busy ? 0 : titleTime + dt;
+  titleTime = playing || turn.busy || zoom.now > 0.3 ? 0 : titleTime + dt;
   if (!calm && !playing && titleTime > waveAt) { titleTime = 0; waveAt = 11; act.wave.time = 0; hero.waving = act.wave.getClip().duration - 0.35; }
-  hero.waving = playing || turn.busy ? 0 : Math.max(0, (hero.waving || 0) - dt);
+  hero.waving = playing || turn.busy || zoom.now > 0.3 ? 0 : Math.max(0, (hero.waving || 0) - dt);
   ease('walk', speed, 9); ease('talk', talking ? 1 : 0, 4); ease('wave', hero.waving ? 1 : 0, 6);
   const walk = w.walk, wave = w.wave * (1 - walk), talk = w.talk * (1 - walk) * (1 - wave);
   act.walk.setEffectiveWeight(walk); act.wave.setEffectiveWeight(wave); act.talk.setEffectiveWeight(talk); act.idle.setEffectiveWeight(Math.max(0, 1 - walk - wave - talk));
@@ -310,7 +311,7 @@ function updateGuests(dt) {
     if (!info.in) continue; if (!figures.has(k)) figures.set(k, makeGuest(info)); const f = figures.get(k), p = f.g.position, dx = info.x - p.x, dz = info.z - p.z, e = 1 - Math.exp(-dt * 6);
     p.x += dx * e; p.z += dz * e; let d = (info.r - f.g.rotation.y) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; f.g.rotation.y += d * e;
     f.v += (Math.min(1, Math.hypot(dx, dz) * 3) - f.v) * e; f.walk += dt * 7.3 * f.v; const s = Math.sin(f.walk) * 0.5 * f.v; f.parts.forEach((q, i) => { q.rotation.x = [s, -s, -s, s][i]; });
-    v.set(p.x, 2.42, p.z).project(camera); const show = playing && !talking && reward.hidden && v.z < 1 && Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.95; f.el.style.display = show ? '' : 'none';
+    v.set(p.x, 2.42, p.z).project(camera); const show = playing && zoom.now < 0.5 && !talking && reward.hidden && v.z < 1 && Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.95; f.el.style.display = show ? '' : 'none';
     if (show) f.el.style.transform = `translate(-50%, -100%) translate(${((v.x * 0.5 + 0.5) * W).toFixed(1)}px, ${((-v.y * 0.5 + 0.5) * H).toFixed(1)}px)`;
   }
 }
@@ -484,8 +485,26 @@ const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(); let down = null;
 function pick(e) { const b = canvas.getBoundingClientRect(); ptr.set(((e.clientX - b.left) / b.width) * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1); ray.setFromCamera(ptr, camera); for (const h of ray.intersectObjects(scene.children, true)) { if (h.object.userData.floor) return { point: h.point }; for (let o = h.object; o; o = o.parent) if (o.userData.spot) return { spot: o.userData.spot }; } return {}; }
 canvas.addEventListener('pointerdown', (e) => { if (!playing) { if (e.button === 0) { Object.assign(turn, { id: e.pointerId, x: e.clientX, from: turn.a, drag: false }); canvas.setPointerCapture(e.pointerId); } return; } down = { x: e.clientX, y: e.clientY, yaw, drag: false, id: e.pointerId }; canvas.setPointerCapture(e.pointerId); });
 canvas.addEventListener('pointermove', (e) => { if (!playing && turn.id === e.pointerId) { const d = e.clientX - turn.x; if (Math.abs(d) > 6) turn.drag = true; if (turn.drag) { turn.a = turn.from + d * 0.011; turn.busy = 4; } return; } if (!down || down.id !== e.pointerId) return; const dx = e.clientX - down.x; if (Math.hypot(dx, e.clientY - down.y) > 9) down.drag = true; if (down.drag) yaw = Math.max(-0.75, Math.min(0.75, down.yaw - dx * 0.005)); });
-canvas.addEventListener('pointerup', (e) => { const d = down; down = null; if (!playing) { const spun = turn.drag; turn.id = null; turn.drag = false; if (!spun && study.classList.contains('game-ready')) start(); return; } if (!d || d.drag || talking || !reward.hidden) return; const hit = pick(e); if (hit.spot) goSpot(hit.spot); else if (hit.point) { goal = null; path = route(hero.g.position.x, hero.g.position.z, hit.point.x, hit.point.z); ringMark.position.set(hit.point.x, 0.045, hit.point.z); ringMark.visible = true; } });
+canvas.addEventListener('pointerup', (e) => { const d = down; down = null; if (!playing) { const spun = turn.drag; turn.id = null; turn.drag = false; if (!spun && !pinched && zoom.to < 0.2 && study.classList.contains('game-ready')) start(); return; } if (!d || d.drag || pinched || talking || !reward.hidden) return; const hit = pick(e); if (hit.spot) goSpot(hit.spot); else if (hit.point) { goal = null; path = route(hero.g.position.x, hero.g.position.z, hit.point.x, hit.point.z); ringMark.position.set(hit.point.x, 0.045, hit.point.z); ringMark.visible = true; } });
 canvas.addEventListener('pointercancel', () => { down = null; });
+
+/* 확대: 마우스 휠, 두 손가락, 버튼. zoom.to 0은 원래 화면, 1은 얼굴이 가득한 화면 */
+const zoomBox = $('.game-zoom'), [zoomIn, zoomOut] = zoomBox.querySelectorAll('button');
+function setZoom(to) { zoom.to = Math.max(0, Math.min(1, to)); if (zoom.to < 0.02) zoom.to = 0; zoomIn.setAttribute('aria-disabled', zoom.to === 1); zoomOut.setAttribute('aria-disabled', zoom.to === 0); }
+zoomIn.addEventListener('click', () => setZoom(zoom.to + 0.5)); zoomOut.addEventListener('click', () => setZoom(zoom.to - 0.5));
+study.addEventListener('wheel', (e) => {
+  if (!study.classList.contains('game-ready') || !canvas.clientWidth || talking || !reward.hidden || !e.deltaY || e.target.closest('.quest, .game-dialog')) return;
+  const closer = e.deltaY < 0, now = performance.now();
+  // 첫 화면: 맨 위에서 휠을 위로 굴리면 확대, 아래로 굴리면 축소한 뒤에 페이지가 내려감
+  if (!playing && !e.ctrlKey && (closer ? scrollY > 2 : zoom.to === 0 && now > zoom.hold)) return;
+  e.preventDefault(); const d = Math.max(-120, Math.min(120, e.deltaY * (e.deltaMode ? 33 : 1) * (e.ctrlKey && Math.abs(e.deltaY) < 30 ? 6 : 1)));
+  if (zoom.to > 0) zoom.hold = now + 300; setZoom(zoom.to - d * 0.0018);
+}, { passive: false });
+const fingers = new Map(); let pinched = false, pinchGap = 0;
+const gap = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+canvas.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'touch') { pinched = false; return; } if (!fingers.size) pinched = false; fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (fingers.size === 2) { pinched = true; pinchGap = gap(); down = null; Object.assign(turn, { id: null, drag: false }); } });
+canvas.addEventListener('pointermove', (e) => { if (!fingers.has(e.pointerId)) return; fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (fingers.size === 2) { const g = gap(); setZoom(zoom.to + (g - pinchGap) / 220); pinchGap = g; } });
+for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, (e) => fingers.delete(e.pointerId));
 
 let stickId = null;
 function moveStick(e) { const b = stick.getBoundingClientRect(), r = b.width / 2; let x = (e.clientX - b.left - r) / r, y = (e.clientY - b.top - r) / r; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } joy.x = x; joy.y = y; knob.style.transform = `translate(${x * 34}px, ${y * 34}px)`; path = []; goal = null; ringMark.visible = false; }
@@ -496,12 +515,12 @@ soundBtn.addEventListener('click', () => { soundOn = !soundOn; soundBtn.textCont
 $('.game-exit').addEventListener('click', stop);
 
 function start() {
-  if (playing) return; playing = true; Object.assign(turn, { a: 0, id: null, drag: false, busy: 0 }); study.classList.add('playing'); document.body.classList.add('is-playing'); ui.hidden = false; scrollTo(0, 0);
+  if (playing) return; playing = true; setZoom(0); Object.assign(turn, { a: 0, id: null, drag: false, busy: 0 }); study.classList.add('playing'); document.body.classList.add('is-playing'); ui.hidden = false; scrollTo(0, 0);
   try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch { /* 소리 없이 진행 */ }
   resize(); if (camPos.lengthSq() === 0) snap = true; showQuest(); canvas.focus({ preventScroll: true }); say(touch ? '조이스틱으로 김유성 소장을 움직여 보세요' : '방향키나 WASD로 김유성 소장을 움직이고, 물건 앞에서 E를 누르세요');
 }
 function stop() {
-  closeTalk(); playing = false; reward.hidden = true; ui.classList.remove('talking'); ui.hidden = true; path = []; goal = null; keys.clear(); yaw = 0; ringMark.visible = false;
+  closeTalk(); playing = false; setZoom(0); reward.hidden = true; ui.classList.remove('talking'); ui.hidden = true; path = []; goal = null; keys.clear(); yaw = 0; ringMark.visible = false;
   study.classList.remove('playing'); document.body.classList.remove('is-playing'); resize(); document.querySelector('[data-start]').focus({ preventScroll: true });
 }
 
@@ -510,6 +529,7 @@ let W = 1, H = 1, snap = true;
 function resize() { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; W = w; H = h; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
 new ResizeObserver(resize).observe(canvas);
 const v = new THREE.Vector3(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e3 = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1);
+const zoom = { to: 0, now: 0, hold: 0 };
 let stepAt = 0, speed = 0; const turn = { a: 0, from: 0, x: 0, id: null, drag: false, busy: 0 };
 
 function moveHero(dt) {
@@ -527,7 +547,7 @@ function moveHero(dt) {
     const s = WALK * dt, nx = p.x + dx * s, nz = p.z + dz * s;
     if (path.length) { p.x = nx; p.z = nz; } else { if (free(nx, p.z)) p.x = nx; if (free(p.x, nz)) p.z = nz; }
     spin = Math.atan2(dx, dz);
-  } else if (faceTo) spin = Math.atan2(faceTo[0] - p.x, faceTo[1] - p.z); else if (!playing) spin = -0.12 + turn.a;
+  } else if (faceTo) spin = Math.atan2(faceTo[0] - p.x, faceTo[1] - p.z); else if (!playing) spin = -0.12 + turn.a; else if (zoom.now > 0.3 && !talking) spin = yaw;   // 확대하면 얼굴을 화면 쪽으로
   let diff = (spin - hero.g.rotation.y) % (Math.PI * 2); if (diff > Math.PI) diff -= Math.PI * 2; if (diff < -Math.PI) diff += Math.PI * 2; hero.g.rotation.y += diff * Math.min(1, dt * (turn.drag ? 25 : 8)); if (turn.busy && !turn.drag) { turn.busy = Math.max(0, turn.busy - dt); if (!turn.busy) turn.a = 0; }
   speed += (mag - speed) * Math.min(1, dt * 7);
 }
@@ -538,7 +558,18 @@ function moveCamera(dt, t) {
     const lz = p.z - 1.1, dist = 7.9 * far * close; wantLook.set(x, 1.8, lz); wantPos.set(x + Math.sin(yaw) * dist, 1.8 + dist * 0.38, lz + Math.cos(yaw) * dist);
     if (talking) wantLook.y = camera.aspect < 0.8 ? 0.7 : 1.05;
   } else { const s = calm ? 0 : Math.sin(t * 0.22); wantLook.set(0.3, 1.62, 0.4); wantPos.set(0.3 + s * 0.2, 2.02, 5.75); }
-  const k = snap ? 1 : 1 - Math.exp(-dt * (playing ? 4.5 : 2.5)); snap = false; camPos.lerp(wantPos, k); camLook.lerp(wantLook, k); camera.position.copy(camPos); camera.lookAt(camLook);
+  zoomCamera(dt);
+  const k = snap ? 1 : 1 - Math.exp(-dt * Math.max(playing ? 4.5 : 2.5, zoom.now > 0.01 ? 7 : 0)); snap = false; camPos.lerp(wantPos, k); camLook.lerp(wantLook, k); camera.position.copy(camPos); camera.lookAt(camLook);
+}
+const face = new THREE.Vector3(), dirA = new THREE.Vector3(), dirB = new THREE.Vector3();
+function zoomCamera(dt) {
+  const to = talking || !reward.hidden || confetti ? 0 : speed > 0.3 ? Math.min(zoom.to, 0.6) : zoom.to;
+  zoom.now += (to - zoom.now) * Math.min(1, dt * 6); if (zoom.now < 0.002 || !hero.head) return;
+  const z = zoom.now, near1 = 1.05; hero.head.getWorldPosition(face); face.y += 0.12;
+  if (!playing && camera.aspect > 1) face.x -= near1 * Math.tan((camera.fov * Math.PI) / 360) * camera.aspect * 0.3;   // 왼쪽 글을 가리지 않게
+  dirA.copy(wantPos).sub(wantLook); const d0 = dirA.length(), d = d0 * (near1 / d0) ** z; dirA.normalize();
+  dirB.set(playing ? Math.sin(yaw) : 0, 0.03, playing ? Math.cos(yaw) : 1).normalize(); dirA.lerp(dirB, z).normalize();
+  wantLook.lerp(face, (1 - d / d0) / (1 - near1 / d0)); wantPos.copy(wantLook).addScaledVector(dirA, d);
 }
 function updateMarks(t) {
   near = null; let bd = 1.25; const p = hero.g.position;
@@ -546,10 +577,10 @@ function updateMarks(t) {
   const all = got.size === PIECES.length;
   for (const [id, s] of Object.entries(SPOTS)) {
     const { gem, el } = marks[id]; gem.visible = playing && (PIECES.includes(id) ? !got.has(id) : id === 'desk' && all && !myBook); gem.rotation.y = t * 2; gem.position.y = s.mark[1] + (calm ? 0 : Math.sin(t * 2.6) * 0.07);
-    v.set(...s.mark); v.y += gem.visible ? 0.32 : 0; v.project(camera); const x = (v.x * 0.5 + 0.5) * W, y = Math.max(W < 768 ? 236 : 62, (-v.y * 0.5 + 0.5) * H), show = playing && !talking && reward.hidden && !confetti && v.z < 1 && x > 40 && x < W - 40 && y < H - 30 && (id !== 'cat' || near === 'cat');
+    v.set(...s.mark); v.y += gem.visible ? 0.32 : 0; v.project(camera); const x = (v.x * 0.5 + 0.5) * W, y = Math.max(W < 768 ? 236 : 62, (-v.y * 0.5 + 0.5) * H), show = playing && zoom.now < 0.5 && !talking && reward.hidden && !confetti && v.z < 1 && x > 40 && x < W - 40 && y < H - 30 && (id !== 'cat' || near === 'cat');
     el.style.display = show ? '' : 'none'; if (!show) continue; el.style.transform = `translate(-50%, -100%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; const n = near === id; if (el.classList.contains('near') !== n) { el.classList.toggle('near', n); el.textContent = n && !touch ? `E  ${s.label} 살펴보기` : s.label; }
   }
-  const named = playing && !talking && reward.hidden && !confetti; nameTag.style.display = named ? '' : 'none';
+  const named = playing && zoom.now < 0.5 && !talking && reward.hidden && !confetti; nameTag.style.display = named ? '' : 'none';
   if (named) { v.set(p.x, 2.42, p.z).project(camera); nameTag.style.transform = `translate(-50%, -100%) translate(${((v.x * 0.5 + 0.5) * W).toFixed(1)}px, ${((-v.y * 0.5 + 0.5) * H).toFixed(1)}px)`; }
   actBtn.hidden = !near || !!talking || !reward.hidden || !!confetti; beam.visible = playing && all && !myBook; beam.material.opacity = 0.13 + Math.sin(t * 2.5) * 0.04;
   covers.forEach((b, i) => { b.position.y += ((near === 'shelf' ? 1.97 + (calm ? 0 : Math.sin(t * 3 + i) * 0.025) : 1.94) - b.position.y) * 0.12; });
@@ -576,7 +607,7 @@ async function boot() {
   try { await Promise.race([Promise.all([600, 800].map((w) => document.fonts.load(`${w} 40px ${FONT}`, text))), new Promise((r) => setTimeout(r, 2500))]); } catch { /* 기본 글꼴 사용 */ }
   buildFurniture(); await loadHero(); resize(); requestAnimationFrame(frame);
   guests = startLive(() => ({ x: hero.g.position.x, z: hero.g.position.z, r: hero.g.rotation.y, playing }), showCount);
-  window.studyGame = { start, guests: () => figures.size, stop, hero: hero.g.position, angle: () => hero.g.rotation.y, info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, ratio }) };
+  window.studyGame = { start, guests: () => figures.size, stop, hero: hero.g.position, angle: () => hero.g.rotation.y, zoom: () => zoom.now, info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, ratio }) };
   study.classList.add('game-ready'); dispatchEvent(new Event('study-ready'));
 }
 boot();

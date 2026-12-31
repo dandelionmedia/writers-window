@@ -119,3 +119,14 @@ html:not(.js) [data-start], .no-webgl [data-start] { display: none; }
 .guest-name { background: rgba(8, 27, 66, .8); color: var(--white); }
 .talking .live-room { display: none; }
 @media (max-width: 767px) { .live-room { top: 164px; right: 12px; } }
+
+/* 확대 버튼 */
+.game-zoom { display: none; position: absolute; right: 20px; bottom: 24px; z-index: 3; gap: 8px; }
+.study.playing .game-zoom { display: flex; }
+@media (min-width: 1101px) { .study.game-ready .game-zoom { display: flex; } }
+.game-zoom button { width: 48px; height: 48px; padding: 0; border: 0; border-radius: 6px; background: var(--white); color: var(--navy); font-family: inherit; font-size: 26px; font-weight: 700; line-height: 1; cursor: pointer; }
+.game-zoom button:hover { background: #DDE6FF; }
+.game-zoom button[aria-disabled="true"] { background: rgba(255, 255, 255, .55); cursor: default; }
+.study:has(.game-ui.talking) .game-zoom { display: none; }
+@media (pointer: coarse) { .game-zoom { right: 24px; bottom: 140px; } }
+@media (max-width: 767px) { .game-zoom { right: 12px; bottom: auto; top: 206px; } }

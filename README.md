@@ -41,6 +41,8 @@ HTML, CSS, JavaScript로 만든 정적 홈페이지입니다. `content` 폴더�
 
 사업자 정보는 확인된 내용만 이렇게 넣습니다: `"business": [{ "name": "사업자등록번호", "value": "..." }]`
 
+첫 화면의 책 사진(`images/scene/books.webp`, `books-m.webp`)은 표지 세 권을 놓고 미리 만든 그림입니다. 새 책을 등록해도 이 그림은 자동으로 바뀌지 않습니다. 바꾸려면 `tools/scene`의 도구로 다시 만들고 책을 누르는 위치를 `content/hero.json`에 적습니다. 나머지 도서 목록은 자동으로 바뀝니다.
+
 사진을 바꿀 때는 `images`에 새 파일을 넣고 `content`의 파일 이름을 고칩니다. 표지는 너비 800픽셀을 권합니다. `coverW`, `coverH`에는 실제 크기를 적습니다. `images/small`에는 빨리 열리도록 줄인 이미지가 있습니다. 원본을 바꾸면 자동으로 새 원본이 보입니다. 책을 공유할 때 보이는 이미지는 `images/share-책slug.jpg`(1200×630)이고, 없으면 기본 `share.jpg`를 씁니다.
 
 ## 신청 양식 연결

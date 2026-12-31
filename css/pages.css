@@ -17,11 +17,11 @@
 /* 책등의 접힌 선과 종이 옆면 */
 .cover { position: relative; display: block; box-shadow: 1px 0 0 #fff, 2px 0 0 #C9CED8, 3px 1px 0 #fff, 4px 1px 0 #B9BFCB, 10px 14px 18px -6px rgba(11, 27, 61, .32), 22px 34px 48px -14px rgba(11, 27, 61, .3); }
 .cover img { display: block; width: 100%; }
-.cover::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(255, 255, 255, .28), rgba(0, 0, 0, .1) 1.6%, rgba(255, 255, 255, .16) 3%, rgba(0, 0, 0, .2) 4.4%, rgba(255, 255, 255, .08) 6%, transparent 10%); }
+.cover::after { content: ""; position: absolute; pointer-events: none; inset: 0; background: linear-gradient(90deg, rgba(255, 255, 255, .28), rgba(0, 0, 0, .1) 1.6%, rgba(255, 255, 255, .16) 3%, rgba(0, 0, 0, .2) 4.4%, rgba(255, 255, 255, .08) 6%, transparent 10%); }
 
 .books { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 56px clamp(20px, 2.4vw, 36px); }
 .book-field { display: grid; place-items: center; aspect-ratio: 5 / 6; margin-bottom: 28px; background: var(--field); }
-.book-field .cover { width: min(240px, 56%); transition: transform .5s cubic-bezier(.2, .7, .2, 1); }
+.book-field .cover { width: min(300px, 62%); transition: transform .5s cubic-bezier(.2, .7, .2, 1); }
 .book:hover .cover { transform: translateY(-8px); }
 .book h3 { font-size: 23px; line-height: 1.5; }
 .book p { max-width: 25em; margin: 10px 0 0; }

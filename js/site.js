@@ -25,7 +25,13 @@ matchMedia('(min-width: 1121px)').addEventListener('change', () => setMenu(false
 
 // 맨 위로
 const topBtn = document.querySelector('.to-top');
-const showTop = () => topBtn.classList.toggle('on', scrollY > 700);
+// 글을 가리지 않도록 위로 올릴 때와 맨 아래에서만 보임
+let lastY = scrollY;
+const showTop = () => {
+  const y = scrollY, end = innerHeight + y > root.scrollHeight - 80;
+  if (y < 700) topBtn.classList.remove('on'); else if (end || y < lastY - 4) topBtn.classList.add('on'); else if (y > lastY + 4) topBtn.classList.remove('on');
+  lastY = y;
+};
 addEventListener('scroll', showTop, { passive: true }); showTop();
 topBtn.addEventListener('click', (e) => { e.preventDefault(); scrollTo({ top: 0 }); document.getElementById('main').focus({ preventScroll: true }); });
 

@@ -128,7 +128,7 @@ ${body}
 <p><a href="@/privacy/"><b>개인정보처리방침</b></a></p>
 </div>
 </footer>
-<a class="to-top" href="#main" aria-label="맨 위로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 12l6-6 6 6"/></svg><span>TOP</span></a>
+<a class="to-top" href="#main" aria-label="맨 위로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 12l6-6 6 6"/></svg></a>
 </body>
 </html>
 `;
@@ -152,7 +152,7 @@ ${b.buy[0] ? ext(b.buy[0].url, `${b.buy[0].name}에서 책 보기`) : soon('구�
 </article>`;
 const face = (a, lazy = true) => a.photo
   ? `<span class="face">${picture(a.photo, 880, 1101, a.photoAlt, { sizes: '(max-width: 680px) 360px, 480px', lazy })}</span>`
-  : `<span class="face face-none"><b aria-hidden="true">${h(a.name)}</b></span>`;
+  : booksOf(a)[0] ? `<span class="face face-none">${cover(booksOf(a)[0], { lazy })}</span>` : ''; // 사진이 없으면 쓴 책을 보여 줌
 const stepList = `<ol class="steps">${steps.map((s) => `<li><h3>${h(s.name)}</h3><p>${h(s.text)}</p></li>`).join('')}</ol>`;
 const postRow = (p) => `<li><a href="@/community/${p.slug}/"><span class="post-type">${h(p.type)}</span><strong>${h(p.title)}</strong><span class="post-sum">${h(p.summary)}</span>${day(p.date)}</a></li>`;
 const RECRUIT = '모집 중', open = courses.some((c) => c.status === RECRUIT), APPLY = open ? '교육 신청하기' : '다음 과정 알림 신청';
@@ -215,7 +215,7 @@ page({
 
 <section class="sec sec-white" aria-labelledby="t-authors"><div class="wrap">
 <div class="sec-head"><h2 id="t-authors">책을 쓴 사람들</h2><a class="more" href="@/authors/">작가 소개 보기</a></div>
-<ul class="people">${authors.slice(0, 3).map((a) => `<li>${face(a)}<div><h3><a href="@/authors/${a.slug}/">${h(a.name)}</a></h3><p class="role">${h(a.role)}</p><p>${h(a.short)}</p>${booksOf(a).map((b) => `<p class="wrote"><a href="@/books/${b.slug}/">『${h(b.title)}』</a></p>`).join('')}</div></li>`).join('')}</ul>
+<ul class="names">${authors.slice(0, 3).map((a) => `<li><div><h3><a href="@/authors/${a.slug}/">${h(a.name)}</a></h3><p class="role">${h(a.role)}</p></div><div><p>${h(a.short)}</p>${booksOf(a).map((b) => `<p class="wrote"><a href="@/books/${b.slug}/">『${h(b.title)}』</a></p>`).join('')}</div></li>`).join('')}</ul>
 </div></section>
 
 <section class="sec sec-forest" aria-labelledby="t-academy"><div class="wrap split">
@@ -282,7 +282,7 @@ books.forEach((b) => {
 <div class="btns">${b.buy.length ? b.buy.map((x) => ext(x.url, `${x.name}에서 책 보기`, 'btn btn-main')).join('') : soon('구매 링크 준비 중')}</div>${b.note ? `<p class="small">${h(b.note)}</p>` : ''}</div></div></section>
 <section class="sec sec-white"><div class="wrap split"><h2>책 소개</h2><div>${b.intro.map((p, i) => `<p${i ? '' : ' class="lead"'}>${h(p)}</p>`).join('')}${b.readers ? `<h3>이런 분께 권합니다</h3><p>${h(b.readers)}</p>` : ''}</div></div></section>
 ${b.toc.length ? `<section class="sec"><div class="wrap split"><h2>차례</h2><ol class="toc">${b.toc.map((t) => `<li>${h(t)}</li>`).join('')}</ol></div></section>` : ''}
-<section class="sec sec-white"><div class="wrap split split-photo">${face(a)}<div><h2>${h(a.name)}</h2><p class="role">${h(a.role)}</p><p>${h(a.bio[0])}</p><a class="more" href="@/authors/${a.slug}/">작가 소개 보기</a></div></div></section>
+<section class="sec sec-white"><div class="wrap split${a.photo ? ' split-photo' : ''}">${a.photo ? face(a) : `<h2>${h(a.name)}</h2>`}<div>${a.photo ? `<h2>${h(a.name)}</h2>` : ''}<p class="role">${h(a.role)}</p><p>${h(a.bio[0])}</p><a class="more" href="@/authors/${a.slug}/">작가 소개 보기</a></div></div></section>
 ${books.length > 1 ? `<section class="sec"><div class="wrap"><h2>함께 볼 책</h2><div class="books books-two">${books.filter((x) => x !== b).slice(0, 3).map((x) => bookCard(x)).join('\n')}</div></div></section>` : ''}`,
   });
 });
@@ -296,9 +296,10 @@ page({
 <section class="sec" id="works"><div class="wrap split"><h2>작가별 도서</h2><dl class="rows works">${authors.map((a) => `<div><dt>${h(a.name)}</dt><dd>${booksOf(a).map((b) => `<a href="@/books/${b.slug}/">『${h(b.title)}』</a>`).join('<br>') || soon()}</dd></div>`).join('')}</dl></div></section>
 ${closing('작가의 이름으로 만날 날을 기다립니다', '첫 책을 준비하는 분도 상담할 수 있습니다.')}`,
 });
+const authorName = (a) => `<p class="back"><a href="@/authors/">작가 소개</a></p><h1>${h(a.name)}</h1><p class="role">${h(a.role)}</p>`;
 authors.forEach((a) => page({
   path: `authors/${a.slug}/`, title: `${a.name} 작가`, desc: `${a.role} ${a.name}. ${a.short}`, ld: [person(a)], crumbs: [['authors/', '작가 소개'], [`authors/${a.slug}/`, a.name]],
-  body: `<section class="author-top"><div class="wrap split split-photo">${face(a, false)}<div><p class="back"><a href="@/authors/">작가 소개</a></p><h1>${h(a.name)}</h1><p class="role">${h(a.role)}</p>${a.bio.map((p) => `<p>${h(p)}</p>`).join('')}${a.links.length ? `<div class="links">${a.links.map((l) => ext(l.url, l.name)).join('')}</div>` : ''}</div></div></section>
+  body: `<section class="author-top"><div class="wrap split${a.photo ? ' split-photo' : ''}">${a.photo ? `${face(a, false)}<div>${authorName(a)}` : `<div>${authorName(a)}</div><div>`}${a.bio.map((p, i) => `<p${a.photo || i ? '' : ' class="lead"'}>${h(p)}</p>`).join('')}${a.links.length ? `<div class="links">${a.links.map((l) => ext(l.url, l.name)).join('')}</div>` : ''}</div></div></section>
 <section class="sec sec-white"><div class="wrap"><h2>${h(a.name)} 작가의 책</h2><div class="books books-two">${booksOf(a).map((b) => bookCard(b)).join('\n') || empty('다음 책을 준비하고 있습니다', '')}</div></div></section>
 ${a.interview ? `<section class="sec"><div class="wrap split"><h2>작가 인터뷰</h2><p>${ext(a.interview, '인터뷰 읽기')}</p></div></section>` : ''}`,
 }));

@@ -33,6 +33,7 @@ slugOk(challenge.notices, 'challenge.json notices'); slugOk(challenge.reviews, '
 const FT = site.footer; needDate(FT.updated, 'site.json footer.updated');
 const isUrl = (u) => { try { return new URL(u).protocol === 'https:'; } catch { return false; } };
 if (site.domain && !isUrl(site.domain)) fail('site.json: domain 은 https://주소/ 형식으로 적어 주세요.');
+if (site.boardEndpoint && !isUrl(site.boardEndpoint)) fail('site.json: boardEndpoint 는 https:// 로 시작하는 주소여야 합니다.');
 if (site.endpoint && !isUrl(site.endpoint)) fail('site.json: endpoint 는 https:// 로 시작하는 주소여야 합니다.');
 
 // ---------- 도구 ----------
@@ -42,7 +43,7 @@ const BASE = new URL(SHARE).pathname;
 const h = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const day = (d) => { const [y, m, n] = d.split('-').map(Number); return `<time datetime="${d}">${y}년 ${m}월 ${n}일</time>`; };
 const ver = (f) => createHash('sha1').update(readFileSync(join(ROOT, f))).digest('hex').slice(0, 8);
-const V = Object.fromEntries(['css/site.css', 'js/site.js', 'js/slides.js', 'js/form.js'].map((f) => [f, `${f}?v=${ver(f)}`]));
+const V = Object.fromEntries(['css/site.css', 'js/site.js', 'js/slides.js', 'js/form.js', 'js/board.js'].map((f) => [f, `${f}?v=${ver(f)}`]));
 // 이미지: 작은 파일이 있고 원본이 그대로일 때만 작은 파일을 씀. 원본을 바꾸면 자동으로 원본을 보여 줌
 const SMALL = existsSync(join(ROOT, 'images/small/list.json')) ? JSON.parse(readFileSync(join(ROOT, 'images/small/list.json'), 'utf8')) : {};
 function picture(f, w, ht, alt, { sizes = '', lazy = true } = {}) {
@@ -63,7 +64,7 @@ const MENU = [
   ['publishing/', '출판 서비스', [['publishing/#process', '출판 절차'], ['publishing/#editing', '원고 교정·교열'], ['publishing/#design', '표지·내지 디자인'], ['publishing/#marketing', '출판 마케팅'], ['publishing/#consult', '원고 투고·상담']]],
   ['academy/', '작가 아카데미', [['academy/#ebook', '전자책 출판'], ['academy/#paper', '종이책 출판'], ['academy/#ai', 'AI 글쓰기'], ['academy/apply/', '교육 신청'], ['academy/#reviews', '수강 후기']]],
   ['challenge/', '실행독서챌린지', [['challenge/#about', '챌린지 소개'], ['challenge/#rules', '실천 규칙'], ['challenge/#join', '참가 안내'], ['challenge/notice/', '챌린지 공지사항'], ['challenge/log/', '김유성 독서기록']]],
-  ['community/', '커뮤니티', [['community/#notice', '공지사항'], ['community/#stories', '출판 이야기'], ['community/#faq', '자주 묻는 질문'], ['community/#inquiry', '문의하기']]],
+  ['community/', '커뮤니티', [['community/#notice', '공지사항'], ['community/#stories', '출판 이야기'], ['community/board/', '자유게시판'], ['community/#faq', '자주 묻는 질문'], ['community/#inquiry', '문의하기']]],
 ];
 
 // 글꼴은 화면을 먼저 보여 준 뒤 적용
@@ -335,13 +336,15 @@ page({
 });
 
 // ---------- 커뮤니티 ----------
+const BOARD_OPEN = Boolean(site.boardEndpoint);
 const list = (t) => { const x = posts.filter((p) => p.type === t); return x.length ? `<ul class="posts">${x.map(postRow).join('')}</ul>` : empty('아직 올린 글이 없습니다', '새 소식이 생기면 이곳에서 알려드리겠습니다.'); };
 const faqGroups = [...new Set(faq.map((f) => f.group))];
 page({
   path: 'community/', title: '커뮤니티', seo: '출판 이야기와 자주 묻는 질문', desc: '작가의 창 공지사항과 출판 이야기, 출판과 교육에 관해 자주 묻는 질문을 모았습니다.', ld: [FAQ_LD], crumbs: [['community/', '커뮤니티']],
-  body: `${head('커뮤니티', '작가의 창 소식과 책을 만드는 이야기를 나눕니다.', [['#notice', '공지사항'], ['#stories', '출판 이야기'], ['#faq', '자주 묻는 질문'], ['#inquiry', '문의하기']])}
+  body: `${head('커뮤니티', '작가의 창 소식과 책을 만드는 이야기를 나눕니다.', [['#notice', '공지사항'], ['#stories', '출판 이야기'], ['@/community/board/', '자유게시판'], ['#faq', '자주 묻는 질문'], ['#inquiry', '문의하기']])}
 <section class="sec" id="notice"><div class="wrap"><h2>공지사항</h2>${list('공지사항')}</div></section>
 <section class="sec sec-white" id="stories"><div class="wrap"><h2>출판 이야기</h2>${list('출판 이야기')}</div></section>
+<section class="sec sec-white sec-join" id="board"><div class="wrap split"><h2>자유게시판</h2><div><p class="lead">책을 읽은 감상, 글을 쓰며 든 생각, 나누고 싶은 이야기를 자유롭게 적는 곳입니다.</p>${BOARD_OPEN ? '' : `<p>${soon('글쓰기 준비 중')}</p>`}<div class="btns"><a class="btn btn-main" href="@/community/board/">자유게시판 가기</a></div></div></div></section>
 <section class="sec" id="faq"><div class="wrap split"><h2>자주 묻는 질문</h2><div class="faq">${faqGroups.map((g) => `<h3>${h(g)}</h3>${faq.filter((f) => f.group === g).map((f) => `<details><summary>${h(f.q)}</summary><p>${h(f.a)}</p></details>`).join('')}`).join('')}</div></div></section>
 <section class="sec sec-white" id="inquiry"><div class="wrap split"><h2>문의하기</h2><div><p class="lead">출판과 관련한 문의는 상담 양식으로 남겨 주세요.</p><dl class="rows"><div><dt>이메일</dt><dd>${site.email ? `<a href="mailto:${h(site.email)}">${h(site.email)}</a>` : soon()}</dd></div></dl><div class="btns"><a class="btn btn-main" href="@/contact/">출판 상담 신청하기</a></div></div></div></section>`,
 });
@@ -422,6 +425,7 @@ function field(f) {
   const attrs = `name="${f.n}"${f.req ? ' required' : ''} aria-describedby="${f.help ? `help-${f.n} ` : ''}err-${f.n}"`;
   const err = `<p class="err" id="err-${f.n}" role="alert"></p>`, help = f.help ? `<p class="help" id="help-${f.n}">${h(f.help)}</p>` : '';
   if (f.k === 'check') return `<fieldset class="field" data-k="check" data-n="${f.n}"><legend>${label(f)}</legend><div class="checks">${f.o.map((o) => `<label><input type="checkbox" name="${f.n}" value="${h(o)}"><span>${h(o)}</span></label>`).join('')}</div>${err}</fieldset>`;
+  if (f.k === 'pass') return `<div class="field" data-k="pass" data-n="${f.n}" data-e="${h(f.e)}" data-min="${f.min}"><label for="f-${f.n}">${label(f)}</label>${help}<input id="f-${f.n}" type="password" ${attrs} maxlength="${f.max}" autocomplete="off">${err}</div>`;
   if (f.k === 'agree') return `<div class="field agree" data-k="agree" data-n="${f.n}" data-e="${h(f.e)}"><label><input type="checkbox" ${attrs}><span>${f.t}</span></label>${err}</div>`;
   const id = `f-${f.n}`;
   const input = f.k === 'select' ? `<select id="${id}" ${attrs}><option value="">골라 주세요</option>${f.o.map(([v, t]) => `<option value="${h(v)}">${h(t)}</option>`).join('')}</select>`
@@ -456,19 +460,46 @@ ${f.fields.map(field).join('\n')}
 </div><aside aria-label="함께 볼 안내">${f.side.map(([t, x, u, l]) => `<div><h2>${t}</h2><p>${x}</p>${u ? `<a class="more" href="@/${u}">${l}</a>` : ''}</div>`).join('')}</aside></div></section>`,
 }));
 
+// ---------- 자유게시판 ----------
+const BOARD_FIELDS = [
+  { n: 'name', k: 'text', t: '이름 또는 별명', req: 1, max: 20, auto: 'nickname', e: '이름이나 별명을 적어 주세요.' },
+  { n: 'title', k: 'text', t: '제목', req: 1, min: 2, max: 80, e: '제목을 두 글자 이상 적어 주세요.' },
+  { n: 'story', k: 'long', t: '내용', req: 1, min: 5, max: 3000, rows: 9, help: '3,000자까지 쓸 수 있습니다.', e: '내용을 다섯 글자 이상 적어 주세요.' },
+  { n: 'pass', k: 'pass', t: '삭제 비밀번호', req: 1, min: 4, max: 20, help: '글을 지울 때 씁니다. 다른 곳에서 쓰는 비밀번호는 넣지 마세요.', e: '비밀번호를 4자 이상 적어 주세요.' },
+  { n: 'agree', k: 'agree', req: 1, t: '이름(별명)과 글이 누구에게나 공개되며, 직접 지울 때까지 보관되는 데 동의합니다. <a href="@/privacy/" target="_blank" rel="noopener">개인정보처리방침<span class="sr"> (새 창)</span></a>', e: '글 공개에 동의해야 올릴 수 있습니다.' },
+];
+page({
+  path: 'community/board/', title: '자유게시판', desc: '책을 읽은 감상과 글쓰기 이야기를 자유롭게 나누는 작가의 창 자유게시판입니다.', js: ['js/form.js', 'js/board.js'], noindex: !BOARD_OPEN, crumbs: [['community/', '커뮤니티'], ['community/board/', '자유게시판']],
+  body: `${head('자유게시판', '책과 글쓰기, 일상의 생각까지 자유롭게 나눕니다.', [['#list', '글 목록'], ['#write', '글쓰기']])}
+<section class="sec sec-tight" id="list"><div class="wrap board" data-endpoint="${h(site.boardEndpoint || '')}"><div class="board-head"><h2>글 목록</h2><a class="btn btn-main" href="#write">글쓰기</a></div>
+<p class="board-state" role="status" tabindex="-1">${BOARD_OPEN ? '글을 불러오는 중입니다.' : '게시판을 준비하고 있습니다. 문을 열면 이곳에 글이 올라옵니다.'}</p>
+<ul class="board-list" hidden></ul><button class="btn board-more" type="button" hidden>글 더 보기</button>
+<noscript><p class="notice">글을 보고 쓰려면 브라우저의 자바스크립트를 켜 주세요.</p></noscript></div></section>
+<section class="sec sec-white" id="write"><div class="wrap form-wrap"><div><h2>글쓰기</h2>
+${BOARD_OPEN ? '' : '<p class="notice form-off"><strong>글쓰기를 준비하고 있습니다.</strong> 지금은 글을 써도 올라가거나 저장되지 않습니다.</p>'}
+<form class="form" data-kind="board" data-endpoint="${h(site.boardEndpoint || '')}" data-email="${h(site.email)}" data-button="글 올리기" method="post" novalidate>
+${BOARD_FIELDS.map(field).join('\n')}
+<div class="trap" aria-hidden="true"><label>비워 두세요 <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+<button class="btn btn-main" type="submit">${BOARD_OPEN ? '글 올리기' : '작성 내용 확인하기'}</button>
+<p class="form-msg" role="status"></p>
+</form>
+<div class="done" tabindex="-1" hidden><h2>글을 올렸습니다</h2><p>글 목록 맨 위에서 볼 수 있습니다.</p><div class="btns"><a class="btn btn-main" href="#list">글 목록 보기</a><button class="btn" type="button">하나 더 쓰기</button></div></div>
+</div><aside aria-label="게시판 안내"><div><h2>함께 지켜 주세요</h2><p>광고, 욕설과 비방, 다른 사람의 저작물을 그대로 옮긴 글은 알리지 않고 숨기거나 지울 수 있습니다.</p></div><div><h2>개인정보는 적지 마세요</h2><p>모두가 보는 게시판입니다. 전화번호, 주소, 계좌번호는 쓰지 말아 주세요.</p></div><div><h2>글을 지우고 싶다면</h2><p>글을 펼쳐 삭제 비밀번호를 넣으면 바로 지워집니다. 비밀번호를 잊었거나 문제가 되는 글을 보셨다면 이메일로 알려 주세요.</p>${site.email ? `<a class="more" href="mailto:${h(site.email)}">${h(site.email)}</a>` : ''}</div></aside></div></section>`,
+});
+
 // ---------- 정책, 오류 ----------
 page({
   path: 'privacy/', title: '개인정보처리방침', desc: '작가의 창 출판사가 상담, 투고, 교육 신청에서 받는 개인정보와 보관 기간, 이용자의 권리를 안내합니다.', crumbs: [['privacy/', '개인정보처리방침']],
   body: `${head('개인정보처리방침', '작가의 창 출판사는 필요한 정보만 받고, 정한 기간이 지나면 지웁니다.')}
 <section class="sec sec-tight"><div class="wrap"><dl class="rows policy">
-<div><dt>받는 정보</dt><dd>공통: 이름, 이메일 또는 전화번호<br>출판 상담: 지금 단계, 관심 있는 서비스(선택), 쓰고 싶은 이야기<br>원고 투고: 작품 제목, 분야, 원고 상태, 작품 소개, 원고 일부(선택)<br>교육 신청: 관심 과정, 글쓰기 경험, 궁금한 점(선택)</dd></div>
-<div><dt>이용 목적</dt><dd>상담 답변, 투고 검토와 답변, 신청한 교육의 안내에만 사용합니다.</dd></div>
-<div><dt>보관 기간</dt><dd>상담, 투고 검토, 교육 안내가 끝난 뒤 1년 동안 보관하고 지웁니다. 그 전에 삭제를 요청하면 바로 지웁니다.</dd></div>
-<div><dt>이용하는 외부 서비스</dt><dd>신청 내용은 Google의 스프레드시트와 이메일 서비스에 저장되며, Google의 해외 서버에서 처리될 수 있습니다. 홈페이지는 GitHub Pages로 제공하고 글꼴은 jsDelivr와 Google Fonts에서 불러오므로, 접속할 때 IP 주소 같은 접속 정보가 이 서비스들에 전달됩니다.</dd></div>
+<div><dt>받는 정보</dt><dd>공통: 이름, 이메일 또는 전화번호<br>출판 상담: 지금 단계, 관심 있는 서비스(선택), 쓰고 싶은 이야기<br>원고 투고: 작품 제목, 분야, 원고 상태, 작품 소개, 원고 일부(선택)<br>교육 신청: 관심 과정, 글쓰기 경험, 궁금한 점(선택)<br>자유게시판: 이름 또는 별명, 제목, 내용, 삭제 비밀번호(알아볼 수 없게 바꿔 저장)</dd></div>
+<div><dt>이용 목적</dt><dd>상담 답변, 투고 검토와 답변, 신청한 교육의 안내에만 사용합니다. 자유게시판의 이름(별명), 제목, 내용, 작성 시각은 홈페이지에 공개합니다.</dd></div>
+<div><dt>보관 기간</dt><dd>상담, 투고 검토, 교육 안내가 끝난 뒤 1년 동안 보관하고 지웁니다. 그 전에 삭제를 요청하면 바로 지웁니다. 자유게시판 글은 쓴 사람이 지우거나 삭제를 요청할 때까지 보관합니다.</dd></div>
+<div><dt>이용하는 외부 서비스</dt><dd>신청 내용과 게시판 글은 Google의 스프레드시트와 이메일 서비스에 저장되며, Google의 해외 서버에서 처리될 수 있습니다. 홈페이지는 GitHub Pages로 제공하고 글꼴은 jsDelivr와 Google Fonts에서 불러오므로, 접속할 때 IP 주소 같은 접속 정보가 이 서비스들에 전달됩니다.</dd></div>
 <div><dt>제3자 제공</dt><dd>받은 정보를 다른 곳에 팔거나 제공하지 않습니다. 법에 따라 요구받은 경우는 예외입니다.</dd></div>
 <div><dt>이용자의 권리</dt><dd>자신의 정보를 보거나 고치거나 지워 달라고 언제든지 요청할 수 있습니다.</dd></div>
 <div><dt>보호책임자</dt><dd>대표 ${h(site.ceo)}, 문의: ${site.email ? `<a href="mailto:${h(site.email)}">${h(site.email)}</a>` : '연락처 준비 중'}</dd></div>
-<div><dt>시행일</dt><dd>온라인 접수를 시작하는 날부터 적용합니다.</dd></div>
+<div><dt>시행일</dt><dd>${BOARD_OPEN ? '자유게시판은 2026년 12월 31일부터, 상담·투고·교육 신청은 온라인 접수를 시작하는 날부터 적용합니다.' : '온라인 접수나 자유게시판을 시작하는 날부터 적용합니다.'}</dd></div>
 </dl></div></section>`,
 });
 page({ path: '404.html', title: '페이지를 찾을 수 없습니다', desc: '주소가 바뀌었거나 없는 페이지입니다.', noindex: true, abs: true, body: `${head('페이지를 찾을 수 없습니다', '주소가 바뀌었거나 없는 페이지입니다.')}<section class="sec sec-tight"><div class="wrap btns"><a class="btn btn-main" href="@/">홈으로 가기</a><a class="btn" href="@/books/">도서 소개 보기</a></div></section>` });
@@ -498,4 +529,5 @@ for (const f of before) {
 writeFileSync(LOG, [...out.keys()].filter((f) => !f.startsWith('drafts/')).join('\n') + '\n');
 console.log(`완료: 페이지 ${files.size - drafts.length}개를 만들었습니다.${drafts.length ? ` 공개 전 초안 ${drafts.length}편은 drafts 폴더에 있습니다.` : ''}`);
 console.log(`- 온라인 접수: ${OPEN ? '연결됨' : '준비 중 (site.json 의 endpoint 가 비어 있음)'}`);
+console.log(`- 자유게시판: ${BOARD_OPEN ? '연결됨' : '준비 중 (site.json 의 boardEndpoint 가 비어 있음)'}`);
 console.log(`- 운영 도메인: ${LIVE || '미정 (sitemap.xml, robots.txt, 대표 주소는 도메인을 넣으면 만들어집니다)'}`);

@@ -5,6 +5,7 @@ const fields = [...form.querySelectorAll('.field')];
 const inputs = (f) => [...f.querySelectorAll('input, select, textarea')];
 const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
 let id = newId(), sending = false;
+const WHY = { links: '인터넷 주소는 한 글에 2개까지만 넣을 수 있습니다.', busy: '지금 글이 많이 올라오고 있습니다. 10분 뒤에 다시 눌러 주세요.' };
 
 // 교육 과정에서 넘어오면 그 과정을 골라 둠
 const want = new URLSearchParams(location.search).get('course'), course = form.elements.course;
@@ -45,16 +46,18 @@ form.addEventListener('submit', async (e) => {
   if (sending) return;
   const bad = fields.filter((f) => !check(f));
   if (bad.length) { tell(`확인이 필요한 항목이 ${bad.length}개 있습니다.`, true); inputs(bad[0])[0].focus(); return; }
+  if (!endpoint && form.dataset.kind === 'board') { tell('빠진 항목은 없습니다. 다만 게시판을 준비하고 있어 글은 올라가지 않았습니다.'); return; }
   if (!endpoint) { tell(`빠진 항목은 없습니다. 다만 온라인 접수를 준비하고 있어 신청은 전송되지 않았습니다.${email ? ` 급한 문의는 ${email} 로 보내 주세요.` : ''}`); return; }
   sending = true; btn.disabled = true; btn.textContent = '보내는 중'; tell('');
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 25000);
   try {
     const res = await fetch(endpoint, { method: 'POST', signal: stop.signal, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(answers()) });
-    if (!(await res.json()).ok) throw new Error('rejected');
-    form.reset(); id = newId(); form.hidden = true; done.hidden = false; done.focus(); done.scrollIntoView({ block: 'center' });
-  } catch {
+    const r = await res.json();
+    if (!r.ok) throw Object.assign(new Error('rejected'), { why: WHY[r.why] });
+    form.reset(); form.dispatchEvent(new Event('sent')); id = newId(); form.hidden = true; done.hidden = false; done.focus(); done.scrollIntoView({ block: 'center' });
+  } catch (err) {
     // 같은 접수 번호로 다시 보내므로 두 번 눌러도 한 건만 저장됨
-    tell(`전송을 확인하지 못했습니다. 적은 내용은 그대로 있으니 다시 눌러 주세요.${email ? ` 계속 안 되면 ${email} 로 보내 주세요.` : ''}`, true);
+    tell(err.why || `전송을 확인하지 못했습니다. 적은 내용은 그대로 있으니 다시 눌러 주세요.${email ? ` 계속 안 되면 ${email} 로 보내 주세요.` : ''}`, true);
   }
   clearTimeout(timer); sending = false; btn.disabled = false; btn.textContent = msg.textContent ? '다시 보내기' : form.dataset.button;
 });

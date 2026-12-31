@@ -1,0 +1,57 @@
+// 자유게시판: 글 목록, 더 보기, 비밀번호로 삭제. 방문자가 쓴 글은 글자로만 화면에 넣음(textContent)
+(() => {
+  const board = document.querySelector('.board'), url = board.dataset.endpoint;
+  if (!url) return; // 아직 연결 전: 준비 중 안내가 그대로 보임
+  const list = board.querySelector('.board-list'), state = board.querySelector('.board-state'), more = board.querySelector('.board-more');
+  const form = document.querySelector('.form'), done = document.querySelector('.done');
+  const el = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text !== undefined) x.textContent = text; return x; };
+  const say = (text) => { state.textContent = text; state.hidden = !text; };
+  const ask = async (address, options = {}) => {
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 25000);
+    try { return await (await fetch(address, { ...options, signal: stop.signal })).json(); } finally { clearTimeout(timer); }
+  };
+  let last = '', turn = 0;
+
+  function row(p) {
+    const li = el('li'), box = el('details'), sum = el('summary'), body = el('div', 'board-body');
+    sum.append(el('strong', '', p.title), el('span', 'board-by', `${p.name} · ${p.when.slice(0, 16).replace(/-/g, '.')}`));
+    const form = el('form', 'board-del'), label = el('label', '', '삭제 비밀번호 '), input = el('input'), btn = el('button', '', '글 삭제'), msg = el('p', 'err');
+    input.type = 'password'; input.maxLength = 20; input.required = true; input.autocomplete = 'off'; label.append(input); btn.type = 'submit'; msg.setAttribute('role', 'alert');
+    form.append(label, btn, msg);
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault(); if (btn.disabled) return;
+      btn.disabled = true; msg.textContent = '';
+      try {
+        const r = await ask(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ kind: 'board-delete', id: p.id, pass: input.value.trim() }) });
+        if (r.ok) { await load(true); say(list.children.length ? '글을 삭제했습니다.' : '글을 삭제했습니다. 이제 올라온 글이 없습니다.'); state.focus(); return; }
+        msg.textContent = r.why === 'tries' ? '여러 번 틀려서 잠시 막았습니다. 10분 뒤에 다시 해 주세요.' : r.why === 'pass' ? '비밀번호가 맞지 않습니다.' : '삭제하지 못했습니다. 잠시 뒤 다시 해 주세요.';
+      } catch { msg.textContent = '삭제를 확인하지 못했습니다. 잠시 뒤 다시 해 주세요.'; }
+      btn.disabled = false;
+    });
+    body.append(el('p', '', p.story), form); box.append(sum, body); li.append(box);
+    return li;
+  }
+
+  async function load(fresh) {
+    const me = ++turn; more.disabled = true;
+    if (fresh) { last = ''; if (!list.children.length) say('글을 불러오는 중입니다.'); }
+    try {
+      const r = await ask(`${url}?board=1&before=${last}&t=${Date.now()}`);
+      if (me !== turn) return;
+      if (!r.ok) throw new Error('rejected');
+      const rows = r.posts.map(row);
+      if (fresh) list.replaceChildren(...rows); else list.append(...rows);
+      if (r.posts.length) last = r.posts[r.posts.length - 1].id;
+      list.hidden = !list.children.length; more.hidden = !r.more; more.textContent = '글 더 보기';
+      say(list.children.length ? '' : '아직 올라온 글이 없습니다. 첫 글을 남겨 주세요.');
+    } catch {
+      if (me !== turn) return;
+      say('글을 불러오지 못했습니다. 잠시 뒤 다시 해 주세요.'); more.hidden = false; more.textContent = '다시 불러오기';
+    }
+    more.disabled = false;
+  }
+  more.addEventListener('click', () => load(!last));
+  form.addEventListener('sent', () => load(true));
+  done.querySelector('button').addEventListener('click', () => { done.hidden = true; form.hidden = false; form.querySelector('input').focus(); });
+  load(true);
+})();

@@ -6,12 +6,70 @@ const KINDS = {
   apply: { sheet: '교육신청', fields: [['name', '이름', 50, 1], ['contact', '연락처', 100, 1], ['course', '관심 과정', 100, 1], ['stage', '글쓰기 경험', 40, 1], ['message', '궁금한 점', 1000, 0]] },
 };
 
+// 자유게시판: 누구나 읽는 글이라 신청 내용과 다른 탭에 저장합니다.
+// '숨김' 칸에 아무 글자나 적으면 홈페이지에서 보이지 않습니다. 줄을 지우면 완전히 삭제됩니다.
+const BOARD = '자유게시판', BOARD_HEAD = ['작성일시', '이름(별명)', '제목', '내용', '숨김', '삭제 비밀번호(암호화)', '글번호'], BOARD_PAGE = 20;
+const count = (key, seconds) => { const c = CacheService.getScriptCache(), n = Number(c.get(key) || 0) + 1; c.put(key, String(n), seconds); return n; };
+const hash = (id, pass) => Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, id + ':' + pass, Utilities.Charset.UTF_8));
+const boardRows = (sheet) => (sheet && sheet.getLastRow() > 1 ? sheet.getRange(2, 1, sheet.getLastRow() - 1, BOARD_HEAD.length).getDisplayValues() : []);
+const plain = (v) => v.replace(/^'(?=[=+\-@\t\r])/, '');
+
+// 글 목록: 게시판 탭에서 공개해도 되는 칸만 보냅니다.
+function doGet(e) {
+  try {
+    const p = (e && e.parameter) || {};
+    if (p.board !== '1') return reply(false);
+    const rows = boardRows(SpreadsheetApp.getActiveSpreadsheet().getSheetByName(BOARD)).reverse();
+    const at = p.before ? rows.findIndex((r) => r[6] === p.before) : -1;
+    if (p.before && at < 0) return reply(true, { posts: [], more: false });
+    const shown = rows.slice(at + 1).filter((r) => r[6] && !r[4].trim());
+    return reply(true, { posts: shown.slice(0, BOARD_PAGE).map((r) => ({ id: r[6], when: r[0], name: plain(r[1]), title: plain(r[2]), story: plain(r[3]) })), more: shown.length > BOARD_PAGE });
+  } catch (err) {
+    console.error(err);
+    return reply(false);
+  }
+}
+
+function boardWrite(d, id) {
+  const fields = [['name', 20, 1], ['title', 80, 2], ['story', 3000, 5], ['pass', 20, 4]];
+  const v = fields.map((f) => String(d[f[0]] == null ? '' : d[f[0]]).trim().slice(0, f[1]));
+  if (d.agree !== true || v.some((x, i) => x.length < fields[i][2])) return reply(false);
+  if ((v.join(' ').match(/https?:\/\/|www\./gi) || []).length > 2) return reply(false, { why: 'links' });
+  const book = SpreadsheetApp.getActiveSpreadsheet(), sheet = book.getSheetByName(BOARD) || book.insertSheet(BOARD);
+  if (sheet.getLastRow() === 0) { sheet.appendRow(BOARD_HEAD); sheet.setFrozenRows(1); }
+  if (boardRows(sheet).some((r) => r[6] === id)) return reply(true); // 이미 올린 글
+  if (count('write' + Math.floor(Date.now() / 600000), 900) > 20) return reply(false, { why: 'busy' }); // 10분에 20개까지
+  const safe = (x) => (/^[=+\-@\t\r]/.test(x) ? "'" + x : x);
+  const when = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm');
+  sheet.getRange(sheet.getLastRow() + 1, 1, 1, BOARD_HEAD.length).setNumberFormat('@').setValues([[when, safe(v[0]), safe(v[1]), safe(v[2]), '', hash(id, v[3]), id]]);
+  SpreadsheetApp.flush();
+  try { // 상담 알림까지 막히지 않도록 게시판 알림은 6시간에 10통까지
+    if (count('mail', 21600) <= 10) MailApp.sendEmail(Session.getEffectiveUser().getEmail(), '[작가의 창] 자유게시판 새 글: ' + v[1].replace(/[\r\n]/g, ' '), ['이름: ' + v[0], '', v[2], '', book.getUrl()].join('\n'));
+  } catch (err) { console.error('이메일 알림 실패: ' + err); }
+  return reply(true);
+}
+
+function boardDelete(d, id) {
+  const key = 'try' + id, cache = CacheService.getScriptCache();
+  if (Number(cache.get(key) || 0) >= 5) return reply(false, { why: 'tries' });
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(BOARD), at = boardRows(sheet).findIndex((r) => r[6] === id);
+  if (at < 0) return reply(true); // 이미 지워진 글
+  if (sheet.getRange(at + 2, 6).getDisplayValue() !== hash(id, String(d.pass || '').trim())) { count(key, 600); return reply(false, { why: 'pass' }); }
+  sheet.deleteRow(at + 2);
+  return reply(true);
+}
+
 function doPost(e) {
   const lock = LockService.getScriptLock();
   try {
     if (!e || !e.postData || e.postData.contents.length > 20000) return reply(false);
     const d = JSON.parse(e.postData.contents);
     if (d.website) return reply(true); // 자동 스팸: 저장하지 않음
+    if (d.kind === 'board' || d.kind === 'board-delete') {
+      if (!/^[0-9a-f]{24}$/.test(String(d.id || ''))) return reply(false);
+      lock.waitLock(15000);
+      return (d.kind === 'board' ? boardWrite : boardDelete)(d, String(d.id));
+    }
     const kind = Object.prototype.hasOwnProperty.call(KINDS, d.kind) ? KINDS[d.kind] : null;
     const id = String(d.id || '');
     if (!kind || d.agree !== true || !/^[0-9a-f]{24}$/.test(id) || (d.kind === 'submit' && d.rights !== true)) return reply(false);
@@ -46,6 +104,6 @@ function doPost(e) {
   }
 }
 
-function reply(ok) {
-  return ContentService.createTextOutput(JSON.stringify({ ok: ok })).setMimeType(ContentService.MimeType.JSON);
+function reply(ok, more) {
+  return ContentService.createTextOutput(JSON.stringify(Object.assign({ ok: ok }, more))).setMimeType(ContentService.MimeType.JSON);
 }

@@ -18,7 +18,7 @@ HTML, CSS, JavaScript로 만든 정적 홈페이지입니다. `content` 폴더�
 | `apps-script/` | 신청을 구글 시트에 저장하는 프로그램과 설정 방법 |
 | `index.html`, `about/`, `books/` 등 | 만들어진 페이지. **직접 고치면 다음에 만들 때 사라집니다** |
 
-페이지 주소: `/`, `/about/`, `/books/`, `/authors/`, `/publishing/`, `/academy/`, `/academy/apply/`, `/challenge/`, `/challenge/notice/`, `/challenge/log/`, `/community/`, `/contact/`, `/submit/`, `/privacy/`. 예전 주소 `contact.html`, `privacy.html`은 새 주소로 이동합니다.
+페이지 주소: `/`, `/about/`, `/books/`, `/authors/`, `/publishing/`, `/academy/`, `/academy/apply/`, `/challenge/`, `/challenge/notice/`, `/challenge/log/`, `/community/`, `/community/board/`, `/contact/`, `/submit/`, `/privacy/`. 예전 주소 `contact.html`, `privacy.html`은 새 주소로 이동합니다.
 
 ## 내용 고치기
 
@@ -53,6 +53,10 @@ HTML, CSS, JavaScript로 만든 정적 홈페이지입니다. `content` 폴더�
 출판 상담, 원고 투고, 교육 신청 양식은 `site.json`의 `endpoint`가 비어 있는 동안 아무것도 전송하거나 저장하지 않으며, 화면에도 그렇게 표시합니다. `apps-script/설정방법.md`대로 구글 시트를 연결하고 주소를 넣은 뒤 `build.bat`을 실행하면 접수가 열립니다. 원고 파일 첨부는 받지 않습니다.
 
 접수를 열기 전에 개인정보 보관 기간(지금은 1년)과 공개 이메일을 확인하세요.
+
+## 자유게시판
+
+글은 신청 양식과 같은 구글 시트의 "자유게시판" 탭에 저장합니다. `site.json`의 `boardEndpoint`에 웹 앱 주소를 넣고 `build.bat`을 실행하면 열립니다. 비어 있으면 "준비 중"으로 보이고 아무것도 저장하지 않습니다. `endpoint`(신청 양식)와 따로 있어 게시판만 먼저 열 수 있습니다. 글은 승인 없이 바로 공개됩니다. 시트의 "숨김" 칸에 아무 글자나 적으면 홈페이지에서 사라집니다.
 
 ## 배포
 

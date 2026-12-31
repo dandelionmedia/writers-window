@@ -3,6 +3,7 @@
   "previewUrl": "https://dandelionmedia.github.io/writers-window/",
   "searchVerify": { "google": "UzE7reM-WTKeKmET_j99jby7uArWhlZnkP0NRGYUbBA", "naver": "ebe442f35a28bba3432f0c56a218a2093585bf88" },
   "endpoint": "",
+  "boardEndpoint": "https://script.google.com/macros/s/AKfycbwqCYVGRhKQTdpvxjlvwGvnPiLKZncdenTVNQbYfVnBIxnFrN6vW-yYrutPgLBsIHhH/exec",
   "email": "kyseong3@naver.com",
   "name": "작가의 창",
   "nameEn": "Writer's Window",

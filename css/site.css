@@ -217,10 +217,21 @@ main:focus { outline: 0; }
 .in-page { display: flex; flex-wrap: wrap; gap: 4px 28px; margin-top: 32px; } .in-page a { padding: 8px 0; text-decoration-color: var(--gold); text-decoration-thickness: 2px; text-underline-offset: 8px; } .in-page a:hover { color: var(--gold); }
 .page-head :focus-visible { outline-color: var(--gold); box-shadow: none; }
 
+/* 자유게시판 */
+.sec-join { padding-top: 0; }
+.board-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 24px; } .board-head h2 { margin: 0; }
+.board-state { margin: 0; padding: clamp(28px, 4vw, 48px); border: 1px dashed #A9A694; } .board-list { border-top: 1px solid var(--blue); } .board-list li { border-bottom: 1px solid var(--line); } .board-state:not([hidden]) + .board-list { margin-top: 24px; }
+.board-list summary { position: relative; display: grid; gap: 4px; padding: 22px 44px 22px 0; list-style: none; cursor: pointer; } .board-list summary::-webkit-details-marker { display: none; } .board-list summary:hover strong { text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 7px; }
+.board-list summary::before, .board-list summary::after { content: ""; position: absolute; right: 8px; top: 50%; width: 16px; height: 2px; background: var(--blue); transition: transform .2s; } .board-list summary::after { transform: rotate(90deg); } .board-list [open] summary::after { transform: none; }
+.board-list strong { color: var(--blue); font-family: var(--serif); font-size: 21px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; } .board-by { color: var(--soft); font-size: 16px; overflow-wrap: anywhere; }
+.board-body { padding: 0 0 28px; } .board-body > p { max-width: 44em; white-space: pre-wrap; overflow-wrap: anywhere; }
+.board-del { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 24px; font-size: 16px; color: var(--soft); } .board-del input { width: 150px; min-height: 44px; margin-left: 6px; padding: 6px 10px; border: 1px solid #7F8C8E; border-radius: 3px; background: var(--white); font: inherit; } .board-del button { min-height: 44px; padding: 0 16px; border: 1px solid #7F8C8E; border-radius: 3px; background: none; color: var(--ink); font: inherit; cursor: pointer; } .board-del .err { width: 100%; margin: 0; }
+.board-more { margin-top: 28px; } #write .form-wrap > div > h2 { margin-bottom: 28px; }
+
 /* 양식 */
 .form-wrap { display: grid; grid-template-columns: 7fr 4fr; gap: 56px clamp(40px, 7vw, 100px); align-items: start; } .form-off { margin: 0 0 40px; }
 .field { min-width: 0; margin: 0 0 28px; padding: 0; border: 0; } .field > label, .field legend { display: block; margin-bottom: 8px; padding: 0; color: var(--blue); font-weight: 700; } .field small { margin-left: 6px; color: var(--soft); font-size: 15px; font-weight: 400; } .help { margin: -4px 0 8px; color: var(--soft); font-size: 16px; }
-.field input[type=text], .field select, .field textarea { width: 100%; min-height: 56px; padding: 13px 16px; border: 1px solid #7F8C8E; border-radius: 3px; background: var(--white); color: var(--ink); font: inherit; line-height: 1.6; } .field textarea { resize: vertical; }
+.field input[type=text], .field input[type=password], .field select, .field textarea { width: 100%; min-height: 56px; padding: 13px 16px; border: 1px solid #7F8C8E; border-radius: 3px; background: var(--white); color: var(--ink); font: inherit; line-height: 1.6; } .field textarea { resize: vertical; }
 .field [aria-invalid=true] { border: 2px solid var(--bad); } .err { margin: 6px 0 0; color: var(--bad); font-size: 16px; font-weight: 600; } .err:empty { display: none; }
 .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; } .checks label, .agree > label { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; color: var(--ink); font-weight: 400; cursor: pointer; } input[type=checkbox] { flex: none; width: 24px; height: 24px; margin: 4px 0 0; accent-color: var(--blue); }
 .agree { margin-bottom: 14px; } .trap { position: absolute; left: -9999px; } .form .btn { margin-top: 16px; } .btn:disabled { opacity: .6; cursor: default; } .form-msg { margin: 18px 0 0; font-weight: 600; } .form-msg.bad { color: var(--bad); }

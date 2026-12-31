@@ -60,7 +60,7 @@ const touch = matchMedia('(pointer: coarse)').matches;
 
 /* ───────── 기본 설정 ───────── */
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-let ratio = Math.min(devicePixelRatio || 1, touch ? 1.5 : 1.75);
+let ratio = touch ? Math.min(devicePixelRatio || 1, 1.5) : Math.min(Math.max(devicePixelRatio || 1, 1.5), 1.75);   // 얇은 안경테가 끊기지 않게 PC는 최소 1.5배로 그림
 renderer.setPixelRatio(ratio);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -263,7 +263,10 @@ async function loadHero() {
     ...[texBody, texBodyN, texHead, texHeadN, texHair].map((u) => new THREE.TextureLoader().loadAsync(u))]);
   tex.forEach((t, i) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (i % 2 === 0) t.colorSpace = THREE.SRGBColorSpace; });
   const lit = (map, normalMap, rough, glow, more) => new THREE.MeshStandardMaterial({ map, normalMap, roughness: rough, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: glow, ...more });
-  const mats = { body: lit(tex[0], tex[1], 0.85, 0.12), head: lit(tex[2], tex[3], 0.72, 0.2), hair: lit(tex[4], null, 0.9, 0.1, { transparent: true, alphaTest: 0.05, side: THREE.DoubleSide, depthWrite: false }) };
+  const photo = { color: 0x353535, toneMapped: false };   // 얼굴은 사진 색을 그대로 유지하고 방 조명은 약하게만 받음
+  // 얼굴과 머리는 번들거림 없는 재질(사진에 이미 빛이 담겨 있음)
+  const skin = (map, normalMap, glow, more) => new THREE.MeshLambertMaterial({ map, normalMap, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: glow, ...photo, ...more });
+  const mats = { body: lit(tex[0], tex[1], 0.85, 0.12), head: skin(tex[2], tex[3], 0.84), hair: skin(tex[4], null, 0.8, { transparent: true, alphaTest: 0.05, side: THREE.DoubleSide, depthWrite: false }) };
   const model = gltf.scene; model.scale.setScalar(1.286); hero.g.add(model);
   model.traverse((o) => { if (!o.isMesh) return; o.frustumCulled = false; const n = o.material.name; o.castShadow = n !== 'hair'; o.receiveShadow = n === 'body'; if (mats[n]) o.material = mats[n]; });
   hero.mixer = new THREE.AnimationMixer(model); hero.act = {};
@@ -534,7 +537,7 @@ function moveCamera(dt, t) {
     const far = camera.aspect < 0.8 ? 1.22 : 1, close = talking ? 0.8 : 1, x = Math.max(-4, Math.min(4, p.x));
     const lz = p.z - 1.1, dist = 7.9 * far * close; wantLook.set(x, 1.8, lz); wantPos.set(x + Math.sin(yaw) * dist, 1.8 + dist * 0.38, lz + Math.cos(yaw) * dist);
     if (talking) wantLook.y = camera.aspect < 0.8 ? 0.7 : 1.05;
-  } else { const s = calm ? 0 : Math.sin(t * 0.22); wantLook.set(0.05, 1.36, 0); wantPos.set(0.05 + s * 0.3, 1.95, 6.5); }
+  } else { const s = calm ? 0 : Math.sin(t * 0.22); wantLook.set(0.3, 1.62, 0.4); wantPos.set(0.3 + s * 0.2, 2.02, 5.75); }
   const k = snap ? 1 : 1 - Math.exp(-dt * (playing ? 4.5 : 2.5)); snap = false; camPos.lerp(wantPos, k); camLook.lerp(wantLook, k); camera.position.copy(camPos); camera.lookAt(camLook);
 }
 function updateMarks(t) {

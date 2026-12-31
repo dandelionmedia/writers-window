@@ -1,20 +1,20 @@
 // 메인 슬라이드: 5초마다 넘어감. 멈춤 버튼을 누르거나 키보드로 고르는 동안에는 멈춤
 const box = document.querySelector('.slides');
 const slides = [...box.querySelectorAll('.slide')];
-const bar = box.querySelector('.slide-nav'), count = box.querySelector('.slide-count b'), stopBtn = box.querySelector('.slide-stop');
+const bar = box.querySelector('.slide-nav'), tabs = [...box.querySelectorAll('[data-to]')], stopBtn = box.querySelector('.slide-stop');
 let now = 0, timer = 0, off = false, held = false;
 
 function show(i) {
   if (i !== now) box.classList.add('moving');
   now = (i + slides.length) % slides.length;
   slides.forEach((s, k) => s.classList.toggle('on', k === now));
-  box.dataset.now = now + 1; count.textContent = now + 1; plan();
+  box.dataset.now = now + 1; tabs.forEach((t, k) => (k === now ? t.setAttribute('aria-current', 'true') : t.removeAttribute('aria-current'))); plan();
 }
-function plan() { clearTimeout(timer); if (!off && !held && !document.hidden) timer = setTimeout(() => show(now + 1), 5000); }
+function plan() { clearTimeout(timer); box.classList.toggle('still', off || held); if (!off && !held && !document.hidden) timer = setTimeout(() => show(now + 1), 5000); }
 function setOff(v) { off = v; stopBtn.classList.toggle('off', off); stopBtn.setAttribute('aria-label', off ? '자동 넘김 시작' : '자동 넘김 멈추기'); plan(); }
 
 bar.hidden = false; setOff(off); show(0);
-for (const b of bar.querySelectorAll('[data-go]')) b.addEventListener('click', () => show(now + Number(b.dataset.go)));
+tabs.forEach((t, k) => t.addEventListener('click', () => show(k)));
 stopBtn.addEventListener('click', () => setOff(!off));
 box.addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) { held = true; plan(); } });
 box.addEventListener('focusout', () => { held = false; plan(); });

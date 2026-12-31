@@ -12,10 +12,9 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && nav.classList.contains('open')) { setMenu(false); menuBtn.focus(); }
 });
 
-// 화면 안 이동: 메뉴를 닫고, 게임 중이면 게임에서 나온 뒤 이동
+// 화면 안 이동: 휴대폰 메뉴를 닫음
 document.addEventListener('click', (e) => {
   const link = e.target.closest('a');
-  if (!link || !(link.getAttribute('href') || link.getAttribute('xlink:href') || '').startsWith('#')) return;
+  if (!link || !link.getAttribute('href').startsWith('#')) return;
   if (nav.classList.contains('open')) setMenu(false);
-  if (document.querySelector('.study.playing')) document.querySelector('.game-exit').click();
 });

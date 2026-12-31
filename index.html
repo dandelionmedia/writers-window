@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>작가의 창 출판사 - 전자책·종이책 출판과 AI 책쓰기</title>
+<meta name="description" content="작가의 창(WRITER'S WINDOW)은 개인의 경험과 지식을 책으로 만들어 독자와 연결하는 출판사입니다. 생각을 글로, 글을 책으로, 책을 세상으로.">
+<meta name="theme-color" content="#081B42">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23081B42'/%3E%3Cpath d='M5 10q6-3 11 2 5-5 11-2v11q-6-3-11 2-5-5-11-2z' fill='%23fff'/%3E%3Cpath d='M5 21q6-3 11 2 5-5 11-2v3q-6-3-11 2-5-5-11-2z' fill='%231246FF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/study.css">
+<link rel="stylesheet" href="css/game.css">
+<script>document.documentElement.classList.add('js');</script>
+<script src="js/live-config.js" defer></script>
+<script src="js/common.js" defer></script>
+<script src="js/study.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">본문 바로가기</a>
+
+<header class="site-header">
+  <a class="logo" href="index.html"><img src="images/logo.png" width="640" height="200" alt="작가의 창 WRITER'S WINDOW"></a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav">메뉴</button>
+  <nav class="site-nav" id="site-nav" aria-label="주 메뉴">
+    <a href="about.html" data-page="출판사 소개">출판사 소개</a>
+    <a href="books.html" data-page="책과 작가">책과 작가</a>
+    <a href="class.html" data-page="책쓰기 클래스">책쓰기 클래스</a>
+    <a href="guide.html" data-page="출간 안내">출간 안내</a>
+    <a class="btn btn-blue" href="contact.html" data-page="내 책 상담하기">내 책 상담하기</a>
+  </nav>
+</header>
+
+<main id="main">
+<section class="study" aria-labelledby="study-title">
+  <div class="study-copy">
+    <h1 id="study-title"><span>당신의 경험도</span><span>한 권의 책이</span><span>될 수 있습니다</span></h1>
+    <p>생각을 글로, 글을 책으로, 책을 세상으로. 작가의 창이 첫 책의 시작을 함께합니다.</p>
+    <div class="study-actions">
+      <a class="btn btn-white" href="contact.html" data-page="내 책 상담하기">내 책 상담하기</a>
+      <button class="btn btn-blue" type="button" data-start>서재 탐험 시작</button>
+    </div>
+    <p class="live-count" role="status" hidden></p>
+  </div>
+
+  <!-- 3D 게임 화면. 3D를 쓸 수 없는 기기에서는 아래 .stage 그림이 대신 보입니다. -->
+  <canvas class="game-canvas" tabindex="-1" aria-label="3D 작가의 서재"></canvas>
+  <div class="game-ui" hidden>
+    <div class="game-labels"></div>
+    <section class="quest" aria-label="원고 조각 찾기">
+      <h2>원고 조각 찾기 <span class="quest-count">0 / 4</span></h2>
+      <ul>
+        <li><button type="button" data-spot="window">창문 <i>이동</i></button></li>
+        <li><button type="button" data-spot="shelf">책장 <i>이동</i></button></li>
+        <li><button type="button" data-spot="board">칠판 <i>이동</i></button></li>
+        <li><button type="button" data-spot="frame">액자 <i>이동</i></button></li>
+        <li><button type="button" data-spot="desk"><span><span class="long">작가의 </span>책상</span> <i>책 완성</i></button></li>
+      </ul>
+    </section>
+    <p class="live-count live-room" hidden></p>
+    <div class="game-tools">
+      <button class="game-sound" type="button">소리 끄기</button>
+      <button class="game-exit" type="button">나가기</button>
+    </div>
+    <p class="game-toast" role="status" hidden></p>
+    <div class="game-stick" aria-hidden="true"><span></span></div>
+    <button class="game-act" type="button" hidden>살펴보기</button>
+    <div class="game-dialog" role="dialog" aria-label="서재 이야기" hidden>
+      <p class="dialog-name"></p>
+      <p class="dialog-text"></p>
+      <form class="dialog-form" hidden>
+        <label for="my-title">내 책의 제목</label>
+        <input id="my-title" name="title" maxlength="30" autocomplete="off" placeholder="예: 가게 문을 여는 마음">
+        <button class="btn btn-blue" type="submit">내 책 완성하기</button>
+      </form>
+      <div class="dialog-actions"></div>
+    </div>
+    <div class="game-reward" role="dialog" aria-labelledby="reward-title" hidden>
+      <canvas class="reward-cover" width="600" height="900" role="img" aria-label="내가 지은 제목으로 만든 가상 책 표지"></canvas>
+      <div>
+        <h2 id="reward-title">당신의 첫 책이 여기서 시작됩니다</h2>
+        <p>직접 지은 제목으로 만든 가상 표지입니다. 이 책을 진짜로 만들고 싶다면 이야기를 들려주세요.</p>
+        <div class="reward-actions">
+          <a class="btn btn-blue reward-contact" href="contact.html" data-page="내 책 상담하기">이 제목으로 상담하기</a>
+          <button class="btn btn-soft reward-save" type="button">표지 이미지 저장</button>
+          <button class="btn btn-soft reward-close" type="button">서재로 돌아가기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="room">
+
+      <!-- 1. 창밖 -->
+      <svg class="layer layer-sky" viewBox="0 0 1000 720" aria-hidden="true">
+        <defs>
+          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0D2A86"/><stop offset=".65" stop-color="#2C5BEB"/><stop offset="1" stop-color="#7FA2FF"/></linearGradient>
+          <radialGradient id="halo"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+        </defs>
+        <rect x="200" y="0" width="460" height="470" fill="url(#sky)"/>
+        <g fill="#fff"><circle cx="315" cy="160" r="2"/><circle cx="350" cy="108" r="2.6"/><circle cx="392" cy="150" r="1.6"/><circle cx="410" cy="92" r="2"/><circle cx="468" cy="112" r="1.7"/><circle cx="330" cy="222" r="1.6"/><circle cx="552" cy="230" r="2"/><circle cx="385" cy="196" r="1.4"/></g>
+        <circle cx="506" cy="160" r="82" fill="url(#halo)"/>
+        <circle cx="506" cy="160" r="31" fill="#fff"/>
+        <circle cx="497" cy="152" r="6" fill="#DCE5FF"/><circle cx="516" cy="169" r="4" fill="#DCE5FF"/>
+        <path d="M200 350h40v-28h34v40h26v-62h38v46h30v-26h36v54h28v-76h32v50h34v-32h40v58h30v-40h42v136H200z" fill="#1B3FAE"/>
+        <path d="M200 390h52v-24h40v34h44v-46h34v40h50v-28h42v36h46v-50h32v38h50v-22h70v104H200z" fill="#0C2468"/>
+        <g fill="#FFD98A"><path d="M306 316h6v8h-6zM322 332h6v8h-6zM438 312h6v8h-6zM452 330h6v8h-6zM510 330h6v8h-6zM352 372h6v8h-6zM308 384h6v8h-6zM436 384h6v8h-6zM522 366h6v8h-6zM534 382h6v8h-6zM476 390h6v8h-6z"/></g>
+      </svg>
+
+      <!-- 2. 벽, 창틀, 액자 -->
+      <svg class="layer layer-wall" viewBox="0 0 1000 720">
+        <defs>
+          <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#101F47"/><stop offset="1" stop-color="#050F28"/></linearGradient>
+          <radialGradient id="wallglow"><stop offset="0" stop-color="#5C83FF" stop-opacity=".42"/><stop offset="1" stop-color="#5C83FF" stop-opacity="0"/></radialGradient>
+          <linearGradient id="moonbeam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8FB0FF" stop-opacity=".3"/><stop offset="1" stop-color="#8FB0FF" stop-opacity="0"/></linearGradient>
+        </defs>
+        <g aria-hidden="true">
+          <path fill="#0C2355" fill-rule="evenodd" d="M-2500-3000H3500V600H-2500zM280 410V220a150 150 0 0 1 300 0V410z"/>
+          <path fill="url(#wallglow)" fill-rule="evenodd" d="M-120-200H980V600H-120zM280 410V220a150 150 0 0 1 300 0V410z"/>
+          <rect x="-2500" y="600" width="6000" height="1400" fill="url(#floor)"/>
+          <rect x="-2500" y="584" width="6000" height="16" fill="#17336F"/>
+          <path d="M-2500 640H3500M-2500 700H3500" stroke="#050F28" stroke-width="2"/>
+          <path d="M290 600h280l110 130H180z" fill="url(#moonbeam)"/>
+        </g>
+        <a class="spot" href="about.html" data-page="출판사 소개" aria-label="창문: 작가의 창 이야기">
+          <path d="M280 410V220a150 150 0 0 1 300 0V410z" fill="#fff" fill-opacity=".001"/>
+          <path d="M280 410V220a150 150 0 0 1 300 0V410z" fill="none" stroke="#071838" stroke-width="30"/>
+          <path d="M280 410V220a150 150 0 0 1 300 0V410z" fill="none" stroke="#E6EDFC" stroke-width="13"/>
+          <path d="M430 72V410M280 220H580M280 318H580" stroke="#E6EDFC" stroke-width="7"/>
+          <path d="M252 408H608l14 20H238z" fill="#fff"/><path d="M238 428H622v11H238z" fill="#AFC0E4"/>
+          <path class="ring" d="M258 414V220a172 172 0 0 1 344 0V414z"/>
+          <g class="tag lift"><rect x="342" y="249" width="176" height="40" rx="5"/><text x="430" y="276">작가의 창 이야기</text></g>
+        </a>
+        <a class="spot" href="about.html#founder" data-page="대표 소개" aria-label="액자: 대표 소개">
+          <g class="lift">
+            <path d="M99 176h116v144H99z" fill="#050F28" opacity=".55"/>
+            <path d="M90 166h116v144H90z" fill="#E6EDFC"/><path d="M90 166h116l-9 9H99v126l-9 9z" fill="#fff"/>
+            <path d="M101 177h94v122h-94z" fill="#163A9E"/>
+            <path d="M110 233q22-10 38 6 16-16 38-6v38q-22-10-38 6-16-16-38-6z" fill="#fff"/>
+            <path d="M148 239v38" stroke="#163A9E" stroke-width="2"/>
+            <path d="M172 194q-22 6-26 38 24-8 26-38z" fill="#9DB6FF"/>
+          </g>
+          <path class="ring" d="M80 156h136v164H80z"/>
+          <g class="tag"><rect x="88" y="330" width="120" height="38" rx="5"/><text x="148" y="356">대표 소개</text></g>
+        </a>
+      </svg>
+
+      <!-- 3. 책장 -->
+      <svg class="layer layer-shelf" viewBox="0 0 1000 720">
+        <defs>
+          <linearGradient id="case" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#050F28"/><stop offset=".18" stop-color="#0A1C47"/><stop offset="1" stop-color="#0D2458"/></linearGradient>
+          <radialGradient id="shelfglow" cx=".5" cy="0" r=".9"><stop offset="0" stop-color="#FFD98A" stop-opacity=".5"/><stop offset="1" stop-color="#FFD98A" stop-opacity="0"/></radialGradient>
+        </defs>
+        <g aria-hidden="true">
+          <path d="M660 640l320 6 24-14-26-24z" fill="#030A1D" opacity=".6"/>
+          <path d="M690 90l-26 18V636l26-10z" fill="#1D3E8C"/>
+          <path d="M690 90H990V626H690z" fill="#2B54B4"/>
+          <path d="M690 90H990l-20-14H672l-8 32z" fill="#4570D6"/>
+          <path d="M704 104H976V612H704z" fill="url(#case)"/>
+          <!-- 위 칸 -->
+          <g>
+            <path d="M716 122h20v88h-20z" fill="#E6EDFC"/><path d="M738 134h16v76h-16z" fill="#1246FF"/><path d="M756 116h24v94h-24z" fill="#8FA9E8"/><path d="M782 128h15v82h-15z" fill="#fff"/><path d="M799 138h22v72h-22z" fill="#3E63C4"/>
+            <path d="M828 139l17-5 21 74-17 5z" fill="#C7D5F7"/>
+            <path d="M720 136h12M720 142h12M760 134h16M760 194h16M803 154h14" stroke="#081B42" stroke-width="3" opacity=".5"/>
+            <path d="M900 210q-6-22 4-30h32q10 8 4 30z" fill="#E6EDFC"/>
+            <path d="M920 180q-34-12-30-42 28 4 30 42zM920 180q30-10 32-46-30 8-32 46zM920 180q-10-34 4-58 14 26-4 58z" fill="#4E8F7C"/>
+          </g>
+          <path d="M704 210H976v13H704z" fill="#4570D6"/>
+          <!-- 가운데 칸 불빛 -->
+          <path d="M704 223H976V428H704z" fill="url(#shelfglow)"/>
+          <path d="M704 428H976v13H704z" fill="#4570D6"/>
+          <!-- 아래 칸 -->
+          <path d="M716 590h96v22h-96z" fill="#8FA9E8"/><path d="M722 568h84v22h-84z" fill="#fff"/><path d="M716 548h80v20h-80z" fill="#1246FF"/>
+          <path d="M838 470h22v142h-22z" fill="#3E63C4"/><path d="M862 486h18v126h-18z" fill="#E6EDFC"/><path d="M882 462h26v150h-26z" fill="#1C3F9B"/><path d="M910 480h17v132h-17z" fill="#8FA9E8"/><path d="M929 494h24v118h-24z" fill="#fff"/>
+        </g>
+        <a class="spot" href="books/ai-video.html" data-page="AI 영상제작의 기초부터 실전까지" aria-label="책: AI 영상제작의 기초부터 실전까지, 김유성">
+          <rect x="706" y="246" width="88" height="182" fill="#fff" fill-opacity=".001"/>
+          <g class="lift"><path d="M712 262l-6 5v120l6-3z" fill="#fff"/><image href="images/cover-ai-video.jpg" x="712" y="262" width="80" height="122" preserveAspectRatio="none"/><path d="M712 262h5v122h-5z" fill="#fff" opacity=".22"/></g>
+          <rect class="ring" x="703" y="254" width="93" height="138"/>
+          <text class="shelf-tag" x="751" y="414">AI 영상제작</text>
+        </a>
+        <a class="spot" href="books/childhood-dream.html" data-page="하다 보니, 어릴 적 꿈을 향해 가고 있었다" aria-label="책: 하다 보니, 어릴 적 꿈을 향해 가고 있었다, 김진아">
+          <rect x="796" y="246" width="88" height="182" fill="#fff" fill-opacity=".001"/>
+          <g class="lift"><path d="M802 262l-6 5v120l6-3z" fill="#fff"/><image href="images/cover-childhood-dream.jpg" x="802" y="262" width="80" height="122" preserveAspectRatio="none"/><path d="M802 262h5v122h-5z" fill="#fff" opacity=".3"/></g>
+          <rect class="ring" x="793" y="254" width="93" height="138"/>
+          <text class="shelf-tag" x="841" y="414">어릴 적 꿈</text>
+        </a>
+        <a class="spot" href="books/safe-table.html" data-page="안전한 식탁의 비밀" aria-label="책: 안전한 식탁의 비밀, 김용연">
+          <rect x="886" y="246" width="88" height="182" fill="#fff" fill-opacity=".001"/>
+          <g class="lift"><path d="M892 262l-6 5v120l6-3z" fill="#fff"/><image href="images/cover-safe-table.jpg" x="892" y="262" width="80" height="122" preserveAspectRatio="none"/><path d="M892 262h5v122h-5z" fill="#fff" opacity=".3"/></g>
+          <rect class="ring" x="883" y="254" width="93" height="138"/>
+          <text class="shelf-tag" x="931" y="414">안전한 식탁</text>
+        </a>
+      </svg>
+
+      <!-- 4. 책상, 노트북, 원고, 조명 -->
+      <svg class="layer layer-desk" viewBox="0 0 1000 720">
+        <defs>
+          <linearGradient id="top" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3A66CF"/><stop offset=".7" stop-color="#6E93EC"/><stop offset="1" stop-color="#4C76D8"/></linearGradient>
+          <linearGradient id="cone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD98A" stop-opacity=".62"/><stop offset="1" stop-color="#FFD98A" stop-opacity=".04"/></linearGradient>
+          <radialGradient id="pool"><stop offset="0" stop-color="#FFE7B0" stop-opacity=".9"/><stop offset="1" stop-color="#FFD98A" stop-opacity="0"/></radialGradient>
+          <linearGradient id="screen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1246FF"/><stop offset="1" stop-color="#0B2A9A"/></linearGradient>
+        </defs>
+        <g aria-hidden="true">
+          <ellipse cx="405" cy="700" rx="345" ry="22" fill="#030A1D" opacity=".55"/>
+          <path d="M118 596h22v104h-22zM668 596h22v104h-22z" fill="#17336F"/><path d="M140 596h9v98h-9zM659 596h9v98h-9z" fill="#0B1D49"/>
+          <path d="M140 500H672l54 66H86z" fill="url(#top)"/>
+          <path d="M86 566H726v11H86z" fill="#A9C0F6"/>
+          <path d="M100 577H712v32H100z" fill="#1C3F8F"/>
+          <path d="M112 583h178v20H112zM522 583h178v20H522z" fill="#254DA8"/><path d="M186 591h30v4h-30zM596 591h30v4h-30z" fill="#E6EDFC"/>
+        </g>
+        <a class="spot" href="class.html" data-page="책쓰기 클래스" aria-label="노트북: 4주 책쓰기 클래스">
+          <path d="M196 548h216l-10 8H206z" fill="#050F28" opacity=".35"/>
+          <g class="lift">
+            <path d="M212 408h184a8 8 0 0 1 8 8V520H204V416a8 8 0 0 1 8-8z" fill="#E6EDFC"/>
+            <path d="M213 417H395V511H213z" fill="url(#screen)"/>
+            <text class="screen-text" x="304" y="456">4주 책쓰기</text><text class="screen-text" x="304" y="486">클래스</text>
+            <path d="M204 520H404l18 26H186z" fill="#C3D1F2"/><path d="M218 525H390l7 11H211z" fill="#7C95D2"/>
+            <path d="M186 546H422v5H186z" fill="#fff"/>
+          </g>
+          <path class="ring" d="M192 398H416V524l14 34H178l14-34z"/>
+        </a>
+        <g class="lamplight" aria-hidden="true">
+          <path d="M530 392l58 18 40 138H438z" fill="url(#cone)"/>
+          <ellipse cx="535" cy="535" rx="132" ry="27" fill="url(#pool)"/>
+        </g>
+        <a class="spot" href="contact.html" data-page="내 책 상담하기" aria-label="원고와 펜: 내 책 상담하기">
+          <rect x="440" y="440" width="196" height="114" fill="#fff" fill-opacity=".001"/>
+          <g class="lift">
+            <path d="M448 547l16-37q40-12 72 5 32-17 72-5l16 37q-46-9-88 7-42-16-88-7z" fill="#0B2A9A"/>
+            <path d="M454 541l14-36q38-10 68 6 30-16 68-6l14 36q-44-9-82 6-38-15-82-6z" fill="#fff"/>
+            <path d="M536 511v36" stroke="#A9B9DC" stroke-width="2"/>
+            <path d="M480 515q24-3 44 5M476 524q26-3 48 5M472 533q28-3 50 5M548 520q20-8 44-5" fill="none" stroke="#7E93C4" stroke-width="2.4"/>
+            <path d="M556 537l54-26 5 6-53 26-10 1z" fill="#1246FF"/><path d="M556 537l6 6-10 1z" fill="#081B42"/>
+          </g>
+          <path class="ring" d="M440 498H632V560H440z"/>
+          <g class="tag tag-main"><rect x="452" y="446" width="168" height="42" rx="5"/><text x="536" y="474">내 책 상담하기</text></g>
+        </a>
+        <g aria-hidden="true">
+          <ellipse cx="668" cy="537" rx="33" ry="9" fill="#fff"/><ellipse cx="668" cy="533" rx="33" ry="9" fill="#C3D1F2"/>
+          <path d="M668 530L650 424 582 372" fill="none" stroke="#E6EDFC" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+          <circle cx="650" cy="424" r="8" fill="#fff"/>
+          <path d="M566 350l30 10q12 26 0 54l-74-24q8-32 44-40z" fill="#fff"/><path d="M522 390l74 24-6 7-70-23z" fill="#FFE7B0"/>
+        </g>
+      </svg>
+
+      <!-- 5. 비어 있는 의자: 당신의 자리 -->
+      <svg class="layer layer-chair" viewBox="0 0 1000 720" aria-hidden="true">
+        <ellipse cx="392" cy="722" rx="86" ry="11" fill="#030A1D" opacity=".6"/>
+        <path d="M385 668h14v36h-14z" fill="#8FA9E8"/><path d="M392 698l-62 20M392 698l62 20M392 698v24" stroke="#8FA9E8" stroke-width="8" stroke-linecap="round"/>
+        <path d="M322 652q70-14 140 0l8 16q-78 14-156 0z" fill="#0B2A9A"/>
+        <path d="M384 628h16v28h-16z" fill="#8FA9E8"/>
+        <path d="M334 580q58-18 116 0 10 30 2 54-60 14-120 0-8-24 2-54z" fill="#1246FF"/><path d="M334 580q58-18 116 0l1 7q-59-17-118 0z" fill="#7FA2FF"/>
+      </svg>
+    </div>
+  </div>
+
+  <nav class="quick" aria-label="서재 바로가기">
+    <ul>
+      <li><a href="about.html" data-page="출판사 소개">작가의 창 이야기</a></li>
+      <li><a href="about.html#founder" data-page="대표 소개">대표 소개</a></li>
+      <li><a href="books.html" data-page="책과 작가">책과 작가</a></li>
+      <li><a href="class.html" data-page="책쓰기 클래스">4주 책쓰기 클래스</a></li>
+      <li><a href="contact.html" data-page="내 책 상담하기">내 책 상담하기</a></li>
+    </ul>
+  </nav>
+</section>
+</main>
+
+<div class="notice" role="status" hidden></div>
+</body>
+</html>

@@ -8,9 +8,18 @@
 <meta name="theme-color" content="#081B42">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23081B42'/%3E%3Cpath d='M5 10q6-3 11 2 5-5 11-2v11q-6-3-11 2-5-5-11-2z' fill='%23fff'/%3E%3Cpath d='M5 21q6-3 11 2 5-5 11-2v3q-6-3-11 2-5-5-11-2z' fill='%231246FF'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&display=swap">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/study.css">
 <link rel="stylesheet" href="css/game.css">
+<link rel="stylesheet" href="css/pages.css">
+<meta property="og:type" content="website">
+<meta property="og:title" content="작가의 창 출판사">
+<meta property="og:description" content="당신의 경험도 한 권의 책이 될 수 있습니다. 첫 책의 시작을 함께합니다.">
+<meta property="og:url" content="https://dandelionmedia.github.io/writers-window/">
+<meta property="og:image" content="https://dandelionmedia.github.io/writers-window/images/share.jpg">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "name": "작가의 창 출판사", "alternateName": "WRITER'S WINDOW", "url": "https://dandelionmedia.github.io/writers-window/", "logo": "https://dandelionmedia.github.io/writers-window/images/logo.png", "slogan": "생각을 글로, 글을 책으로, 책을 세상으로.", "foundingDate": "2026", "founder": {"@type": "Person", "name": "김유성", "url": "https://yuseongkim.com/"}}, {"@type": "Book", "name": "AI 영상제작의 기초부터 실전까지", "author": {"@type": "Person", "name": "김유성"}, "isbn": "9791139073553", "bookFormat": "https://schema.org/EBook", "inLanguage": "ko", "publisher": {"@type": "Organization", "name": "이페이지"}, "url": "https://www.epage.co.kr/books/8097"}, {"@type": "Book", "name": "하다 보니, 어릴 적 꿈을 향해 가고 있었다", "author": {"@type": "Person", "name": "김진아"}, "isbn": "9791139073560", "bookFormat": "https://schema.org/EBook", "inLanguage": "ko", "publisher": {"@type": "Organization", "name": "이페이지"}, "url": "https://www.epage.co.kr/books/8098"}]}</script>
 <script>document.documentElement.classList.add('js');</script>
 <script src="js/live-config.js" defer></script>
 <script src="js/common.js" defer></script>
@@ -23,11 +32,11 @@
   <a class="logo" href="index.html"><img src="images/logo.png" width="640" height="200" alt="작가의 창 WRITER'S WINDOW"></a>
   <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav">메뉴</button>
   <nav class="site-nav" id="site-nav" aria-label="주 메뉴">
-    <a href="about.html" data-page="출판사 소개">출판사 소개</a>
-    <a href="books.html" data-page="책과 작가">책과 작가</a>
-    <a href="class.html" data-page="책쓰기 클래스">책쓰기 클래스</a>
-    <a href="guide.html" data-page="출간 안내">출간 안내</a>
-    <a class="btn btn-blue" href="contact.html" data-page="내 책 상담하기">내 책 상담하기</a>
+    <a href="#about">출판사 소개</a>
+    <a href="#books">책과 작가</a>
+    <a href="#class">책쓰기 클래스</a>
+    <a href="#guide">출간 안내</a>
+    <a class="btn btn-blue" href="contact.html">내 책 상담하기</a>
   </nav>
 </header>
 
@@ -37,7 +46,7 @@
     <h1 id="study-title"><span>당신의 경험도</span><span>한 권의 책이</span><span>될 수 있습니다</span></h1>
     <p>생각을 글로, 글을 책으로, 책을 세상으로. 작가의 창이 첫 책의 시작을 함께합니다.</p>
     <div class="study-actions">
-      <a class="btn btn-white" href="contact.html" data-page="내 책 상담하기">내 책 상담하기</a>
+      <a class="btn btn-white" href="contact.html">내 책 상담하기</a>
       <button class="btn btn-blue" type="button" data-start>서재 탐험 시작</button>
     </div>
     <p class="live-count" role="status" hidden></p>
@@ -81,7 +90,7 @@
         <h2 id="reward-title">당신의 첫 책이 여기서 시작됩니다</h2>
         <p>직접 지은 제목으로 만든 가상 표지입니다. 이 책을 진짜로 만들고 싶다면 이야기를 들려주세요.</p>
         <div class="reward-actions">
-          <a class="btn btn-blue reward-contact" href="contact.html" data-page="내 책 상담하기">이 제목으로 상담하기</a>
+          <a class="btn btn-blue reward-contact" href="contact.html">이 제목으로 상담하기</a>
           <button class="btn btn-soft reward-save" type="button">표지 이미지 저장</button>
           <button class="btn btn-soft reward-close" type="button">서재로 돌아가기</button>
         </div>
@@ -123,7 +132,7 @@
           <path d="M-2500 640H3500M-2500 700H3500" stroke="#050F28" stroke-width="2"/>
           <path d="M290 600h280l110 130H180z" fill="url(#moonbeam)"/>
         </g>
-        <a class="spot" href="about.html" data-page="출판사 소개" aria-label="창문: 작가의 창 이야기">
+        <a class="spot" href="#about" aria-label="창문: 작가의 창 이야기">
           <path d="M280 410V220a150 150 0 0 1 300 0V410z" fill="#fff" fill-opacity=".001"/>
           <path d="M280 410V220a150 150 0 0 1 300 0V410z" fill="none" stroke="#071838" stroke-width="30"/>
           <path d="M280 410V220a150 150 0 0 1 300 0V410z" fill="none" stroke="#E6EDFC" stroke-width="13"/>
@@ -132,7 +141,7 @@
           <path class="ring" d="M258 414V220a172 172 0 0 1 344 0V414z"/>
           <g class="tag lift"><rect x="342" y="249" width="176" height="40" rx="5"/><text x="430" y="276">작가의 창 이야기</text></g>
         </a>
-        <a class="spot" href="about.html#founder" data-page="대표 소개" aria-label="액자: 대표 소개">
+        <a class="spot" href="#founder" aria-label="액자: 대표 소개">
           <g class="lift">
             <path d="M99 176h116v144H99z" fill="#050F28" opacity=".55"/>
             <path d="M90 166h116v144H90z" fill="#E6EDFC"/><path d="M90 166h116l-9 9H99v126l-9 9z" fill="#fff"/>
@@ -174,19 +183,19 @@
           <path d="M716 590h96v22h-96z" fill="#8FA9E8"/><path d="M722 568h84v22h-84z" fill="#fff"/><path d="M716 548h80v20h-80z" fill="#1246FF"/>
           <path d="M838 470h22v142h-22z" fill="#3E63C4"/><path d="M862 486h18v126h-18z" fill="#E6EDFC"/><path d="M882 462h26v150h-26z" fill="#1C3F9B"/><path d="M910 480h17v132h-17z" fill="#8FA9E8"/><path d="M929 494h24v118h-24z" fill="#fff"/>
         </g>
-        <a class="spot" href="books/ai-video.html" data-page="AI 영상제작의 기초부터 실전까지" aria-label="책: AI 영상제작의 기초부터 실전까지, 김유성">
+        <a class="spot" href="#book-ai" aria-label="책: AI 영상제작의 기초부터 실전까지, 김유성">
           <rect x="706" y="246" width="88" height="182" fill="#fff" fill-opacity=".001"/>
           <g class="lift"><path d="M712 262l-6 5v120l6-3z" fill="#fff"/><image href="images/cover-ai-video.jpg" x="712" y="262" width="80" height="122" preserveAspectRatio="none"/><path d="M712 262h5v122h-5z" fill="#fff" opacity=".22"/></g>
           <rect class="ring" x="703" y="254" width="93" height="138"/>
           <text class="shelf-tag" x="751" y="414">AI 영상제작</text>
         </a>
-        <a class="spot" href="books/childhood-dream.html" data-page="하다 보니, 어릴 적 꿈을 향해 가고 있었다" aria-label="책: 하다 보니, 어릴 적 꿈을 향해 가고 있었다, 김진아">
+        <a class="spot" href="#book-dream" aria-label="책: 하다 보니, 어릴 적 꿈을 향해 가고 있었다, 김진아">
           <rect x="796" y="246" width="88" height="182" fill="#fff" fill-opacity=".001"/>
           <g class="lift"><path d="M802 262l-6 5v120l6-3z" fill="#fff"/><image href="images/cover-childhood-dream.jpg" x="802" y="262" width="80" height="122" preserveAspectRatio="none"/><path d="M802 262h5v122h-5z" fill="#fff" opacity=".3"/></g>
           <rect class="ring" x="793" y="254" width="93" height="138"/>
           <text class="shelf-tag" x="841" y="414">어릴 적 꿈</text>
         </a>
-        <a class="spot" href="books/safe-table.html" data-page="안전한 식탁의 비밀" aria-label="책: 안전한 식탁의 비밀, 김용연">
+        <a class="spot" href="#book-table" aria-label="책: 안전한 식탁의 비밀, 김용연">
           <rect x="886" y="246" width="88" height="182" fill="#fff" fill-opacity=".001"/>
           <g class="lift"><path d="M892 262l-6 5v120l6-3z" fill="#fff"/><image href="images/cover-safe-table.jpg" x="892" y="262" width="80" height="122" preserveAspectRatio="none"/><path d="M892 262h5v122h-5z" fill="#fff" opacity=".3"/></g>
           <rect class="ring" x="883" y="254" width="93" height="138"/>
@@ -210,7 +219,7 @@
           <path d="M100 577H712v32H100z" fill="#1C3F8F"/>
           <path d="M112 583h178v20H112zM522 583h178v20H522z" fill="#254DA8"/><path d="M186 591h30v4h-30zM596 591h30v4h-30z" fill="#E6EDFC"/>
         </g>
-        <a class="spot" href="class.html" data-page="책쓰기 클래스" aria-label="노트북: 4주 책쓰기 클래스">
+        <a class="spot" href="#class" aria-label="노트북: 4주 책쓰기 클래스">
           <path d="M196 548h216l-10 8H206z" fill="#050F28" opacity=".35"/>
           <g class="lift">
             <path d="M212 408h184a8 8 0 0 1 8 8V520H204V416a8 8 0 0 1 8-8z" fill="#E6EDFC"/>
@@ -225,7 +234,7 @@
           <path d="M530 392l58 18 40 138H438z" fill="url(#cone)"/>
           <ellipse cx="535" cy="535" rx="132" ry="27" fill="url(#pool)"/>
         </g>
-        <a class="spot" href="contact.html" data-page="내 책 상담하기" aria-label="원고와 펜: 내 책 상담하기">
+        <a class="spot" href="contact.html" aria-label="원고와 펜: 내 책 상담하기">
           <rect x="440" y="440" width="196" height="114" fill="#fff" fill-opacity=".001"/>
           <g class="lift">
             <path d="M448 547l16-37q40-12 72 5 32-17 72-5l16 37q-46-9-88 7-42-16-88-7z" fill="#0B2A9A"/>
@@ -258,16 +267,164 @@
 
   <nav class="quick" aria-label="서재 바로가기">
     <ul>
-      <li><a href="about.html" data-page="출판사 소개">작가의 창 이야기</a></li>
-      <li><a href="about.html#founder" data-page="대표 소개">대표 소개</a></li>
-      <li><a href="books.html" data-page="책과 작가">책과 작가</a></li>
-      <li><a href="class.html" data-page="책쓰기 클래스">4주 책쓰기 클래스</a></li>
-      <li><a href="contact.html" data-page="내 책 상담하기">내 책 상담하기</a></li>
+      <li><a href="#about">작가의 창 이야기</a></li>
+      <li><a href="#founder">대표 소개</a></li>
+      <li><a href="#books">책과 작가</a></li>
+      <li><a href="#class">4주 책쓰기 클래스</a></li>
+      <li><a href="contact.html">내 책 상담하기</a></li>
     </ul>
   </nav>
 </section>
+
+<section class="sec" id="books" aria-labelledby="books-title">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 id="books-title">1기 클래스에서 태어난 책</h2>
+      <p>2026년 11월, 세 작가가 4주 과정에서 자신의 이야기를 책으로 만들었습니다.</p>
+    </div>
+    <article class="book" id="book-ai">
+      <div class="book-cover"><img src="images/cover-ai-video.jpg" width="260" height="368" loading="lazy" alt="AI 영상제작의 기초부터 실전까지 표지"></div>
+      <div class="book-text">
+        <h3>AI 영상제작의 기초부터 실전까지</h3>
+        <p class="book-by">김유성</p>
+        <p>영상 제작의 72가지 핵심 개념과 생성형 AI 콘텐츠 제작 실무를 담았습니다.</p>
+        <dl><div><dt>발행처</dt><dd>이페이지</dd></div><div><dt>형식</dt><dd>전자책 PDF</dd></div><div><dt>ISBN</dt><dd>9791139073553</dd></div></dl>
+        <a class="more" href="https://www.epage.co.kr/books/8097" target="_blank" rel="noopener">이페이지에서 책 보기<span class="sr"> (새 창)</span></a>
+      </div>
+    </article>
+    <article class="book" id="book-dream">
+      <div class="book-cover"><img src="images/cover-childhood-dream.jpg" width="260" height="368" loading="lazy" alt="하다 보니, 어릴 적 꿈을 향해 가고 있었다 표지"></div>
+      <div class="book-text">
+        <h3>하다 보니, 어릴 적 꿈을 향해 가고 있었다</h3>
+        <p class="book-by">김진아</p>
+        <p>자영업 7년을 지나 디지털 강사에 도전한 이야기를 담은 에세이입니다.</p>
+        <dl><div><dt>발행처</dt><dd>이페이지</dd></div><div><dt>형식</dt><dd>전자책 ePub</dd></div><div><dt>ISBN</dt><dd>9791139073560</dd></div></dl>
+        <a class="more" href="https://www.epage.co.kr/books/8098" target="_blank" rel="noopener">이페이지에서 책 보기<span class="sr"> (새 창)</span></a>
+      </div>
+    </article>
+    <article class="book" id="book-table">
+      <div class="book-cover"><img src="images/cover-safe-table.jpg" width="260" height="379" loading="lazy" alt="안전한 식탁의 비밀 표지"></div>
+      <div class="book-text">
+        <h3>안전한 식탁의 비밀</h3>
+        <p class="book-by">김용연</p>
+        <p>가정에서 실천할 수 있는 먹거리 안전을 안내합니다.</p>
+        <p class="book-wait">도서 정보와 구매처를 준비하고 있습니다.</p>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="sec sec-mist" id="who" aria-labelledby="who-title">
+  <div class="wrap split">
+    <div class="sec-head">
+      <h2 id="who-title">이런 경험이<br>책이 됩니다</h2>
+      <p>글을 잘 쓰는 사람보다 나눌 경험이 있는 사람을 기다립니다.</p>
+    </div>
+    <dl class="who">
+      <div><dt>강사와 교육자</dt><dd>강의 노하우를 교재로</dd></div>
+      <div><dt>직장인과 현장 전문가</dt><dd>실무 경험을 안내서로</dd></div>
+      <div><dt>소상공인과 1인기업가</dt><dd>사업 이야기를 브랜드로</dd></div>
+      <div><dt>시니어와 처음 쓰는 누구나</dt><dd>삶의 깨달음을 에세이로</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="sec" id="guide" aria-labelledby="guide-title">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 id="guide-title">상담부터 출간까지</h2>
+      <p>제목도 원고도 없는 단계에서 시작할 수 있습니다.</p>
+    </div>
+    <ol class="steps">
+      <li><h3>상담</h3><p>쓰고 싶은 이야기와 지금 단계를 듣습니다.</p></li>
+      <li><h3>기획</h3><p>주제와 독자를 정하고 목차를 세웁니다.</p></li>
+      <li><h3>원고</h3><p>작가의 경험과 사례로 원고를 씁니다.</p></li>
+      <li><h3>편집과 디자인</h3><p>문장과 사실을 확인하고 표지와 본문을 만듭니다.</p></li>
+      <li><h3>출간</h3><p>최종 점검을 마치고 독자와 만납니다.</p></li>
+    </ol>
+    <p class="steps-note">기간과 비용은 원고 상태와 책의 형식에 따라 달라 상담에서 안내합니다.</p>
+  </div>
+</section>
+
+<section class="creed" aria-label="작가의 창 원칙">
+  <div class="wrap">
+    <blockquote><p>AI는 창작을 돕는 도구입니다.<br>책의 주인공은 언제나 작가입니다.</p></blockquote>
+    <p>작가의 경험과 진정성, 사실 검증, 저작권 존중을 중심에 둡니다.</p>
+  </div>
+</section>
+
+<section class="sec" id="class" aria-labelledby="class-title">
+  <div class="wrap split">
+    <div class="sec-head">
+      <h2 id="class-title">4주 책쓰기 클래스</h2>
+      <p>주제 찾기부터 전자책 파일까지, 매주 결과물을 하나씩 남기는 실습 과정입니다. 유쌤클래스와 함께 운영합니다.</p>
+      <p>다음 기수는 일정이 정해지면 알려드립니다.</p>
+      <a class="btn btn-outline" href="contact.html?topic=class">다음 기수 알림 신청</a>
+    </div>
+    <ol class="weeks">
+      <li><b>1주</b><div><h3>주제 선정과 목차 기획</h3><p>주제, 가제, 목차</p></div></li>
+      <li><b>2주</b><div><h3>AI를 활용한 원고 집필</h3><p>전자책 원고 초안</p></div></li>
+      <li><b>3주</b><div><h3>원고 완성과 전자책 디자인</h3><p>최종 원고, 표지, 전자책 파일</p></div></li>
+      <li><b>4주</b><div><h3>최종 점검과 출판 도전</h3><p>전자책 출판 준비</p></div></li>
+    </ol>
+  </div>
+</section>
+
+<section class="sec sec-mist" id="about" aria-labelledby="about-title">
+  <div class="wrap about">
+    <figure id="founder">
+      <img src="images/founder.jpg" width="880" height="1101" loading="lazy" alt="재킷을 입고 팔짱을 낀 김유성 대표">
+      <figcaption><b>김유성</b> 작가의 창 대표</figcaption>
+    </figure>
+    <div>
+      <h2 id="about-title">작가의 생각과 이야기를<br>세상과 연결하는 새로운 창</h2>
+      <p class="letter">많은 분이 자신만의 지식과 경험을 가지고 있지만, 책으로 정리하는 일은 어려워했습니다. 그 어려움을 돕고 싶어 작가의 창을 시작했습니다.</p>
+      <p>작가의 창은 2026년에 설립한 출판사입니다. 전자책에서 시작해 종이책 출판과 작가 발굴로 넓혀 갑니다.</p>
+      <p>김유성 대표는 AI콘텐츠마케팅연구소 유쌤클래스 소장으로 생성형 AI 교육과 콘텐츠 제작을 하고 있으며, <cite>AI 영상제작의 기초부터 실전까지</cite>를 썼습니다.</p>
+      <a class="more" href="https://yuseongkim.com/" target="_blank" rel="noopener">김유성 대표 홈페이지<span class="sr"> (새 창)</span></a>
+      <dl class="values">
+        <div><dt>지식</dt><dd>경험과 전문 지식을 기록합니다.</dd></div>
+        <div><dt>창작</dt><dd>이야기를 독창적인 콘텐츠로 키웁니다.</dd></div>
+        <div><dt>성장</dt><dd>쓰고 펴내며 새 역량을 발견합니다.</dd></div>
+        <div><dt>소통</dt><dd>책으로 작가와 독자를 연결합니다.</dd></div>
+        <div><dt>영감</dt><dd>한 사람의 이야기가 다른 사람의 시작이 됩니다.</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="faq" aria-labelledby="faq-title">
+  <div class="wrap split">
+    <div class="sec-head"><h2 id="faq-title">자주 묻는 질문</h2></div>
+    <div class="faq">
+      <details open><summary>글쓰기 경험이 없어도 책을 만들 수 있나요?</summary><p>네, 도전할 수 있습니다. 자신의 경험에서 주제를 찾고, 목차를 세운 뒤 한 단계씩 원고를 씁니다.</p></details>
+      <details><summary>원고가 없어도 상담할 수 있나요?</summary><p>네. 쓰고 싶은 이야기만 두세 문장으로 적어 주세요. 첫 상담에서는 원고 파일을 받지 않습니다.</p></details>
+      <details><summary>책을 쓸 때 AI를 사용해도 되나요?</summary><p>목차 구성, 아이디어 정리, 문장 개선, 편집과 디자인에 활용할 수 있습니다. 핵심 메시지와 사실 확인, 최종 원고에 대한 판단과 책임은 작가에게 있습니다.</p></details>
+      <details><summary>비용과 인세는 어떻게 되나요?</summary><p>책의 형식과 작업 범위에 따라 달라 상담에서 안내합니다.</p></details>
+      <details><summary>유쌤클래스와는 어떤 관계인가요?</summary><p>유쌤클래스는 김유성 소장이 운영하는 AI·콘텐츠마케팅 교육 브랜드이고, 작가의 창은 창작과 출판을 위한 브랜드입니다.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="closing" aria-labelledby="closing-title">
+  <div class="wrap">
+    <h2 id="closing-title">당신의 이야기는 무엇인가요?</h2>
+    <p>제목도 원고도 없어도 괜찮습니다.</p>
+    <a class="btn btn-white" href="contact.html">내 책 상담하기</a>
+  </div>
+</section>
 </main>
 
-<div class="notice" role="status" hidden></div>
+<footer class="site-footer">
+  <div class="wrap">
+    <div><p class="foot-name">작가의 창 출판사 <span lang="en">WRITER'S WINDOW</span></p><p>생각을 글로, 글을 책으로, 책을 세상으로.</p><p>대표 김유성</p></div>
+    <nav aria-label="하단 메뉴">
+      <a href="contact.html">내 책 상담하기</a>
+      <a href="privacy.html">개인정보처리방침</a>
+      <a href="https://www.yussamclass.com/" target="_blank" rel="noopener">유쌤클래스</a>
+      <a href="https://yussamclass.tistory.com/" target="_blank" rel="noopener">블로그</a>
+    </nav>
+  </div>
+</footer>
 </body>
 </html>

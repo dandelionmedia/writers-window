@@ -5,7 +5,7 @@ html:not(.js) [data-start], .no-webgl [data-start] { display: none; }
 
 /* PC 첫 화면: 3D가 준비되면 그림을 대신함 */
 @media (min-width: 1101px) {
-  .study.game-ready .game-canvas { display: block; cursor: pointer; animation: game-in .7s ease-out; }
+  .study.game-ready .game-canvas { display: block; cursor: grab; touch-action: pan-y; animation: game-in .7s ease-out; }
   .study.game-ready .stage { visibility: hidden; pointer-events: none; }
   .study.game-ready .study-copy { pointer-events: none; }
   .study.game-ready .study-copy a, .study.game-ready .study-copy button { pointer-events: auto; }

@@ -12,17 +12,10 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && nav.classList.contains('open')) { setMenu(false); menuBtn.focus(); }
 });
 
-// 시안 전용: 아직 만들지 않은 페이지는 이동하지 않고 안내만 표시합니다.
-// 페이지를 모두 만들면 이 아래와 index.html 의 .notice 를 지우세요.
-const notice = document.querySelector('.notice');
-let noticeTimer;
+// 화면 안 이동: 메뉴를 닫고, 게임 중이면 게임에서 나온 뒤 이동
 document.addEventListener('click', (e) => {
-  const link = e.target.closest('a[data-page]');
-  if (!link) return;
-  e.preventDefault();
-  setMenu(false);
-  notice.textContent = `"${link.dataset.page}" 페이지는 다음 단계에서 만듭니다.`;
-  notice.hidden = false;
-  clearTimeout(noticeTimer);
-  noticeTimer = setTimeout(() => { notice.hidden = true; }, 2800);
+  const link = e.target.closest('a');
+  if (!link || !(link.getAttribute('href') || link.getAttribute('xlink:href') || '').startsWith('#')) return;
+  if (nav.classList.contains('open')) setMenu(false);
+  if (document.querySelector('.study.playing')) document.querySelector('.game-exit').click();
 });

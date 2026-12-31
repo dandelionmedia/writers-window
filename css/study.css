@@ -3,7 +3,7 @@
   position: relative; overflow: hidden;
   display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 9fr);
   align-items: center; gap: 12px;
-  min-height: clamp(600px, calc(100svh - var(--header-h)), 880px);
+  min-height: clamp(580px, calc(100svh - var(--header-h) - 56px), 880px);
   padding-left: var(--gutter); padding-right: clamp(12px, 2vw, 40px);
   background: #0C2355; color: var(--white);   /* 서재 벽과 같은 색 */
 }

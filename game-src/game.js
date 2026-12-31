@@ -5,7 +5,13 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import coverVideo from '../images/cover-ai-video.jpg';
 import coverDream from '../images/cover-childhood-dream.jpg';
 import coverTable from '../images/cover-safe-table.jpg';
-import facePhoto from '../images/face-kim.jpg';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import avatarGlb from './avatar/avatar.glb';
+import texBody from './avatar/av-body.jpg';
+import texBodyN from './avatar/av-body-n.jpg';
+import texHead from './avatar/av-head.jpg';
+import texHeadN from './avatar/av-head-n.jpg';
+import texHair from './avatar/av-hair.webp';
 import { startLive } from './live.js';
 
 /* ───────── 내용: 문구를 바꾸려면 여기만 고치면 됩니다 ───────── */
@@ -14,27 +20,27 @@ const SPOTS = {
     label: '창문', piece: '생각 조각', at: [0, -3.45], look: [0, -4.5], mark: [0, 3.0, -4.2],
     pages: ['창밖으로 세상이 보입니다. 작가의 창은 작가의 생각과 이야기를 세상과 연결하는 새로운 창입니다.',
             '생각을 글로, 글을 책으로, 책을 세상으로. 당신은 어떤 이야기를 전하고 싶나요?'],
-    links: [['작가의 창 이야기 보기', 'about.html', '출판사 소개']],
+    links: [['작가의 창 이야기 보기', '#about', '출판사 소개']],
   },
   shelf: {
     label: '책장', piece: '영감 조각', at: [2.65, -3.2], look: [3.9, -4.5], mark: [4, 4.05, -4.0],
     pages: ['1기 클래스에서 태어난 책 세 권이 놓여 있습니다. 2026년 11월, 4주 과정에 도전한 세 작가의 책입니다.',
             '어떤 책을 살펴볼까요?'],
-    links: [['AI 영상제작의 기초부터 실전까지 (김유성)', 'books/ai-video.html', 'AI 영상제작의 기초부터 실전까지'],
-            ['하다 보니, 어릴 적 꿈을 향해 가고 있었다 (김진아)', 'books/childhood-dream.html', '하다 보니, 어릴 적 꿈을 향해 가고 있었다'],
-            ['안전한 식탁의 비밀 (김용연)', 'books/safe-table.html', '안전한 식탁의 비밀']],
+    links: [['AI 영상제작의 기초부터 실전까지 (김유성)', '#book-ai', 'AI 영상제작의 기초부터 실전까지'],
+            ['하다 보니, 어릴 적 꿈을 향해 가고 있었다 (김진아)', '#book-dream', '하다 보니, 어릴 적 꿈을 향해 가고 있었다'],
+            ['안전한 식탁의 비밀 (김용연)', '#book-table', '안전한 식탁의 비밀']],
   },
   board: {
     label: '4주 칠판', piece: '계획 조각', at: [-4.65, 0.2], look: [-6, 0.2], mark: [-5.7, 3.45, 0.2],
     pages: ['칠판에 책이 되는 4주가 적혀 있습니다. 1주는 주제와 목차, 2주는 원고 집필입니다.',
             '3주에는 원고를 완성하고 디자인합니다. 4주에는 전자책 출판에 도전합니다.'],
-    links: [['4주 책쓰기 클래스 보기', 'class.html', '책쓰기 클래스']],
+    links: [['4주 책쓰기 클래스 보기', '#class', '책쓰기 클래스']],
   },
   frame: {
     label: '대표의 액자', piece: '원칙 조각', at: [-2.75, -3.5], look: [-3.7, -4.5], mark: [-3.7, 3.55, -4.3],
     pages: ['액자에 작가의 창이 지키는 원칙이 적혀 있습니다.',
             '"AI는 창작을 돕는 도구입니다. 책의 주인공은 언제나 작가입니다."'],
-    links: [['김유성 대표 소개 보기', 'about.html#founder', '대표 소개']],
+    links: [['김유성 대표 소개 보기', '#founder', '대표 소개']],
   },
   desk: { label: '작가의 책상', at: [0, 0.65], look: [0, -0.5], mark: [0, 2.35, -0.5] },
   cat: { label: '고양이', at: [2.3, 2.6], look: [3.2, 2.3], mark: [3.2, 1.05, 2.3],
@@ -248,179 +254,37 @@ function buildCat() {
   return { body, head };
 }
 
-/* ───────── 사진으로 만든 얼굴 ─────────
-   HEAD_ROWS: 사진 속 머리 윤곽 [높이, 왼쪽, 오른쪽, 앞 깊이, 뒤 깊이]. 이 윤곽대로 3D 머리를 만들고
-   앞면에 사진을 정면에서 그대로 비추므로 얼굴 비율이 바뀌지 않습니다. 사진을 바꾸면 윤곽도 다시 따야 합니다. */
-const HEAD_ROWS = [[168, 861, 863, 0, 0], [172, 800, 925, 60, 70], [200, 735, 985, 130, 150], [240, 680, 1035, 185, 210], [280, 640, 1070, 215, 245], [320, 606, 1094, 235, 268], [360, 584, 1109, 246, 280], [400, 578, 1112, 252, 286], [450, 581, 1109, 256, 286], [500, 590, 1099, 258, 278], [550, 601, 1088, 258, 262], [590, 618, 1078, 257, 240], [630, 634, 1072, 256, 212], [680, 640, 1068, 254, 175], [740, 646, 1062, 250, 135], [780, 656, 1051, 244, 160], [820, 670, 1034, 234, 150], [860, 697, 1004, 214, 138], [890, 737, 964, 188, 118], [910, 780, 922, 150, 88], [922, 835, 880, 95, 30], [926, 857, 859, 0, 0]];
-const EARS = [[[645, 585], [625, 575], [600, 575], [575, 596], [570, 640], [584, 700], [604, 740], [628, 762], [650, 762]], [[1064, 585], [1082, 580], [1100, 582], [1113, 602], [1112, 650], [1095, 700], [1076, 742], [1060, 758]]];
-function buildPhotoHead() {
-  const g = new THREE.Group(), PX = 0.00104, CX = 862, CY = 560;
-  // 사진의 붉은 배경만 지움: 머리에서는 머리카락색으로, 귀에서는 투명하게. 얼굴 안쪽은 건드리지 않음
-  const sheet = () => { const c = document.createElement('canvas'); c.width = 610; c.height = 820; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
-  const headTex = sheet(), earTex = sheet(), img = new Image();
-  img.onload = () => {
-    for (const t of [headTex, earTex]) {
-      const c = t.image.getContext('2d'); c.drawImage(img, 0, 0); const d = c.getImageData(0, 0, 610, 820), a = d.data;
-      for (let i = 0; i < a.length; i += 4) {
-        const x = 540 + ((i / 4) % 610), y = 130 + Math.floor(i / 4 / 610); if (x > 655 && x < 1056 && y > 330) continue;
-        if (a[i] - a[i + 1] > 13 && a[i] < 118 && a[i + 1] < 48) { if (t === earTex) { if (a[i + 1] < 40) { a[i] = 158; a[i + 1] = 102; a[i + 2] = 76; } } else if (y < 600) { a[i] = 24; a[i + 1] = 22; a[i + 2] = 21; } else { a[i] = 176; a[i + 1] = 124; a[i + 2] = 92; } }
-      }
-      c.putImageData(d, 0, 0); t.needsUpdate = true;
-    }
-  };
-  img.src = facePhoto;
-  const photo = new THREE.MeshBasicMaterial({ map: headTex, toneMapped: false, side: THREE.DoubleSide }), earMat = new THREE.MeshBasicMaterial({ map: earTex, toneMapped: false, side: THREE.DoubleSide, alphaTest: 0.5 }), u = (x) => (x - 540) / 610, v = (y) => 1 - (y - 130) / 820;
-  const at = (y) => { let i = 0; while (i < HEAD_ROWS.length - 2 && HEAD_ROWS[i + 1][0] < y) i++; const a = HEAD_ROWS[i], b = HEAD_ROWS[i + 1], k = (y - a[0]) / (b[0] - a[0]); return a.map((n, j) => n + (b[j] - n) * k); };
-  const ys = []; HEAD_ROWS.slice(0, -1).forEach((row, i) => { for (let k = 0; k < 4; k++) ys.push(row[0] + ((HEAD_ROWS[i + 1][0] - row[0]) * k) / 4); }); ys.push(926);
-  const half = (front) => {
-    const N = 48, pos = [], uv = [], col = [], idx = [], hairC = new THREE.Color(0x2b2723), skinC = new THREE.Color(0xc4926c), c = new THREE.Color();
-    ys.forEach((y) => { const [, l, rr, df, db] = at(y), w = (rr - l) / 2, m = (l + rr) / 2;
-      for (let i = 0; i <= N; i++) {
-        const f = -Math.PI / 2 + (Math.PI * i) / N, x = m + w * Math.sin(f), k = Math.max(0, Math.cos(f)); let z = front ? df * k ** 0.8 : -db * k;
-        if (front) { const n = y < 700 ? Math.max(0, (y - 545) / 155) : Math.max(0, 1 - (y - 700) / 34); z += 46 * n * Math.exp(-(((x - 870) / (26 + n * 16)) ** 2)); }
-        pos.push((x - CX) * PX, (CY - y) * PX, z * PX); uv.push(u(x), v(y)); c.copy(hairC).lerp(skinC, Math.min(1, Math.max(0, (y - 690) / 25))); col.push(c.r, c.g, c.b);
-      } });
-    for (let j = 0; j < ys.length - 1; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + N + 1; if (front) idx.push(a, b, a + 1, b, b + 1, a + 1); else idx.push(a, a + 1, b, b, a + 1, b + 1); }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals(); return geo;
-  };
-  add(half(true), photo, 0, 0, 0, g); add(half(false), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), 0, 0, 0, g);
-  EARS.forEach((pts, side) => {
-    const geo = new THREE.ShapeGeometry(new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, -y)))), p = geo.attributes.position, t = geo.attributes.uv;
-    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = -p.getY(i); t.setXY(i, u(x), v(y)); p.setXYZ(i, (x - CX) * PX, (CY - y) * PX, 0.03); }
-    add(geo, earMat, 0, 0, 0, g); const e = ball(0.085, 0xd9a27c, (side ? 1 : -1) * 0.222, -0.105, 0.0, g); e.scale.set(0.38, 1, 0.42);
-  });
-  return g;
+/* ───────── 주인공: 김유성 소장 ─────────
+   게임용 인체 모델과 모션캡처 동작(Microsoft Rocketbox, MIT)에 사진으로 만든 얼굴을 입혔습니다. */
+const WALK = 2.2, STRIDE = 1.8;   // STRIDE: 걷기 동작이 원래 나아가는 속도
+function buildHero() { return { g: group(1.0, 0, 2.2), act: null }; }
+async function loadHero() {
+  const [gltf, ...tex] = await Promise.all([new GLTFLoader().parseAsync(avatarGlb.buffer.slice(avatarGlb.byteOffset, avatarGlb.byteOffset + avatarGlb.byteLength), ''),
+    ...[texBody, texBodyN, texHead, texHeadN, texHair].map((u) => new THREE.TextureLoader().loadAsync(u))]);
+  tex.forEach((t, i) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (i % 2 === 0) t.colorSpace = THREE.SRGBColorSpace; });
+  const lit = (map, normalMap, rough, glow, more) => new THREE.MeshStandardMaterial({ map, normalMap, roughness: rough, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: glow, ...more });
+  const mats = { body: lit(tex[0], tex[1], 0.85, 0.12), head: lit(tex[2], tex[3], 0.72, 0.2), hair: lit(tex[4], null, 0.9, 0.1, { transparent: true, alphaTest: 0.05, side: THREE.DoubleSide, depthWrite: false }) };
+  const model = gltf.scene; model.scale.setScalar(1.286); hero.g.add(model);
+  model.traverse((o) => { if (!o.isMesh) return; o.frustumCulled = false; const n = o.material.name; o.castShadow = n !== 'hair'; o.receiveShadow = n === 'body'; if (mats[n]) o.material = mats[n]; });
+  hero.mixer = new THREE.AnimationMixer(model); hero.act = {};
+  for (const c of gltf.animations) { const a = hero.mixer.clipAction(c); a.play(); a.setEffectiveWeight(c.name === 'idle' ? 1 : 0); hero.act[c.name] = a; }
+  hero.w = { walk: 0, wave: 0, talk: 0 }; hero.mixer.update(0);
 }
 
-/* ───────── 주인공: 김유성 소장 (실제 성인 비율, 관절 뼈대) ─────────
-   몸은 cm 단위로 만들고 K 로 줄입니다. 옷은 뼈대를 따라 부드럽게 휘는 SkinnedMesh 입니다. */
-const K = 0.01286, WALK = 2.3, D = Math.PI / 180;
-function buildHero() {
-  const g = group(1.0, 0, 2.2), rig = new THREE.Group(); rig.scale.setScalar(K); g.add(rig);
-  const B = {}, list = [], abs = {};
-  const bone = (name, parent, x, y, z = 0) => { const b = new THREE.Bone(), p = parent ? abs[parent] : [0, 0, 0]; b.position.set(x - p[0], y - p[1], z - p[2]); abs[name] = [x, y, z]; (parent ? B[parent] : rig).add(b); B[name] = b; b.userData.i = list.length; list.push(b); };
-  bone('hips', null, 0, 92); bone('spine', 'hips', 0, 106); bone('chest', 'spine', 0, 124); bone('neck', 'chest', 0, 148, -1); bone('head', 'neck', 0, 156.6, 0);
-  for (const [s, k] of [['L', 1], ['R', -1]]) {
-    bone('arm' + s, 'chest', k * 17, 141.5); bone('fore' + s, 'arm' + s, k * 18.4, 113); bone('hand' + s, 'fore' + s, k * 18.4, 87);
-    bone('thigh' + s, 'hips', k * 9, 90); bone('shin' + s, 'thigh' + s, k * 9, 49); bone('foot' + s, 'shin' + s, k * 9, 8);
-  }
-  g.updateMatrixWorld(true); const skeleton = new THREE.Skeleton(list);
-  const ease = (a, b, n) => { const k = Math.min(1, Math.max(0, (n - a) / (b - a))); return k * k * (3 - 2 * k); };
-
-  // 단면 [높이, 좌우 반지름, 앞뒤 반지름, 앞뒤 위치, 좌우 위치] 을 이어 매끈한 옷과 신발을 만듦
-  function loft(rows, material, weigh, power = 2.2, crease = null) {
-    const N = 48, SUB = 6, pos = [], uv = [], idx = [], si = [], sw = [], curves = [0, 1, 2, 3, 4].map((c) => rows.map((r) => r[c] || 0)), y0 = rows[0][0], y1 = rows[rows.length - 1][0];
-    const cr = (a, i, t) => { const p = (k) => a[Math.min(a.length - 1, Math.max(0, k))], p0 = p(i - 1), p1 = p(i), p2 = p(i + 1), p3 = p(i + 2); return 0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t * t * t); };
-    const total = (rows.length - 1) * SUB + 1;
-    for (let j = 0; j < total; j++) {
-      const i = Math.min(rows.length - 2, Math.floor(j / SUB)), t = j / SUB - i, y = rows[i][0] + (rows[i + 1][0] - rows[i][0]) * t, [rx, rz, oz, ox] = [1, 2, 3, 4].map((c) => cr(curves[c], i, t));
-      for (let n = 0; n <= N; n++) {
-        const f = -Math.PI + (2 * Math.PI * n) / N, s = Math.sin(f), c = Math.cos(f), e = 2 / power, w = crease ? crease(f, y) : 0;
-        const x = ox + (rx + w) * Math.sign(s) * Math.abs(s) ** e, z = oz + (rz + w) * Math.sign(c) * Math.abs(c) ** e;
-        pos.push(x, y - (rows === torso ? 2.3 * ease(145, 149.3, y) * Math.max(0, c) ** 1.5 : 0), z); uv.push(n / N, (y - y0) / (y1 - y0));
-        const ws = weigh(y, x).filter((q) => q[1] > 0.001).slice(0, 4); for (let q = 0; q < 4; q++) { si.push(ws[q] ? B[ws[q][0]].userData.i : 0); sw.push(ws[q] ? ws[q][1] : 0); }
-      }
-    }
-    const up = y1 > y0;
-    for (let j = 0; j < total - 1; j++) for (let n = 0; n < N; n++) { const a = j * (N + 1) + n, b = a + N + 1; if (up) idx.push(a, a + 1, b, b, a + 1, b + 1); else idx.push(a, b, a + 1, b, b + 1, a + 1); }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); geo.setIndex(idx); geo.computeVertexNormals();
-    const nm = geo.attributes.normal; for (let j = 0; j < total; j++) { const a = j * (N + 1), b = a + N, x = nm.getX(a) + nm.getX(b), y = nm.getY(a) + nm.getY(b), z = nm.getZ(a) + nm.getZ(b), l = Math.hypot(x, y, z) || 1; nm.setXYZ(a, x / l, y / l, z / l); nm.setXYZ(b, x / l, y / l, z / l); }
-    const m = new THREE.SkinnedMesh(geo, material); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; rig.add(m); m.updateMatrixWorld(true); m.bind(skeleton); return m;
-  }
-
-  // 옷감: 색 그림과 입체감 그림을 함께 그림
-  function cloth(w, h, base, draw, rough = 0.86) {
-    const make = (fill) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.fillStyle = fill; x.fillRect(0, 0, w, h); return x; }, col = make(base), bmp = make('#808080');
-    for (let i = 0; i < (w * h) / 26; i++) { const x = Math.random() * w, y = Math.random() * h, l = Math.random() > 0.5; col.fillStyle = l ? 'rgba(190,195,225,.05)' : 'rgba(0,0,0,.09)'; col.fillRect(x, y, 1.4, 3); bmp.fillStyle = l ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.12)'; bmp.fillRect(x, y, 1.4, 3); }
-    draw?.(col, bmp, w, h); const T = (x, srgb) => { const t = new THREE.CanvasTexture(x.canvas); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
-    return new THREE.MeshStandardMaterial({ map: T(col, true), bumpMap: T(bmp), bumpScale: 2.2, roughness: rough });
-  }
-  const fold = (x, b, pts, wide, a = 0.3) => { for (const [ctx, dark, light] of [[x, `rgba(0,0,0,${a})`, `rgba(150,156,190,${a * 0.35})`], [b, `rgba(0,0,0,${a})`, `rgba(255,255,255,${a})`]]) for (const [c, off] of [[dark, 0], [light, wide * 0.8]]) { ctx.save(); ctx.filter = `blur(${wide * 0.45}px)`; ctx.strokeStyle = c; ctx.lineWidth = wide; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(pts[0], pts[1] + off); ctx.quadraticCurveTo(pts[2], pts[3] + off, pts[4], pts[5] + off); ctx.stroke(); ctx.restore(); } };
-
-  // 재킷 몸판: 깃, 검은 티, 단추, 주머니
-  const torso = [[76, 18.8, 14, 0.4], [84, 18.5, 13.4, 0.2], [92, 17.6, 12.6], [100, 16.4, 11.8], [108, 16, 11.6, 0.2], [116, 16.7, 12.1, 0.4], [124, 17.5, 12.6, 0.5], [132, 17.9, 12.3, 0.3], [138, 17.6, 11.4, -0.2], [142, 16.6, 10.2, -0.7], [145, 13, 8.8, -0.9], [147, 9.6, 7.8, -0.9], [148.4, 7.4, 6.9, -0.8], [149.3, 6.5, 6.4, -0.8]];
-  const halfW = (y) => { let i = 0; while (i < torso.length - 2 && torso[i + 1][0] < y) i++; const k = (y - torso[i][0]) / (torso[i + 1][0] - torso[i][0]); return torso[i][1] + (torso[i + 1][1] - torso[i][1]) * k; };
-  const jacketMat = cloth(2048, 1024, '#474950', (x, b, w, h) => {
-    const at = (cx, cy) => [w * (0.5 + Math.asin(Math.max(-1, Math.min(1, Math.sign(cx) * Math.abs(cx / halfW(cy)) ** 1.2))) / (2 * Math.PI)), h * (1 - (cy - 76) / 73.3)];
-    const shape = (ctx, pts, close = true) => { ctx.beginPath(); pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length]; if (!close && i === pts.length - 1) return; for (let k = 0; k <= 8; k++) { const [X, Y] = at(p[0] + ((q[0] - p[0]) * k) / 8, p[1] + ((q[1] - p[1]) * k) / 8); if (!i && !k) ctx.moveTo(X, Y); else ctx.lineTo(X, Y); } }); if (close) ctx.closePath(); };
-    for (const s of [-1, 1]) { fold(x, b, [...at(s * 14, 118), ...at(s * 8, 110), ...at(s * 3, 107)], 26, 0.16); fold(x, b, [...at(s * 15, 100), ...at(s * 9, 104), ...at(s * 3, 105)], 24, 0.14); fold(x, b, [...at(s * 15.5, 136), ...at(s * 13, 128), ...at(s * 12.5, 116)], 26, 0.14); }
-    const tee = [[-6.2, 149.3], [6.2, 149.3], [6.6, 146.5], [1, 109], [-1, 109], [-6.6, 146.5]];
-    shape(x, tee); x.fillStyle = '#17171b'; x.fill(); shape(b, tee); b.fillStyle = '#505050'; b.fill();
-    for (const [Y, d] of [[140, 3], [133, 2.4], [126, 2]]) fold(x, b, [...at(-4, Y + d), ...at(0, Y - d), ...at(4, Y + d)], 16, 0.22);
-    x.lineWidth = 3; x.strokeStyle = 'rgba(120,122,135,.4)'; shape(x, [[-6.4, 147.7], [0, 147.5], [6.4, 147.7]], false); x.stroke(); shape(b, [[-6.4, 147.7], [0, 147.5], [6.4, 147.7]], false); b.strokeStyle = '#303030'; b.lineWidth = 4; b.stroke();
-    for (const s of [-1, 1]) {
-      const lap = [[5.4, 148], [7.6, 147.6], [11.4, 141.6], [8.8, 139.6], [12, 137.6], [9.8, 126], [1.2, 107], [0.2, 109], [4, 128], [5.6, 143]].map(([X, Y]) => [X * s, Y]);
-      x.save(); x.shadowColor = 'rgba(0,0,0,.75)'; x.shadowBlur = 16; x.shadowOffsetY = 5; shape(x, lap); x.fillStyle = '#505259'; x.fill(); x.restore(); x.strokeStyle = 'rgba(10,10,16,.8)'; x.lineWidth = 2.5; x.stroke();
-      shape(b, lap); b.fillStyle = '#c4c4c4'; b.fill(); shape(x, [[5.6 * s, 142.4], [8.8 * s, 139.6]], false); x.stroke();
-      shape(x, [[7.5 * s, 95.5], [15 * s, 97], [15 * s, 93.6], [7.5 * s, 92]]); x.fillStyle = '#404248'; x.fill(); x.stroke(); shape(b, [[7.5 * s, 95.5], [15 * s, 97], [15 * s, 93.6], [7.5 * s, 92]]); b.fillStyle = '#b0b0b0'; b.fill();
-    }
-    shape(x, [[8.4, 129.5], [14.6, 131], [14.6, 128.6], [8.4, 127.2]]); x.fillStyle = '#4e5057'; x.fill(); x.stroke();
-    x.strokeStyle = 'rgba(0,0,0,.75)'; x.lineWidth = 4; shape(x, [[0.6, 108], [0.6, 92], [1.1, 85], [2.4, 80], [4.4, 76]], false); x.stroke(); shape(b, [[0.6, 108], [0.6, 92], [1.1, 85], [2.4, 80], [4.4, 76]], false); b.strokeStyle = '#202020'; b.lineWidth = 5; b.stroke();
-    for (const y of [105.5, 97.5]) { const [X, Y] = at(2, y); x.fillStyle = '#0b0b0f'; x.beginPath(); x.ellipse(X, Y, 15, 12, 0, 0, 7); x.fill(); x.strokeStyle = 'rgba(150,155,175,.5)'; x.lineWidth = 2; x.stroke(); b.fillStyle = '#f0f0f0'; b.beginPath(); b.ellipse(X, Y, 15, 12, 0, 0, 7); b.fill(); }
-    x.strokeStyle = 'rgba(0,0,0,.5)'; x.lineWidth = 3; x.beginPath(); x.moveTo(1.5, 0); x.lineTo(1.5, h); x.moveTo(w - 1.5, 0); x.lineTo(w - 1.5, h); x.stroke();
-  });
-  jacketMat.side = THREE.DoubleSide;
-  loft(torso, jacketMat, (y, x) => {
-    const low = ease(100, 78, y) * 0.55, side = ease(-9, 9, x), a = ease(98, 110, y), c = ease(110, 126, y), hip = (1 - a) * (1 - low);
-    return [['hips', hip], ['thighL', (1 - a) * low * side], ['thighR', (1 - a) * low * (1 - side)], ['spine', a * (1 - c)], ['chest', a * c]].sort((p, q) => q[1] - p[1]);
-  }, 2.35);
-  // 목 뒤를 감싸는 재킷 깃
-  const cp = [], ci = [], CN = 44;
-  for (let n = 0; n <= CN; n++) { const f = ((n / CN) * 2 - 1) * 2.25, e = Math.max(0, 1 - Math.abs(f / 2.25) ** 4); for (const [rad, y] of [[6.5, 147.6], [6.7, 148.2 + 2.2 * e], [7.3, 148.4 + 2.3 * e], [8.2 + e * 0.6, 147.7 - 0.4 * e], [8.8 + e * 1.3, 147 - 1.5 * e]]) cp.push(-Math.sin(f) * rad, y - 124, -Math.cos(f) * rad * 0.95 - 0.8); if (n < CN) for (let q = 0; q < 4; q++) { const a = n * 5 + q; ci.push(a, a + 5, a + 1, a + 1, a + 5, a + 6); } }
-  const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(cp, 3)); cg.setIndex(ci); cg.computeVertexNormals();
-  const collar = new THREE.Mesh(cg, new THREE.MeshStandardMaterial({ color: 0x4c4e55, roughness: 0.88, side: THREE.DoubleSide })); collar.castShadow = true; B.chest.add(collar);
-
-  const sleeveMat = cloth(512, 1024, '#474950', (x, b, w, h) => { for (const [u, y, l, a] of [[0.12, 0.44, 0.3, 0.16], [0.4, 0.5, 0.26, 0.18], [0.62, 0.45, 0.28, 0.15], [0.3, 0.6, 0.22, 0.13], [0.55, 0.2, 0.2, 0.1], [0.2, 0.86, 0.2, 0.11]]) fold(x, b, [w * u, h * y, w * (u + l * 0.6), h * (y + 0.035), w * (u + l), h * (y + 0.11)], 24, a); for (const y of [0.955, 0.93, 0.905]) { x.fillStyle = '#0b0b0f'; x.beginPath(); x.arc(w * 0.06, h * y, 7, 0, 7); x.fill(); } });
-  const pantMat = cloth(512, 1024, '#303138', (x, b, w, h) => { for (const [u, y, l, a] of [[0.15, 0.48, 0.28, 0.14], [0.5, 0.52, 0.3, 0.15], [0.3, 0.88, 0.3, 0.16], [0.6, 0.92, 0.25, 0.14], [0.35, 0.12, 0.3, 0.12]]) fold(x, b, [w * u, h * y, w * (u + l * 0.6), h * (y + 0.02), w * (u + l), h * (y + 0.07)], 24, a); x.strokeStyle = 'rgba(160,165,190,.07)'; x.lineWidth = 3; x.beginPath(); x.moveTo(w / 2, h * 0.08); x.lineTo(w / 2, h); x.stroke(); });
-  const skinMat = new THREE.MeshStandardMaterial({ color: 0xd9a27d, roughness: 0.62 }), shoeMat = new THREE.MeshStandardMaterial({ color: 0x17151a, roughness: 0.32 });
-  for (const [s, k] of [['L', 1], ['R', -1]]) {
-    const c = (rows, x0) => rows.map(([y, rx, rz, oz = 0, ox = 0]) => [y, rx, rz, oz, k * (x0 + ox)]);
-    loft(c([[142.5, 0.4, 0.4, -0.8, -5], [141.8, 3, 4.2, -0.8, -4.1], [139.8, 4.6, 6, -0.6, -2.7], [136, 5.4, 6.8, -0.3, -1.4], [131, 5.6, 6.8, 0, -0.5], [123, 5.3, 6.3], [113, 4.9, 5.7], [104, 4.7, 5.4, 0.2], [95, 4.3, 4.9, 0.3], [88.5, 4.2, 4.7, 0.3]], 18.4), sleeveMat, (y) => { const a = ease(119, 107, y); return [['arm' + s, 1 - a], ['fore' + s, a]]; }, 2, (f, y) => 0.3 * Math.sin(y * 0.62 + f * 1 + Math.sin(f * 2) * 1.2) * (Math.exp(-(((y - 112) / 9) ** 2)) + 0.45 * Math.exp(-(((y - 93) / 5) ** 2))));
-    loft(c([[90, 3.7, 4, 0.3], [87.5, 3.5, 3.7, 0.3], [86, 3.2, 3.3, 0.3]], 18.4), new THREE.MeshStandardMaterial({ color: 0x0e0e12, roughness: 0.95 }), () => [['fore' + s, 1]], 2);
-    loft(c([[97, 7.6, 10, -0.4, -0.6], [89, 8.3, 10.1, -0.5], [80, 8.3, 9.4, -0.2], [70, 7.6, 8.7], [60, 6.9, 7.9, 0.2], [49, 6.2, 7.1, 0.4], [38, 6, 7, -0.5], [25, 5.4, 6.3, -0.5], [13, 5, 5.9, 0], [5.2, 5.1, 6.4, 0.6]], 9), pantMat, (y) => { const a = ease(84, 98, y) * 0.8, b = ease(56, 42, y); return [['hips', a], ['thigh' + s, (1 - a) * (1 - b)], ['shin' + s, b]].sort((p, q) => q[1] - p[1]); }, 2.1, (f, y) => 0.26 * Math.sin(y * 0.6 + f * 1 + Math.sin(f * 2)) * (0.7 * Math.exp(-(((y - 47) / 8) ** 2)) + Math.exp(-(((y - 10) / 6) ** 2))));
-    loft(c([[-0.1, 0.4, 3, 4.6], [0, 4.7, 13.6, 4.8, 0.3], [1.3, 5, 14, 4.8, 0.3], [2.6, 4.9, 13.7, 4.7, 0.3], [4.4, 4.7, 12, 3.4, 0.2], [6.4, 4.2, 8.8, 1], [9, 3.9, 5.8, -0.6], [11, 3.8, 5.3, -0.6]], 9), shoeMat, () => [['foot' + s, 1]], 2.25);
-    // 손: 손바닥과 살짝 굽은 손가락
-    const hand = B['hand' + s], part = (geo, x, y, z, rx = 0, rz = 0) => { const m = new THREE.Mesh(geo, skinMat); m.position.set(x * k, y, z); m.rotation.set(rx, 0, rz * k); m.castShadow = true; hand.add(m); return m; };
-    part(new THREE.CapsuleGeometry(2.5, 3, 6, 14), 0, -2, 0.4); part(new RoundedBoxGeometry(3, 8.4, 7.4, 4, 1.4), -0.1, -6, 0.6);
-    [[-2.3, 6.4], [-0.5, 7.2], [1.3, 7.6], [3.1, 7]].forEach(([z, len], i) => { part(new THREE.CapsuleGeometry(0.82, len * 0.45, 5, 10), -0.35, -11.2, z + 0.3, 0, -0.12); part(new THREE.CapsuleGeometry(0.72, len * 0.4, 5, 10), -1.3, -13.7 - (i % 3) * 0.3, z + 0.3, 0, -0.75); });
-    part(new THREE.CapsuleGeometry(1, 3.6, 5, 10), -0.7, -5.6, 4.6, -0.5, -0.2); part(new THREE.CapsuleGeometry(0.85, 2, 5, 10), -1.2, -8.6, 5.9, -0.15, -0.3);
-  }
-  const nc = document.createElement('canvas'); nc.width = 256; nc.height = 256; const nx = nc.getContext('2d'); nx.fillStyle = '#bd8965'; nx.fillRect(0, 0, 256, 256);
-  let gr = nx.createLinearGradient(0, 0, 256, 0); [[0, 0.5], [0.28, 0.42], [0.44, 0.05], [0.56, 0], [0.74, 0.45], [1, 0.5]].forEach(([o, a]) => gr.addColorStop(o, `rgba(70,36,22,${a})`)); nx.fillStyle = gr; nx.fillRect(0, 0, 256, 256);
-  gr = nx.createLinearGradient(0, 0, 0, 256); [[0, 0.6], [0.42, 0.55], [0.6, 0.18], [0.72, 0.05], [1, 0.3]].forEach(([o, a]) => gr.addColorStop(o, `rgba(66,32,20,${a})`)); nx.fillStyle = gr; nx.fillRect(0, 0, 256, 256);
-  const nt = new THREE.CanvasTexture(nc); nt.colorSpace = THREE.SRGBColorSpace; const neckMat = new THREE.MeshBasicMaterial({ map: nt, toneMapped: false });
-  loft([[143, 7.2, 6.4, -1], [146, 6.7, 6, -0.9], [149, 6.1, 5.7, -0.8], [152, 5.7, 5.7, -0.7], [157, 5.8, 6, -1], [162, 5.7, 5.9, -1.6]], neckMat, (y) => { const a = ease(144, 150, y), b = ease(152, 158, y); return [['chest', 1 - a], ['neck', a * (1 - b)], ['head', a * b]]; }, 2);
-  const head = buildPhotoHead(); head.scale.setScalar(0.0372 / 0.00104); head.position.set(0, 9.1, 1.4); B.head.add(head);
-  return { g, B };
-}
-
-/* 실제 걸음: 발뒤꿈치 닿기 → 딛기 → 발끝 밀기 → 무릎 굽혀 내딛기 */
-const bell = (c, at, w) => { let d = (((c - at) % 1) + 1) % 1; if (d > 0.5) d -= 1; return Math.exp(-((d / w) ** 2)); };
-function poseHero(dt, t) {
-  const { B } = hero, v = speed, still = 1 - v, drop = [], breath = calm ? 0 : Math.sin(t * 1.55), sway = calm ? 0 : Math.sin(t * 0.55) * still;
-  const s0 = Math.sin(phase + (dt * v * 2 * Math.PI * WALK) / 1.98);
-  phase += dt * v * ((2 * Math.PI * WALK) / 1.98);
-  for (const [s, k, off] of [['L', 1, 0], ['R', -1, 0.5]]) {
-    const c = (phase / (2 * Math.PI) + off) % 1, w = Math.cos(c * 2 * Math.PI);
-    const hip = (3 + 26 * w) * v * D, ease0 = s === 'L' ? 14 : 3, knee = (ease0 * still + (6 + 12 * bell(c, 0.14, 0.09) + 57 * bell(c, 0.72, 0.115)) * v) * D, toe = (-17 * bell(c, 0, 0.07) + 36 * bell(c, 0.6, 0.095)) * v * D;
-    const flat = hip + ease0 * 0.6 * still * D, tilt = (-1.9 * still + s0 * 2.4 * v + sway * 1.1) * D;
-    B['thigh' + s].rotation.set(-flat, k * 4 * still * D, k * ((s === 'L' ? 1.6 : -0.4) * still + 0.3) * D - tilt); B['shin' + s].rotation.x = knee; B['foot' + s].rotation.set(toe + flat - knee, k * 7 * D, 0);
-    drop.push(41 * Math.cos(flat) + 41 * Math.cos(flat - knee) + 8 * Math.cos(toe) + Math.max(toe > 0 ? 17 * Math.sin(toe) : 0, toe < 0 ? 7 * Math.sin(-toe) : 0));
-    const arm = B['arm' + s], fore = B['fore' + s], swing = (4 - 21 * w) * v * D;
-    arm.rotation.set(-swing + (3 + breath * 0.5) * still * D, -k * 16 * still * D, k * (6.5 + breath * 0.5) * D); fore.rotation.set(-((s === 'L' ? 23 : 17) * still + (24 - 11 * w) * v) * D, 0, -k * 3.5 * D); B['hand' + s].rotation.set(-6 * D * v, 0, k * -3 * D);
-  }
-  const s = Math.sin(phase), c = Math.cos(phase);
-  B.hips.position.y = 2 + Math.max(...drop); B.hips.position.x = s * 1.3 * v + sway * 1.1 - 1.4 * still; B.hips.rotation.set(2 * v * D, (-5 * c * v - 2 * still) * D, (-1.9 * still + s * 2.4 * v + sway * 1.1) * D);
-  B.spine.rotation.set((1.5 * v + breath * 0.35) * D, 3 * c * v * D, (1.7 * still - s * 1.6 * v - sway * 0.8) * D); B.chest.rotation.set((1.5 * v - breath * 0.6) * D, 7 * c * v * D, (1.1 * still - s * 0.8 * v - sway * 0.6) * D);
-  const look = calm ? 0 : (Math.sin(t * 0.37) + Math.sin(t * 0.83) * 0.5) * still; B.neck.rotation.set(-2 * v * D, (-3 * c * v + look * 3) * D, 0);
-  B.head.rotation.set((-3 - (playing ? 3 : 0) + breath * 0.3) * D, (-2 * c * v + look * 4) * D, look * 0.8 * D);
-  // 첫 화면: 가끔 자연스럽게 손 인사
-  if (!playing && !calm) {
-    const q = (t + 1) % 10, up = Math.min(1, Math.max(0, Math.min(q / 0.9, (4.2 - q) / 0.9))), e = up * up * (3 - 2 * up);
-    B.armL.rotation.z += e * 34 * D; B.armL.rotation.x -= e * 18 * D; B.foreL.rotation.x *= 1 - e; B.armL.rotation.y *= 1 - e; B.foreL.rotation.z = B.foreL.rotation.z * (1 - e) + e * (112 + Math.sin(q * 6.5) * 13) * D; B.handL.rotation.z += e * Math.sin(q * 6.5 - 0.6) * 9 * D; B.handL.rotation.y = e * 80 * D; B.head.rotation.z += e * 2.5 * D;
-  } else B.handL.rotation.y = 0;
-  if (talking && !calm) { const n = Math.sin(t * 1.3); B.armR.rotation.x -= (12 + n * 3) * D; B.foreR.rotation.x -= (48 + n * 10) * D; }
-  if (Math.floor(phase / Math.PI) !== stepAt && v > 0.5) { stepAt = Math.floor(phase / Math.PI); sfx.step(); }
+/* 서기, 걷기, 말하기, 손 인사를 부드럽게 섞음 */
+let waveAt = 1.5, titleTime = 0;
+function poseHero(dt) {
+  const { act, w, mixer } = hero; if (!act) return;
+  const ease = (k, to, rate) => { w[k] += (to - w[k]) * Math.min(1, dt * rate); };
+  titleTime = playing || turn.busy ? 0 : titleTime + dt;
+  if (!calm && !playing && titleTime > waveAt) { titleTime = 0; waveAt = 11; act.wave.time = 0; hero.waving = act.wave.getClip().duration - 0.35; }
+  hero.waving = playing || turn.busy ? 0 : Math.max(0, (hero.waving || 0) - dt);
+  ease('walk', speed, 9); ease('talk', talking ? 1 : 0, 4); ease('wave', hero.waving ? 1 : 0, 6);
+  const walk = w.walk, wave = w.wave * (1 - walk), talk = w.talk * (1 - walk) * (1 - wave);
+  act.walk.setEffectiveWeight(walk); act.wave.setEffectiveWeight(wave); act.talk.setEffectiveWeight(talk); act.idle.setEffectiveWeight(Math.max(0, 1 - walk - wave - talk));
+  act.walk.setEffectiveTimeScale(WALK / STRIDE); const rest = calm ? 0 : 1; act.idle.setEffectiveTimeScale(rest); act.talk.setEffectiveTimeScale(rest);
+  mixer.update(dt);
+  const step = Math.floor((act.walk.time / act.walk.getClip().duration) * 2); if (step !== stepAt) { stepAt = step; if (speed > 0.5) sfx.step(); }
 }
 
 /* ───────── 다른 방문자: 달빛으로 된 사람 ───────── */
@@ -546,7 +410,7 @@ function type(text) {
   let i = 0; dText.textContent = ''; typing = setInterval(() => { i += 1; dText.textContent = text.slice(0, i); if (i % 4 === 0) sfx.talk(); if (i >= text.length) { clearInterval(typing); typing = 0; } }, 26);
 }
 function button(text, fn, main) { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.className = main ? 'btn btn-blue' : 'btn btn-soft'; b.addEventListener('click', fn); dActions.append(b); return b; }
-function link([text, href, pageName]) { const a = document.createElement('a'); a.className = 'btn btn-soft'; a.textContent = text; a.href = href; a.dataset.page = pageName; dActions.append(a); }
+function link([text, href]) { const a = document.createElement('a'); a.className = 'btn btn-soft'; a.textContent = text; a.href = href; dActions.append(a); }
 function openTalk(id) {
   talking = id; page = 0; path = []; goal = null; keys.clear(); ringMark.visible = false; dialog.hidden = false; ui.classList.add('talking'); dName.textContent = SPOTS[id].label; faceTo = SPOTS[id].look; showPage();
 }
@@ -615,9 +479,9 @@ addEventListener('keyup', (e) => keys.delete(e.code)); addEventListener('blur', 
 
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(); let down = null;
 function pick(e) { const b = canvas.getBoundingClientRect(); ptr.set(((e.clientX - b.left) / b.width) * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1); ray.setFromCamera(ptr, camera); for (const h of ray.intersectObjects(scene.children, true)) { if (h.object.userData.floor) return { point: h.point }; for (let o = h.object; o; o = o.parent) if (o.userData.spot) return { spot: o.userData.spot }; } return {}; }
-canvas.addEventListener('pointerdown', (e) => { if (!playing) return; down = { x: e.clientX, y: e.clientY, yaw, drag: false, id: e.pointerId }; canvas.setPointerCapture(e.pointerId); });
-canvas.addEventListener('pointermove', (e) => { if (!down || down.id !== e.pointerId) return; const dx = e.clientX - down.x; if (Math.hypot(dx, e.clientY - down.y) > 9) down.drag = true; if (down.drag) yaw = Math.max(-0.75, Math.min(0.75, down.yaw - dx * 0.005)); });
-canvas.addEventListener('pointerup', (e) => { const d = down; down = null; if (!playing) { if (study.classList.contains('game-ready')) start(); return; } if (!d || d.drag || talking || !reward.hidden) return; const hit = pick(e); if (hit.spot) goSpot(hit.spot); else if (hit.point) { goal = null; path = route(hero.g.position.x, hero.g.position.z, hit.point.x, hit.point.z); ringMark.position.set(hit.point.x, 0.045, hit.point.z); ringMark.visible = true; } });
+canvas.addEventListener('pointerdown', (e) => { if (!playing) { if (e.button === 0) { Object.assign(turn, { id: e.pointerId, x: e.clientX, from: turn.a, drag: false }); canvas.setPointerCapture(e.pointerId); } return; } down = { x: e.clientX, y: e.clientY, yaw, drag: false, id: e.pointerId }; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointermove', (e) => { if (!playing && turn.id === e.pointerId) { const d = e.clientX - turn.x; if (Math.abs(d) > 6) turn.drag = true; if (turn.drag) { turn.a = turn.from + d * 0.011; turn.busy = 4; } return; } if (!down || down.id !== e.pointerId) return; const dx = e.clientX - down.x; if (Math.hypot(dx, e.clientY - down.y) > 9) down.drag = true; if (down.drag) yaw = Math.max(-0.75, Math.min(0.75, down.yaw - dx * 0.005)); });
+canvas.addEventListener('pointerup', (e) => { const d = down; down = null; if (!playing) { const spun = turn.drag; turn.id = null; turn.drag = false; if (!spun && study.classList.contains('game-ready')) start(); return; } if (!d || d.drag || talking || !reward.hidden) return; const hit = pick(e); if (hit.spot) goSpot(hit.spot); else if (hit.point) { goal = null; path = route(hero.g.position.x, hero.g.position.z, hit.point.x, hit.point.z); ringMark.position.set(hit.point.x, 0.045, hit.point.z); ringMark.visible = true; } });
 canvas.addEventListener('pointercancel', () => { down = null; });
 
 let stickId = null;
@@ -629,7 +493,7 @@ soundBtn.addEventListener('click', () => { soundOn = !soundOn; soundBtn.textCont
 $('.game-exit').addEventListener('click', stop);
 
 function start() {
-  if (playing) return; playing = true; study.classList.add('playing'); document.body.classList.add('is-playing'); ui.hidden = false; scrollTo(0, 0);
+  if (playing) return; playing = true; Object.assign(turn, { a: 0, id: null, drag: false, busy: 0 }); study.classList.add('playing'); document.body.classList.add('is-playing'); ui.hidden = false; scrollTo(0, 0);
   try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch { /* 소리 없이 진행 */ }
   resize(); if (camPos.lengthSq() === 0) snap = true; showQuest(); canvas.focus({ preventScroll: true }); say(touch ? '조이스틱으로 김유성 소장을 움직여 보세요' : '방향키나 WASD로 김유성 소장을 움직이고, 물건 앞에서 E를 누르세요');
 }
@@ -643,7 +507,7 @@ let W = 1, H = 1, snap = true;
 function resize() { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; W = w; H = h; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
 new ResizeObserver(resize).observe(canvas);
 const v = new THREE.Vector3(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e3 = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1);
-let phase = 0, stepAt = 0, speed = 0;
+let stepAt = 0, speed = 0; const turn = { a: 0, from: 0, x: 0, id: null, drag: false, busy: 0 };
 
 function moveHero(dt) {
   let dx = 0, dz = 0; const p = hero.g.position;
@@ -660,8 +524,8 @@ function moveHero(dt) {
     const s = WALK * dt, nx = p.x + dx * s, nz = p.z + dz * s;
     if (path.length) { p.x = nx; p.z = nz; } else { if (free(nx, p.z)) p.x = nx; if (free(p.x, nz)) p.z = nz; }
     spin = Math.atan2(dx, dz);
-  } else if (faceTo) spin = Math.atan2(faceTo[0] - p.x, faceTo[1] - p.z); else if (!playing) spin = -0.12;
-  let diff = (spin - hero.g.rotation.y) % (Math.PI * 2); if (diff > Math.PI) diff -= Math.PI * 2; if (diff < -Math.PI) diff += Math.PI * 2; hero.g.rotation.y += diff * Math.min(1, dt * 8);
+  } else if (faceTo) spin = Math.atan2(faceTo[0] - p.x, faceTo[1] - p.z); else if (!playing) spin = -0.12 + turn.a;
+  let diff = (spin - hero.g.rotation.y) % (Math.PI * 2); if (diff > Math.PI) diff -= Math.PI * 2; if (diff < -Math.PI) diff += Math.PI * 2; hero.g.rotation.y += diff * Math.min(1, dt * (turn.drag ? 25 : 8)); if (turn.busy && !turn.drag) { turn.busy = Math.max(0, turn.busy - dt); if (!turn.busy) turn.a = 0; }
   speed += (mag - speed) * Math.min(1, dt * 7);
 }
 function moveCamera(dt, t) {
@@ -707,9 +571,9 @@ function frame(now) {
 async function boot() {
   const text = "책이 되는 4주 1234 주제와 목차 원고 집필 완성과 디자인 출판 도전 책의 주인공은 언제나 작가 작가의 창 WRITER'S WINDOW";
   try { await Promise.race([Promise.all([600, 800].map((w) => document.fonts.load(`${w} 40px ${FONT}`, text))), new Promise((r) => setTimeout(r, 2500))]); } catch { /* 기본 글꼴 사용 */ }
-  buildFurniture(); resize(); requestAnimationFrame(frame);
+  buildFurniture(); await loadHero(); resize(); requestAnimationFrame(frame);
   guests = startLive(() => ({ x: hero.g.position.x, z: hero.g.position.z, r: hero.g.rotation.y, playing }), showCount);
-  window.studyGame = { start, guests: () => figures.size, stop, hero: hero.g.position, info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, ratio }) };
+  window.studyGame = { start, guests: () => figures.size, stop, hero: hero.g.position, angle: () => hero.g.rotation.y, info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, ratio }) };
   study.classList.add('game-ready'); dispatchEvent(new Event('study-ready'));
 }
 boot();

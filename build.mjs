@@ -12,7 +12,7 @@ const load = (n) => {
   catch (e) { return fail(`content/${n}.json 을 읽지 못했습니다. 쉼표나 따옴표가 빠지지 않았는지 확인해 주세요.\n${e.message}`); }
 };
 const site = load('site'), books = load('books'), authors = load('authors'), { services, process: steps } = load('services');
-const hero = load('hero'), courses = load('courses'), faq = load('faq');
+const challenge = load('challenge'), hero = load('hero'), courses = load('courses'), faq = load('faq');
 const drafts = existsSync(join(ROOT, 'content', 'drafts.json')) ? load('drafts') : []; // 확인 중인 글: drafts 폴더에 미리보기만 만듦
 const posts = load('posts').filter((p) => p.public).sort((a, b) => b.date.localeCompare(a.date));
 
@@ -29,6 +29,7 @@ books.forEach((b) => {
 });
 authors.forEach((a) => needImage(a.photo, `authors.json ${a.name}`));
 posts.forEach((p) => { needDate(p.date, `posts.json ${p.title}`); needImage(p.image, `posts.json ${p.title}`); if (!TYPES.includes(p.type)) fail(`posts.json: ${p.title} 의 type 은 공지사항 또는 출판 이야기로 적어 주세요.`); });
+slugOk(challenge.notices, 'challenge.json notices'); slugOk(challenge.reviews, 'challenge.json reviews'); challenge.notices.forEach((n) => needDate(n.date, `challenge.json ${n.title}`));
 const isUrl = (u) => { try { return new URL(u).protocol === 'https:'; } catch { return false; } };
 if (site.domain && !isUrl(site.domain)) fail('site.json: domain 은 https://주소/ 형식으로 적어 주세요.');
 if (site.endpoint && !isUrl(site.endpoint)) fail('site.json: endpoint 는 https:// 로 시작하는 주소여야 합니다.');
@@ -60,6 +61,7 @@ const MENU = [
   ['authors/', '작가 소개', [['authors/#writers', '출간 작가'], ['authors/#interview', '작가 인터뷰'], ['authors/#works', '작가별 도서']]],
   ['publishing/', '출판 서비스', [['publishing/#process', '출판 절차'], ['publishing/#editing', '원고 교정·교열'], ['publishing/#design', '표지·내지 디자인'], ['publishing/#marketing', '출판 마케팅'], ['publishing/#consult', '원고 투고·상담']]],
   ['academy/', '작가 아카데미', [['academy/#ebook', '전자책 출판'], ['academy/#paper', '종이책 출판'], ['academy/#ai', 'AI 글쓰기'], ['academy/apply/', '교육 신청'], ['academy/#reviews', '수강 후기']]],
+  ['challenge/', '실행독서챌린지', [['challenge/#about', '챌린지 소개'], ['challenge/#rules', '실천 규칙'], ['challenge/#join', '참가 안내'], ['challenge/notice/', '챌린지 공지사항'], ['challenge/log/', '김유성 독서기록']]],
   ['community/', '커뮤니티', [['community/#notice', '공지사항'], ['community/#stories', '출판 이야기'], ['community/#faq', '자주 묻는 질문'], ['community/#inquiry', '문의하기']]],
 ];
 
@@ -158,7 +160,7 @@ const postRow = (p) => `<li><a href="@/community/${p.slug}/"><span class="post-t
 const RECRUIT = '모집 중', open = courses.some((c) => c.status === RECRUIT), APPLY = open ? '교육 신청하기' : '다음 과정 알림 신청';
 const courseRow = (c) => `<li><h4>${h(c.name)}</h4><p>${h(c.text)}</p><dl><div><dt>기간</dt><dd>${h(c.weeks)}</dd></div>${[['대상', c.target], ['일정', c.schedule], ['강사', c.teacher], ['수강료', c.price]].filter((x) => x[1]).map(([k, v]) => `<div><dt>${k}</dt><dd>${h(v)}</dd></div>`).join('')}</dl>${c.status && !/준비 중/.test(c.status) ? `<span class="soon">${h(c.status)}</span>` : ''}<a class="more" href="@/academy/apply/?course=${c.slug}">${c.status === RECRUIT ? '신청하기' : '알림 신청'}<span class="sr">: ${h(c.name)}</span></a></li>`;
 const head = (title, text, links = [], scene = '') => `<section class="page-head${scene ? ` head-${scene}` : ''}"><div class="wrap"><h1>${title}</h1><p>${text}</p>${links.length ? `<nav class="in-page" aria-label="이 페이지의 내용">${links.map(([u, t]) => `<a href="${u}">${t}</a>`).join('')}</nav>` : ''}</div></section>`;
-const closing = (title, text) => `<section class="closing"><div class="wrap"><h2>${title}</h2><p>${text}</p><div class="btns"><a class="btn btn-light" href="@/contact/">출판 상담 신청하기</a><a class="btn btn-line" href="@/submit/">원고 투고하기</a></div></div></section>`;
+const closing = (title, text, btns = '<a class="btn btn-light" href="@/contact/">출판 상담 신청하기</a><a class="btn btn-line" href="@/submit/">원고 투고하기</a>') => `<section class="closing"><div class="wrap"><h2>${title}</h2><p>${text}</p><div class="btns">${btns}</div></div></section>`;
 const empty = (title, text, link = '') => `<div class="empty"><h3>${title}</h3><p>${text}</p>${link}</div>`;
 
 // ---------- 구조화 데이터 (확인된 사실만) ----------
@@ -340,7 +342,7 @@ page({
 <section class="sec" id="faq"><div class="wrap split"><h2>자주 묻는 질문</h2><div class="faq">${faqGroups.map((g) => `<h3>${h(g)}</h3>${faq.filter((f) => f.group === g).map((f) => `<details><summary>${h(f.q)}</summary><p>${h(f.a)}</p></details>`).join('')}`).join('')}</div></div></section>
 <section class="sec sec-white" id="inquiry"><div class="wrap split"><h2>문의하기</h2><div><p class="lead">출판과 관련한 문의는 상담 양식으로 남겨 주세요.</p><dl class="rows"><div><dt>이메일</dt><dd>${site.email ? `<a href="mailto:${h(site.email)}">${h(site.email)}</a>` : soon()}</dd></div></dl><div class="btns"><a class="btn btn-main" href="@/contact/">출판 상담 신청하기</a></div></div></div></section>`,
 });
-const rich = (lines) => { let out = '', ul = false; for (const l of lines) { const li = l.startsWith('- '); if (li !== ul) { out += li ? '<ul>' : '</ul>'; ul = li; } out += li ? `<li>${h(l.slice(2))}</li>` : l.startsWith('## ') ? `<h2>${h(l.slice(3))}</h2>` : `<p>${h(l)}</p>`; } return out + (ul ? '</ul>' : ''); };
+const rich = (lines) => { let out = '', ul = false; for (const l of lines) { const li = l.startsWith('- '); if (li !== ul) { out += li ? '<ul>' : '</ul>'; ul = li; } out += li ? `<li>${h(l.slice(2))}</li>` : l.startsWith('### ') ? `<h3>${h(l.slice(4))}</h3>` : l.startsWith('## ') ? `<h2>${h(l.slice(3))}</h2>` : `<p>${h(l)}</p>`; } return out + (ul ? '</ul>' : ''); };
 const postPage = (p, draft) => page({
   path: `${draft ? 'drafts' : 'community'}/${p.slug}/`, noindex: draft, title: p.title, desc: p.summary, crumbs: [['community/', '커뮤니티'], [`community/${p.slug}/`, p.title]], image: p.image ? `images/${p.image}` : undefined,
   ld: [{ '@type': 'Article', headline: p.title, description: p.summary, datePublished: p.date, inLanguage: 'ko', author: { '@type': 'Organization', name: '작가의 창' }, image: `${SHARE}images/${p.image || 'share.jpg'}` }],
@@ -348,6 +350,67 @@ const postPage = (p, draft) => page({
 <section class="sec sec-white"><div class="wrap"><h2>다른 글</h2><ul class="posts">${posts.filter((x) => x !== p).slice(0, 3).map(postRow).join('')}</ul></div></section>`,
 });
 posts.forEach((p) => postPage(p, false)); drafts.forEach((p) => postPage(p, true));
+
+// ---------- 실행독서챌린지 (content/challenge.json) ----------
+const C = challenge, ym = (m) => { const [y, n] = m.split('-').map(Number); return [y, n]; };
+const PAY = (cls) => ext(C.payUrl, `회비 ${C.fee} 결제하기`, cls);
+const noteRow = (n) => `<li><a href="@/challenge/notice/${n.slug}/"><span class="post-type">${n.past ? '지난 모집' : '공지'}</span><strong>${h(n.title)}</strong><span class="post-sum">${h(n.summary)}</span>${day(n.date)}</a></li>`;
+const logRow = (r) => `<li><a href="@/challenge/log/${r.slug}/"><span class="post-type">독서기록</span><strong>${h(r.title)}</strong><span class="post-sum">${h(r.summary)}</span>${r.date ? day(r.date) : ''}</a></li>`;
+const now = C.logs[0], allLogs = C.logs.reduce((n, l) => n + l.entries.length, 0) + C.tips.length, firstYear = ym(C.logs[C.logs.length - 1].month)[0];
+const RULES = [
+  ['이달의 책과 고른 이유', '매월 초', '읽을 책을 정하고 책 제목, 저자, 고른 이유를 담은 정사각형 이미지를 게시판에 올립니다.'],
+  ['4주 독서 목표', '매월 초', '책의 전체 쪽수를 4주로 나누고, 주마다 읽을 시작 쪽과 마지막 쪽을 정사각형 이미지로 만들어 올립니다.'],
+  ['매일 읽을 분량', '매월 초', '한 주의 목표를 하루 분량으로 나누어, 4주 동안 날마다 읽을 쪽수를 정사각형 이미지로 만들어 올립니다.'],
+  ['오늘의 읽기 완료', '매일', '목표한 분량을 읽은 뒤 자신의 독서목표 글에 날짜와 ‘읽기완료!’를 댓글로 남깁니다.'],
+];
+const POWERS = [['깊이 생각하는 힘', '긴 논리를 따라가고 여러 관점을 비교하며 생각의 깊이를 키웁니다.'], ['좋은 질문을 만드는 힘', '문제의 핵심을 이해하고 이유와 근거를 묻는 습관을 만듭니다.'], ['정보를 판단하는 힘', 'AI가 제시한 정보도 비판적으로 살필 배경지식을 쌓습니다.'], ['지식을 연결하는 힘', '서로 다른 분야의 생각을 이어 새로운 관점을 발견합니다.'], ['배움을 실천하는 힘', '책에서 만난 통찰을 일상과 일의 작은 행동으로 바꿉니다.']];
+page({
+  path: 'challenge/', title: '실행독서챌린지', seo: '실행독서챌린지, 한 달 한 권 온라인 독서모임', desc: `한 달에 한 권, 읽고 싶은 책을 골라 4주간 읽고 매일 기록하는 온라인 독서모임입니다. 월 회비는 ${C.fee}입니다.`, crumbs: [['challenge/', '실행독서챌린지']],
+  body: `${head('실행독서챌린지', '한 달에 한 권, 읽고 싶은 책을 골라 읽고 삶에서 하나를 실행합니다.', [['#about', '챌린지 소개'], ['#choose', '책 고르기'], ['#rules', '실천 규칙'], ['#join', '참가 안내'], ['#news', '공지와 독서기록']])}
+<section class="sec" id="about"><div class="wrap split"><h2>독서의 완성은<br>마지막 페이지가<br>아닙니다</h2><div>
+<p class="lead">책장을 덮는 순간, 진짜 독서가 시작됩니다.</p><p>읽고 끝나는 독서가 아니라 생각을 나누고 행동으로 연결하는 독서입니다. 내가 고른 책을 4주 동안 읽고 날마다 기록하며, 배운 것 가운데 하나를 작은 행동으로 옮깁니다.</p>
+<dl class="rows"><div><dt>한 달 목표</dt><dd>내가 고른 책 한 권</dd></div><div><dt>기간</dt><dd>매월 4주</dd></div><div><dt>인증</dt><dd>매일 읽기 완료 댓글</dd></div><div><dt>회비</dt><dd>월 ${h(C.fee)}</dd></div><div><dt>진행</dt><dd>AI콘텐츠마케팅연구소 유쌤클래스 김유성</dd></div></dl></div></div></section>
+<section class="sec sec-white" id="choose"><div class="wrap"><h2>이번 달 책은 내가 고릅니다</h2><dl class="trio"><div><dt>읽고 싶은 책이면 무엇이든</dt><dd>정해진 공통 도서는 없습니다. 자기계발, 경영, 인문, 소설, 에세이, 기술 서적까지 마음이 가는 책을 고릅니다.</dd></div><div><dt>나의 속도에 맞는 한 권</dt><dd>두께와 난이도를 스스로 판단해 4주 안에 다 읽을 수 있는 책을 고릅니다.</dd></div><div><dt>서로 다른 책, 함께하는 기록</dt><dd>다른 회원의 독서계획을 보며 다양한 책을 만나고 꾸준한 습관을 만듭니다.</dd></div></dl>
+<p class="notice">요즘 고민하는 문제, 일에 바로 써 보고 싶은 주제, 오래 미뤄 둔 책에서 시작해 보세요. 책은 직접 사거나 도서관에서 빌려 준비합니다.</p></div></section>
+<section class="sec" id="rules"><div class="wrap"><h2>매월 실천하는 네 가지 규칙</h2>
+<ol class="steps steps-four">${RULES.map(([t, w, x]) => `<li><h3>${t}</h3><p class="role">${w}</p><p>${x}</p></li>`).join('')}</ol>
+<div class="split plan"><div><h3>280쪽 책이라면 이렇게 나눕니다</h3><p>하루에 10쪽이면 4주 만에 한 권을 다 읽습니다.</p><p>${ext(C.sampleUrl, '실제 독서목표 글 보기')}</p></div>
+<dl class="rows">${[1, 2, 3, 4].map((w) => `<div><dt>${w}주차</dt><dd>${(w - 1) * 70 + 1}~${w * 70}쪽</dd></div>`).join('')}<div><dt>댓글 예시</dt><dd>2027년 1월 1일 읽기완료!</dd></div></dl></div></div></section>
+<section class="sec sec-forest" id="why"><div class="wrap split"><div><h2>AI 시대일수록<br>생각하는 힘이<br>중요합니다</h2><p>AI가 빠르게 답을 내놓을수록 무엇을 묻고 무엇을 판단할지는 우리에게 달려 있습니다. AI는 도구이고, 생각의 주인은 나입니다.</p></div>
+<dl class="powers">${POWERS.map(([t, x]) => `<div><dt>${t}</dt><dd>${x}</dd></div>`).join('')}</dl></div></section>
+<section class="sec" id="join"><div class="wrap split"><div><h2>참가 안내</h2><p>회비는 책값이 아니라 꾸준함을 위한 약속입니다.</p></div><div>
+<p class="lead">참여할 달의 전달 마지막 5일 동안 월 회비 ${h(C.fee)}을 결제합니다.</p>
+<dl class="rows"><div><dt>결제 기간</dt><dd>${C.payExamples.map(h).join('<br>')}</dd></div><div><dt>참여 자격</dt><dd>결제를 확인하면 그달 한 달 동안 정회원으로 참여합니다.</dd></div><div><dt>독서 계획</dt><dd>매월 초에 책을 고르고 이미지 3장을 독서목표 게시판에 올립니다.</dd></div><div><dt>매일 읽기</dt><dd>4주 동안 읽고 자신의 글에 완료 댓글을 남깁니다.</dd></div><div><dt>별도 준비</dt><dd>책값은 회비에 들어 있지 않습니다.</dd></div></dl>
+<div class="btns">${PAY('btn btn-main')}${ext(C.boardUrl, '독서목표 게시판 보기', 'btn')}</div>
+<p class="small">결제와 게시판은 유쌤클래스 홈페이지에서 새 창으로 열립니다. 환불 규정은 모집 공지에서 안내합니다. 개인의 성과를 보장하는 프로그램은 아니며, 변화는 각자의 참여와 실천에 달려 있습니다.</p></div></div></section>
+<section class="sec sec-white" id="news"><div class="wrap"><div class="sec-head"><h2>공지사항</h2><a class="more" href="@/challenge/notice/">공지 전체 보기</a></div><ul class="posts">${C.notices.slice(0, 3).map(noteRow).join('')}</ul></div></section>
+<section class="sec"><div class="wrap"><div class="sec-head"><h2>김유성 독서기록</h2><a class="more" href="@/challenge/log/">독서기록 전체 보기</a></div><p class="lead">${ym(now.month).map((n, i) => n + (i ? '월' : '년')).join(' ')}에 고른 책은 『${h(now.book)}』입니다.</p><ul class="posts">${C.reviews.slice(0, 3).map(logRow).join('')}</ul></div></section>
+${closing('읽는 사람에서, 실행하는 사람으로', '책 한 권의 배움으로 삶 속의 작은 변화를 시작해 보세요.', `${PAY('btn btn-light')}<a class="btn btn-line" href="#rules">실천 규칙 보기</a>`)}`,
+});
+page({
+  path: 'challenge/notice/', title: '실행독서챌린지 공지사항', desc: '실행독서챌린지의 모집 소식, 선정도서와 독서 계획, 응원의 글을 모았습니다.', crumbs: [['challenge/', '실행독서챌린지'], ['challenge/notice/', '공지사항']],
+  body: `${head('실행독서챌린지 공지사항', '모집 소식과 선정도서, 독서 계획을 안내합니다.')}
+<section class="sec sec-tight"><div class="wrap"><h2 class="sr">공지 목록</h2><ul class="posts">${C.notices.map(noteRow).join('')}</ul><p class="links"><a class="more" href="@/challenge/#join">지금 참가 방법 보기</a></p></div></section>`,
+});
+const years = [...new Set(C.logs.map((l) => ym(l.month)[0]))];
+const entry = (e) => (e.slug ? `<a href="@/challenge/log/${e.slug}/">${h(e.title)}</a>` : ext(e.url, e.title, ''));
+page({
+  path: 'challenge/log/', title: '김유성 독서기록', seo: '김유성 실행독서챌린지 독서기록', desc: `김유성 소장이 ${firstYear}년부터 한 달에 한 권씩 읽고 남긴 독서기록 ${allLogs}편을 책별로 모았습니다.`, crumbs: [['challenge/', '실행독서챌린지'], ['challenge/log/', '김유성 독서기록']],
+  body: `${head('김유성 독서기록', `${firstYear}년부터 읽은 책 ${C.logs.length}권, 독서기록 ${allLogs}편입니다.`, years.map((y) => [`#y${y}`, `${y}년`]))}
+<section class="sec sec-white"><div class="wrap"><h2>본문으로 읽는 기록</h2><ul class="posts">${C.reviews.map(logRow).join('')}</ul></div></section>
+<section class="sec"><div class="wrap"><h2>달마다 읽은 책</h2><p class="shelf-help">책 제목을 누르면 그달의 기록이 펼쳐집니다. 새 창으로 열리는 기록은 유쌤클래스 게시판의 원문입니다.</p>
+${years.map((y) => `<div class="split log-year" id="y${y}"><h3>${y}년</h3><div class="log-books">${C.logs.filter((l) => ym(l.month)[0] === y).map((l) => `<details><summary><span class="log-month">${ym(l.month)[1]}월</span><strong>${h(l.book)}</strong>${l.by ? `<span class="log-by">${h(l.by)}</span>` : ''}</summary><ul>${l.entries.map((e) => `<li>${entry(e)}</li>`).join('')}</ul></details>`).join('')}</div></div>`).join('\n')}
+<div class="split log-year"><h3>독서 방법</h3><ul class="ticks">${C.tips.map((e) => `<li>${entry(e)}</li>`).join('')}</ul></div></div></section>
+${closing('이번 달, 어떤 책을 읽고 싶으세요?', '한 달에 한 권, 함께 읽고 기록해 보세요.', '<a class="btn btn-light" href="@/challenge/#join">참가 안내 보기</a>')}`,
+});
+const chPage = (dir, name, x, others, row) => page({
+  path: `challenge/${dir}/${x.slug}/`, title: x.title, desc: x.summary, crumbs: [['challenge/', '실행독서챌린지'], [`challenge/${dir}/`, name], [`challenge/${dir}/${x.slug}/`, x.title]],
+  ld: x.date ? [{ '@type': 'Article', headline: x.title, description: x.summary, datePublished: x.date, inLanguage: 'ko', author: { '@type': 'Person', name: site.ceo }, image: `${SHARE}images/share.jpg` }] : [],
+  body: `<article class="article"><header><p class="back"><a href="@/challenge/${dir}/">${name}</a></p><h1>${h(x.title)}</h1>${x.date ? day(x.date) : ''}</header>${x.past ? '<p class="notice notice-past"><strong>지난 모집입니다.</strong> 신청이 끝났습니다.</p>' : ''}${rich(x.body)}<div class="links">${x.past ? '<a class="more" href="@/challenge/#join">지금 참가 방법 보기</a>' : ''}${x.url ? ext(x.url, '유쌤클래스에서 원문 보기') : ''}</div></article>
+<section class="sec sec-white"><div class="wrap"><h2>${dir === 'log' ? '다른 독서기록' : '다른 공지'}</h2><ul class="posts">${others.filter((o) => o !== x).slice(0, 3).map(row).join('')}</ul></div></section>`,
+});
+C.notices.forEach((n) => chPage('notice', '챌린지 공지사항', n, C.notices, noteRow));
+C.reviews.forEach((x) => chPage('log', '김유성 독서기록', x, C.reviews, logRow));
 
 // ---------- 신청 양식 ----------
 const OPEN = Boolean(site.endpoint);

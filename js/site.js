@@ -21,7 +21,7 @@ document.addEventListener('keydown', (e) => {
   if (nav.classList.contains('open')) { setMenu(false); menuBtn.focus(); } else menu.classList.add('shut'); // PC: 펼친 하위 메뉴를 닫음
 });
 ['pointerover', 'focusin'].forEach((t) => menu.addEventListener(t, () => menu.classList.remove('shut')));
-matchMedia('(min-width: 1121px)').addEventListener('change', () => setMenu(false));
+matchMedia('(min-width: 1240px)').addEventListener('change', () => setMenu(false));
 
 // 맨 위로
 const topBtn = document.querySelector('.to-top');

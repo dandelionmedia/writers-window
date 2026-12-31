@@ -54,7 +54,7 @@ main:focus { outline: 0; }
 .nav-submit:hover { text-decoration: underline; }
 .head-cta { min-height: 48px; padding: 6px 22px; white-space: nowrap; }
 .sub-btn, .menu-btn { display: none; }
-@media (min-width: 1121px) {
+@media (min-width: 1240px) {
   .menu ul { position: absolute; top: 100%; left: -22px; min-width: 190px; padding: 12px 0; background: var(--white); border: 1px solid var(--line); border-top: 0; visibility: hidden; opacity: 0; transition: opacity .15s, visibility .15s; }
   .menu > li:hover ul, .menu > li:focus-within ul { visibility: visible; opacity: 1; }
   .menu.shut ul { visibility: hidden !important; opacity: 0 !important; }
@@ -62,7 +62,7 @@ main:focus { outline: 0; }
   .menu ul a:hover { background: var(--ivory); }
   .menu ul [aria-current] { font-weight: 700; }
 }
-@media (max-width: 1120px) {
+@media (max-width: 1239px) {
   :root { --head: 72px; }
   .site-header { gap: 10px; }
   .logo { margin-right: auto; } .logo img { width: 116px; }
@@ -85,7 +85,7 @@ main:focus { outline: 0; }
   .menu ul a { padding: 11px 0; }
   html.menu-open { overflow: hidden; }
 }
-@media (max-width: 1120px) { html:not(.js) .site-nav { display: block; } html:not(.js) .site-header { position: static; height: auto; flex-wrap: wrap; } html:not(.js) .menu ul { display: block; } }
+@media (max-width: 1239px) { html:not(.js) .site-nav { display: block; } html:not(.js) .site-header { position: static; height: auto; flex-wrap: wrap; } html:not(.js) .menu ul { display: block; } }
 
 /* 메인 슬라이드: 화면 전체 사진 위에 글을 올림 */
 .slides { position: relative; display: grid; overflow: hidden; background: #10212B; }
@@ -190,6 +190,18 @@ main:focus { outline: 0; }
 .history li { display: grid; grid-template-columns: 11em 1fr; gap: 20px; padding: 18px 0; border-top: 1px solid var(--line); } .history time { color: var(--forest); font-weight: 600; } .history p { margin: 2px 0 0; color: var(--soft); }
 .empty { padding: clamp(28px, 4vw, 48px); border: 1px dashed #A9A694; } .empty p { margin: 8px 0 0; }
 
+/* 실행독서챌린지 */
+.steps-four { grid-template-columns: repeat(4, 1fr); } .steps .role { margin: 4px 0 0; }
+.plan { margin-top: clamp(48px, 5vw, 72px); } .split.plan > div > h3 { margin: 12px 0 8px; font-size: 26px; }
+.powers { border-top: 1px solid rgba(255, 255, 255, .5); } .powers div { padding: 18px 0; border-bottom: 1px solid rgba(255, 255, 255, .28); } .powers dt { font-family: var(--serif); font-size: 22px; font-weight: 600; line-height: 1.5; } .powers dd { margin-top: 4px; }
+.shelf-help { max-width: 40em; margin-bottom: 40px; } .log-year { margin-bottom: 56px; } .log-year:last-child { margin-bottom: 0; } .log-year > h3 { font-size: clamp(27px, 2.4vw, 34px); font-weight: 500; }
+.log-books { border-top: 1px solid var(--blue); } .log-books details { border-bottom: 1px solid var(--line); }
+.log-books summary { position: relative; display: grid; grid-template-columns: 3.4em 1fr; gap: 0 12px; padding: 16px 44px 16px 0; list-style: none; cursor: pointer; } .log-books summary::-webkit-details-marker { display: none; }
+.log-books summary::before, .log-books summary::after { content: ""; position: absolute; right: 8px; top: 50%; width: 16px; height: 2px; background: var(--blue); transition: transform .2s; } .log-books summary::after { transform: rotate(90deg); } .log-books [open] summary::after { transform: none; }
+.log-books strong { color: var(--blue); font-family: var(--serif); font-size: 21px; font-weight: 600; line-height: 1.5; } .log-month { color: var(--forest); font-weight: 600; } .log-by { grid-column: 2; color: var(--soft); font-size: 16px; }
+.log-books ul { padding: 0 0 20px calc(3.4em + 12px); } .log-books li { padding: 5px 0; } .log-books li a { display: inline-block; padding: 3px 0; }
+.notice-past { margin: 0 0 32px; } .article h3 { margin: 32px 0 8px; }
+
 /* 글, 질문 */
 .posts { border-top: 1px solid var(--blue); } .posts li { border-bottom: 1px solid var(--line); }
 .posts a { display: grid; grid-template-columns: 8em 1fr auto; gap: 4px 24px; padding: 26px 0; text-decoration: none; } .posts strong { color: var(--blue); font-family: var(--serif); font-size: 23px; font-weight: 600; line-height: 1.5; } .post-type { color: var(--forest); font-weight: 600; line-height: 1.9; } .post-sum { grid-column: 2; } .posts time { grid-column: 3; grid-row: 1; color: var(--soft); font-size: 16px; line-height: 2; }
@@ -226,7 +238,7 @@ main:focus { outline: 0; }
   .names li { grid-template-columns: 1fr; gap: 12px; }
   .split-photo > .face { max-width: 340px; width: 100%; }
   .books, .people { column-gap: 20px; } .book h3 { font-size: 20px; }
-  .steps { grid-template-columns: 1fr; } .steps li { position: relative; padding: 20px 0 20px 52px; border-bottom: 1px solid var(--line); } .steps li::before { position: absolute; left: 0; top: 26px; margin: 0; font-size: 26px; } .steps p { margin: 2px 0 0; }
+  .steps, .steps-four { grid-template-columns: 1fr; } .steps li { position: relative; padding: 20px 0 20px 52px; border-bottom: 1px solid var(--line); } .steps li::before { position: absolute; left: 0; top: 26px; margin: 0; font-size: 26px; } .steps p { margin: 2px 0 0; }
   .foot-top { grid-template-columns: 1fr 1fr 1fr; } .foot-top > div { grid-column: 1 / -1; }
   .slide { align-items: start; min-height: clamp(700px, 128vw, 1100px); } .slide .wrap { padding-top: clamp(36px, 7vw, 64px); padding-bottom: 100px; }
   .slide-text { max-width: none; } .slide h1, .slide h2 { font-size: clamp(34px, 8vw, 60px); } .slide-text p:not(.brand) { margin-top: 16px; max-width: 22em; } .slide .btns { margin-top: 24px; } .brand { margin-bottom: 14px; }
@@ -245,7 +257,7 @@ main:focus { outline: 0; }
   .panes { background: none; gap: 0; } .panes a, .panes a:nth-child(n) { padding: 18px 0; border-top: 1px solid var(--gold); }
   .shelf { aspect-ratio: 1; } .shelf .cover, .book-top .shelf .cover { width: 52%; } .book-top .shelf { aspect-ratio: 1; }
   .rows > div { grid-template-columns: 5.2em 1fr; gap: 14px; padding: 14px 0; } .works > div, .policy > div, .history li { grid-template-columns: 1fr; gap: 2px; }
-  .page-head p, .closing p { font-size: 18px; } .article { font-size: 18px; line-height: 1.9; } .names li { padding: 26px 0; }
+  .page-head p, .closing p { font-size: 18px; } .article { font-size: 18px; line-height: 1.9; } .log-books ul { padding-left: 0; } .names li { padding: 26px 0; }
   .posts a { grid-template-columns: 1fr; gap: 2px; padding: 22px 0; } .post-sum, .posts time { grid-column: 1; grid-row: auto; }
   .foot-top { grid-template-columns: 1fr 1fr; } .foot-end p > span { display: block; margin: 4px 0 0; }
   .head-cta { min-height: 46px; padding: 6px 16px; font-size: 16px; }

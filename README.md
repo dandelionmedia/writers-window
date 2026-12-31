@@ -18,7 +18,7 @@ HTML, CSS, JavaScript로 만든 정적 홈페이지입니다. `content` 폴더�
 | `apps-script/` | 신청을 구글 시트에 저장하는 프로그램과 설정 방법 |
 | `index.html`, `about/`, `books/` 등 | 만들어진 페이지. **직접 고치면 다음에 만들 때 사라집니다** |
 
-페이지 주소: `/`, `/about/`, `/books/`, `/authors/`, `/publishing/`, `/academy/`, `/academy/apply/`, `/community/`, `/contact/`, `/submit/`, `/privacy/`. 예전 주소 `contact.html`, `privacy.html`은 새 주소로 이동합니다.
+페이지 주소: `/`, `/about/`, `/books/`, `/authors/`, `/publishing/`, `/academy/`, `/academy/apply/`, `/challenge/`, `/challenge/notice/`, `/challenge/log/`, `/community/`, `/contact/`, `/submit/`, `/privacy/`. 예전 주소 `contact.html`, `privacy.html`은 새 주소로 이동합니다.
 
 ## 내용 고치기
 
@@ -28,6 +28,7 @@ HTML, CSS, JavaScript로 만든 정적 홈페이지입니다. `content` 폴더�
 
 | 파일 | 고칠 내용 |
 | --- | --- |
+| `challenge.json` | 실행독서챌린지. 회비와 결제 주소, 결제 기간 예시(`payExamples`), 공지(`notices`), 본문이 있는 독서기록(`reviews`), 달마다 읽은 책(`logs`). 새 항목은 맨 앞에 넣습니다 |
 | `books.json` | 도서. `formats`는 `전자책`, `종이책`. `isNew`가 `true`면 신간. `author`에는 작가의 `slug`. 구매 링크는 `buy` |
 | `authors.json` | 작가. `photo`에 사진 파일 이름을 넣으면 이름판 대신 사진이 나옵니다. 인터뷰 주소는 `interview` |
 | `courses.json` | 교육. `target`(대상), `schedule`(일정), `teacher`(강사), `price`(수강료)는 채우면 화면에 나옵니다. `status`를 `모집 중`으로 바꾸면 안내와 버튼 문구가 신청용으로 바뀝니다 |

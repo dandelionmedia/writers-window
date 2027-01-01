@@ -65,6 +65,11 @@ function picture(f, w, ht, alt, { sizes = '', lazy = true } = {}) {
 const authorOf = (b) => authors.find((a) => a.slug === b.author);
 const booksOf = (a) => books.filter((b) => b.author === a.slug);
 const ext = (url, text, cls = 'more') => `<a class="${cls}" href="${h(url)}" target="_blank" rel="noopener">${h(text)}<span class="sr"> (새 창)</span></a>`;
+// 화면 오른쪽 아래의 카카오톡 상담 위젯. 펼치고 접는 것은 details 라 자바스크립트가 없어도 열림
+const TALK_OFF = /^(admin|login|unsubscribe)\/|\/write\//, KAKAO_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.5 2 10.8c0 2.8 1.9 5.2 4.7 6.6l-1 3.6c-.1.4.3.7.6.5l4.3-2.9 1.4.1c5.5 0 10-3.5 10-7.9S17.5 3 12 3z"/></svg>';
+const talk = site.kakaoChat ? `<details class="talk-box"><summary><span class="talk-open">${KAKAO_ICON}카톡 상담</span><span class="talk-shut"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>닫기</span></summary>
+<div class="talk-card"><div class="talk-who"><img src="@/images/small/founder-480.webp" alt="" width="64" height="64" loading="lazy"><p><b>${h(site.ceo)} 대표</b><span>출판사 작가의 창</span></p></div>
+<p>출판과 원고, 교육에 대해 궁금한 점을 ${h(site.ceo)} 대표에게 카카오톡으로 바로 물어보세요.</p><a class="btn btn-kakao" href="${h(site.kakaoChat)}" target="_blank" rel="noopener">${KAKAO_ICON}카카오톡 대화 시작하기<span class="sr"> (새 창)</span></a><p class="talk-note">강의나 회의 중에는 답이 늦을 수 있습니다.</p></div></details>` : '';
 const kakaoBtn = (cls = 'btn') => (site.kakaoChat ? ext(site.kakaoChat, '카카오톡으로 상담하기', `${cls} btn-kakao`) : '');
 const soon = (t = '준비 중') => `<span class="soon">${h(t)}</span>`;
 
@@ -167,6 +172,7 @@ ${body}
 </div>
 </footer>
 <a class="to-top" href="#main" aria-label="맨 위로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 12l6-6 6 6"/></svg></a>
+${TALK_OFF.test(path) ? '' : talk}
 </body>
 </html>
 `;

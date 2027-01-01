@@ -172,6 +172,20 @@ document.querySelectorAll('[data-copy]').forEach((b) => {
   b.addEventListener('click', async () => { try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = '복사했습니다'; } catch { b.textContent = '복사하지 못했습니다'; } setTimeout(() => { b.textContent = '번호 복사'; }, 2000); });
 });
 
+// 카카오톡 상담 위젯: 바깥을 누르거나 Esc 를 누르면 닫힘
+const talkBox = document.querySelector('.talk-box');
+if (talkBox) {
+  document.addEventListener('click', (e) => { if (talkBox.open && !talkBox.contains(e.target)) talkBox.open = false; });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && talkBox.open) { talkBox.open = false; talkBox.querySelector('summary').focus(); } });
+  talkBox.querySelector('a').addEventListener('click', () => { talkBox.open = false; });
+  // 첫 화면의 슬라이드 단추를 가리면 그 위로 비켜섬. 내려가면 제자리로 돌아옴
+  const nav = document.querySelector('.slide-nav');
+  if (nav) {
+    const dodge = () => { const n = nav.getBoundingClientRect(), w = talkBox.querySelector('summary').offsetWidth, gap = parseFloat(getComputedStyle(talkBox).right), hit = scrollY < 60 && n.right > innerWidth - gap - w && n.bottom > innerHeight - 90 && n.top < innerHeight; talkBox.style.setProperty('--up', hit ? `${Math.round(innerHeight - n.top - gap + 8)}px` : '0px'); };
+    addEventListener('scroll', dodge, { passive: true }); addEventListener('resize', dodge); addEventListener('load', dodge); dodge();
+  }
+}
+
 // 맨 위로
 const topBtn = document.querySelector('.to-top');
 // 글을 가리지 않도록 위로 올릴 때와 맨 아래에서만 보임

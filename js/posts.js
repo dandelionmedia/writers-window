@@ -19,6 +19,7 @@
   const render = (body, pics, title) => {
     const out = document.createDocumentFragment(); let ul = null, n = 0;
     for (const b of body) {
+      if (typeof b?.html === 'string') { ul = null; if (window.wwHtml) out.append(wwHtml(b.html, pics)); continue; }
       const li = typeof b === 'string' && b.startsWith('- '); if (!li) ul = null;
       if (li) { if (!ul) out.append(ul = el('ul')); const x = el('li'); words(x, b.slice(2)); ul.append(x); } else if (typeof b === 'string') {
         const m = b.match(/^(##|###) /), x = el(m ? `h${m[1].length}` : 'p'); words(x, m ? b.slice(m[0].length) : b); out.append(x);
@@ -34,7 +35,7 @@
     }
     return out;
   };
-  const picsOf = async (id, body) => new Map(body.some((b) => b?.pic) ? (await api('board_pics_of', { p_board: board, p_id: id }, true)).map((x) => [x.id, x.data]) : []);
+  const picsOf = async (id, body) => new Map(body.some((b) => b?.pic || /data-pic=/.test(b?.html || '')) ? (await api('board_pics_of', { p_board: board, p_id: id }, true)).map((x) => [x.id, x.data]) : []);
   // 두 번 눌러야 실행되는 버튼
   const twice = (text, sure, job) => {
     const b = el('button', 'btn', text); b.type = 'button'; let on = false;
@@ -77,7 +78,7 @@
     let p = null; try { p = await api('board_post', { p_board: board, p_id: id }, true); if (p && !p.removed && !Array.isArray(p.body)) throw 0; } catch { if (!box.dataset.post) gone('글을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.'); return; }
     if (p?.removed || (!p && !box.dataset.post)) gone('삭제된 글입니다.'); else if (p) {
       const pics = await picsOf(id, p.body); h1.textContent = p.title; document.title = `${p.title} - 작가의 창 출판사`;
-      box.querySelector('.log-meta').replaceChildren(...(p.book ? [el('span', '', `『${p.book}』`)] : []), time(p.day, dayText(p.day))); body.replaceChildren(render(p.body, pics, p.title));
+      box.querySelector('.log-meta').replaceChildren(...(p.book ? [el('span', '', `『${p.book}』`)] : []), time(p.day, dayText(p.day))); body.replaceChildren(render(p.body, pics, p.title)); body.closest('.article').classList.toggle('has-html', p.body.some((b) => b?.html));
     }
     const boss = await who, dead = p?.removed || (!p && !box.dataset.post);
     if (boss && (!dead || box.dataset.post)) {

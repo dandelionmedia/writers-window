@@ -53,7 +53,7 @@ const modOf = (path, text) => { const hash = createHash('sha1').update(text).dig
 const h = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const day = (d) => { const [y, m, n] = d.split('-').map(Number); return `<time datetime="${d}">${y}년 ${m}월 ${n}일</time>`; };
 const ver = (f) => createHash('sha1').update(readFileSync(join(ROOT, f))).digest('hex').slice(0, 8);
-const V = Object.fromEntries(['css/site.css', 'js/site.js', 'js/slides.js', 'js/form.js', 'js/board.js', 'js/member.js', 'js/admin.js', 'js/my.js', 'js/live.js', 'js/log.js', 'js/talk.js', 'js/posts.js', 'js/write.js'].map((f) => [f, `${f}?v=${ver(f)}`]));
+const V = Object.fromEntries(['css/site.css', 'js/site.js', 'js/slides.js', 'js/form.js', 'js/board.js', 'js/member.js', 'js/admin.js', 'js/my.js', 'js/live.js', 'js/log.js', 'js/talk.js', 'js/posts.js', 'js/write.js', 'js/html.js'].map((f) => [f, `${f}?v=${ver(f)}`]));
 // 이미지: 작은 파일이 있고 원본이 그대로일 때만 작은 파일을 씀. 원본을 바꾸면 자동으로 원본을 보여 줌
 const SMALL = existsSync(join(ROOT, 'images/small/list.json')) ? JSON.parse(readFileSync(join(ROOT, 'images/small/list.json'), 'utf8')) : {};
 function picture(f, w, ht, alt, { sizes = '', lazy = true } = {}) {
@@ -87,6 +87,7 @@ const files = new Map();
 // 보안 규칙: 정한 프로그램만 실행하고, 정한 곳(회원 저장소, 신청 접수)으로만 내용을 보냄
 const JS_ON = "document.documentElement.classList.add('js');", FONT_ON = "this.media='all'", sha = (t) => `'sha256-${createHash('sha256').update(t).digest('base64')}'`;
 const CSP = `default-src 'none'; script-src 'self' 'unsafe-hashes' ${sha(JS_ON)} ${sha(FONT_ON)} ${LIB[0]}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self'; manifest-src 'self'; connect-src 'self' ${MB.url} https://script.google.com https://script.googleusercontent.com; form-action 'self'; base-uri 'none'`;
+const CSP_HTML = CSP.replace("img-src 'self' data: blob:", "img-src 'self' data: blob: https:"); // 공지사항의 HTML 글에는 다른 곳에 올린 그림도 보임
 // 검색 결과에 보이는 설명은 네이버 기준에 맞춰 80자 이내로. 여기 없는 페이지는 80자 안에 들어가는 문장까지만 씀
 const META = {
   '': '작가의 창은 개인의 경험과 지식을 책으로 만드는 출판사입니다. 전자책·종이책 출판과 책쓰기 교육, 작가 마케팅을 안내합니다.',
@@ -128,7 +129,7 @@ ${noindex ? '<meta name="robots" content="noindex">\n' : '<meta name="robots" co
 <meta property="og:image" content="${h(SHARE + image)}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#173B4B">
-<meta http-equiv="Content-Security-Policy" content="${CSP}">
+<meta http-equiv="Content-Security-Policy" content="${js.includes('js/html.js') ? CSP_HTML : CSP}">
 ${path === '' ? Object.entries(site.searchVerify || {}).filter(([, c]) => c).map(([k, c]) => `<meta name="${k}-site-verification" content="${h(c)}">\n`).join('') : ''}${LIVE ? '<link rel="alternate" type="application/rss+xml" title="작가의 창 새 글" href="@/rss.xml">\n' : ''}<link rel="icon" sizes="16x16 32x32 48x48" href="@/favicon.ico?v=2">
 <link rel="icon" type="image/png" sizes="192x192" href="@/images/icon-192.png?v=2">
 <link rel="apple-touch-icon" href="@/images/icon-192.png?v=2">
@@ -413,7 +414,7 @@ const rich = (lines) => { let out = '', ul = false; for (const l of lines) { con
 const postPage = (p, draft) => { const notice = !draft && p.type === '공지사항'; page({
   path: `${draft ? 'drafts' : 'community'}/${p.slug}/`, noindex: draft, title: p.title, desc: longDesc(p.summary, p.body), kind: 'article', date: p.date, crumbs: [['community/', '커뮤니티'], [`community/${p.slug}/`, p.title]], image: p.image ? `images/${p.image}` : undefined,
   ld: [{ '@type': 'Article', headline: p.title, description: p.summary, datePublished: p.date, inLanguage: 'ko', author: orgRef, publisher: orgRef, mainEntityOfPage: `${SHARE}community/${p.slug}/`, image: `${SHARE}images/${p.image || 'share.jpg'}` }],
-  js: notice ? ['js/posts.js'] : [],
+  js: notice ? ['js/html.js', 'js/posts.js'] : [],
   body: `${draft ? '<div class="wrap"><p class="notice notice-top"><strong>공개 전 초안입니다.</strong> 내 컴퓨터에서만 보입니다.</p></div>' : ''}<article class="article"${notice ? boardAt('notice', p.slug) : ''}><header><p class="back"><a href="@/community/#${p.type === '공지사항' ? 'notice' : 'stories'}">${h(p.type)}</a></p><h1>${h(p.title)}</h1><p class="log-meta">${day(p.date)}</p></header><div class="post-body">${p.image ? `<img src="@/images/${h(p.image)}" alt="${h(p.imageAlt)}">` : ''}${rich(p.body)}${p.source ? ext(p.source.url, p.source.name) : ''}</div></article>
 <section class="sec sec-white"><div class="wrap"><h2>다른 글</h2><ul class="posts">${posts.filter((x) => x !== p).slice(0, 3).map(postRow).join('')}</ul></div></section>`,
 }); };
@@ -611,12 +612,12 @@ ${MEMBER_OPEN ? `<div><dt>개인정보 국외 이전</dt><dd>회원가입과 로
 NOTICES.forEach((p) => { SOURCE.notice[p.slug] = { title: p.title, day: p.date, body: [...p.body, ...(p.source ? [p.source.url] : [])] }; });
 if (MEMBER_OPEN) for (const [b, x] of Object.entries(BOARDS)) {
   const crumbs = (t, p) => [x.top, [b === 'log' ? x.home : 'community/', x.name], [`${x.root}${p}/`, t]];
-  page({ path: `${x.root}view/`, title: `${x.name} 글 보기`, desc: `작가의 창 ${x.name} 게시판에 올라온 글입니다.`, noindex: true, js: [...(b === 'log' ? ['js/talk.js'] : []), 'js/posts.js'], crumbs: crumbs('글 보기', 'view'),
+  page({ path: `${x.root}view/`, title: `${x.name} 글 보기`, desc: `작가의 창 ${x.name} 게시판에 올라온 글입니다.`, noindex: true, js: [b === 'log' ? 'js/talk.js' : 'js/html.js', 'js/posts.js'], crumbs: crumbs('글 보기', 'view'),
     body: `<article class="article log-article"${boardAt(b, '')}><header><p class="back"><a href="@/${x.list}">${x.name}</a></p><h1>글을 불러오는 중입니다.</h1><p class="log-meta"></p></header><div class="post-body"><noscript><p>글을 보려면 브라우저의 자바스크립트를 켜 주세요.</p></noscript></div><div class="post-talk"></div><div class="links"><a class="more" href="@/${x.list}">목록으로</a></div></article>` });
-  page({ path: `${x.root}write/`, title: `${x.name} 글쓰기`, desc: `작가의 창 관리자가 ${x.name} 글을 쓰는 페이지입니다.`, noindex: true, js: ['js/posts.js', 'js/write.js'], crumbs: crumbs('글쓰기', 'write'),
+  page({ path: `${x.root}write/`, title: `${x.name} 글쓰기`, desc: `작가의 창 관리자가 ${x.name} 글을 쓰는 페이지입니다.`, noindex: true, js: [...(b === 'notice' ? ['js/html.js'] : []), 'js/posts.js', 'js/write.js'], crumbs: crumbs('글쓰기', 'write'),
     body: `<section class="article write-page"${boardAt(b)} data-source="@/data/posts.json"><header><p class="back"><a href="@/${x.list}">${x.name}</a></p><h1>글쓰기</h1></header><p class="write-wait" role="status">관리자인지 확인하는 중입니다.</p><p class="notice write-off" hidden>관리자만 글을 쓸 수 있습니다. 관리자 구글 계정으로 <a href="@/login/">로그인</a>해 주세요.</p>
 <form class="form" novalidate hidden><div class="field"><label>제목<input type="text" name="title" maxlength="150"></label></div>${b === 'log' ? '<div class="field"><label>책 이름<small>선택</small><input type="text" name="book" maxlength="100"></label></div>' : ''}<div class="field"><label>날짜<input type="date" name="day"></label></div>
-<div class="field"><label>내용<textarea name="text" rows="16" maxlength="60000"></textarea></label><p class="write-help">소제목은 줄 앞에 ## 을, 목록은 줄 앞에 - 를 붙입니다. 문단 사이는 한 줄 비웁니다. 유튜브 주소를 한 줄에 넣으면 영상 단추가 됩니다.</p></div>
+<div class="field"><label>내용<textarea name="text" rows="16" maxlength="${b === 'notice' ? 180000 : 60000}"></textarea></label>${b === 'notice' ? '<p class="write-help"><strong>HTML 코드를 그대로 붙여 넣으면</strong> 꾸며진 글로 바뀌고, 아래에 미리 보기가 바로 나옵니다.</p>' : ''}<p class="write-help">소제목은 줄 앞에 ## 을, 목록은 줄 앞에 - 를 붙입니다. 문단 사이는 한 줄 비웁니다. 유튜브 주소를 한 줄에 넣으면 영상 단추가 됩니다.</p></div>
 <div class="field"><label>사진 넣기<small>여러 장을 고를 수 있습니다</small><input type="file" name="files" accept="image/*" multiple></label><ul class="pic-strip" hidden></ul></div>
 <div class="btns"><button class="btn btn-main" type="submit">글 올리기</button><button class="btn preview" type="button">미리 보기</button></div><p class="form-msg" role="status"></p></form><div class="write-show" hidden><h2>미리 보기</h2><div></div></div></section>` });
 }

@@ -51,18 +51,54 @@ window.wwHeader = () => {
     if (!localStorage.getItem('ww-auth')) { localStorage.removeItem('ww-face'); localStorage.removeItem('ww-admin'); return; }
     who.href = who.dataset.in; const me = JSON.parse(localStorage.getItem('ww-face') || 'null');
     document.querySelector('.nav-join').hidden = true; out.hidden = false;
-    who.replaceChildren(...(me ? [wwFace(me, 'mface-s')] : []), '내 정보'); who.classList.toggle('with-face', !!me);
+    who.replaceChildren(...(me ? [wwFace(me, 'mface-s')] : []), '내 정보'); who.classList.toggle('with-face', !!me); who.classList.add('is-in');
     const on = localStorage.getItem('ww-admin') === '1'; nav.classList.toggle('is-admin', on);
     if (!on) boss.remove(); else if (!boss.isConnected) { boss.href = who.dataset.in.replace('account/', 'admin/'); if (!boss.textContent) boss.textContent = '관리자'; who.before(boss); }
   } catch { /* 저장소를 막아 둔 브라우저 */ }
 };
 wwHeader();
 // 관리자가 다른 페이지를 볼 때도 승인 대기 수를 알려 줌. 관리자가 아닌 방문자는 이 프로그램을 내려받지 않음
-if (boss.isConnected && !window.supabase && location.protocol !== 'file:') {
-  const s = document.createElement('script'); s.src = out.dataset.lib; s.integrity = out.dataset.sri; s.crossOrigin = 'anonymous';
-  s.onload = async () => { try { const db = supabase.createClient(out.dataset.url, out.dataset.key, { auth: { flowType: 'pkce', storageKey: 'ww-auth', detectSessionInUrl: false } }); if ((await db.auth.getSession()).data.session) await wwAdmin(db); } catch { /* 숫자만 보이지 않음 */ } };
-  document.head.append(s);
+// 로그인한 회원이 쓰는 기능에서만 로그인 프로그램을 내려받음. 로그인하지 않았으면 null
+let dbOnce;
+window.wwDb = () => (dbOnce ||= (async () => {
+  if (!out || location.protocol === 'file:' || !localStorage.getItem('ww-auth')) return null;
+  if (!window.supabase) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = out.dataset.lib; s.integrity = out.dataset.sri; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = no; document.head.append(s); });
+  const db = supabase.createClient(out.dataset.url, out.dataset.key, { auth: { flowType: 'pkce', storageKey: 'ww-auth', detectSessionInUrl: false } });
+  return (await db.auth.getSession()).data.session ? db : null;
+})().catch(() => null));
+if (boss.isConnected && !document.querySelector('[data-member], [data-admin]')) wwDb().then((db) => db && wwAdmin(db)).catch(() => {});
+
+// 관리자가 쓴 글을 화면에 넣음. '## 소제목'과 '- 목록'만 알아듣고 나머지는 글자 그대로 보여 줌
+window.wwRich = (text) => {
+  const out = document.createDocumentFragment(); let ul = null;
+  for (const line of String(text).split(/\n/)) {
+    const t = line.trim(); if (!t) { ul = null; continue; }
+    const li = t.startsWith('- '), x = document.createElement(li ? 'li' : t.startsWith('## ') ? 'h3' : 'p'); x.textContent = t.replace(/^(- |## )/, '');
+    if (!li) { ul = null; out.append(x); } else { if (!ul) { ul = document.createElement('ul'); ul.className = 'ticks'; out.append(ul); } ul.append(x); }
+  }
+  return out;
+};
+
+// 방문 통계: 페이지 주소와 숫자만 보냄. 쿠키와 IP 주소를 쓰지 않으며, 관리자와 검색 로봇은 세지 않음
+const hit = (p) => { try { fetch(`${out.dataset.url}/rest/v1/rpc/hit`, { method: 'POST', keepalive: true, headers: { apikey: out.dataset.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_path: p }) }).catch(() => {}); } catch { /* 세지 않음 */ } };
+if (out && location.hostname === out.dataset.host && !navigator.webdriver && !/bot|crawl|spider|lighthouse/i.test(navigator.userAgent)) {
+  let boss1 = false, seen = true; try { boss1 = localStorage.getItem('ww-admin') === '1'; seen = !!sessionStorage.getItem('ww-seen'); sessionStorage.setItem('ww-seen', '1'); } catch { /* 저장소를 막아 둔 브라우저 */ }
+  if (!boss1) {
+    const here = location.pathname.replace(/index\.html$/, ''); if (!/^\/(admin|account)\//.test(here)) hit(here); if (!seen) hit('visit');
+    document.querySelectorAll('[data-buy]').forEach((a) => a.addEventListener('click', () => hit(`buy:${a.dataset.buy}`)));
+  }
 }
+
+// 관심 도서
+const heart = document.querySelector('.heart');
+if (heart) (async () => {
+  const b = heart.querySelector('button'), msg = heart.querySelector('span'), slug = heart.dataset.slug, db = await wwDb(); let on = false;
+  const draw = () => { b.setAttribute('aria-pressed', String(on)); b.textContent = on ? '관심 도서에 담았습니다' : '관심 도서에 담기'; };
+  if (!db) { b.addEventListener('click', () => { location.href = heart.dataset.login; }); return; }
+  on = !!(await db.from('favorites').select('slug').eq('slug', slug).maybeSingle()).data; draw();
+  b.addEventListener('click', async () => { b.disabled = true; const { error } = await (on ? db.from('favorites').delete().eq('slug', slug) : db.from('favorites').insert({ slug })); b.disabled = false; if (error) msg.textContent = '저장하지 못했습니다. 내 정보에서 가입을 마쳤는지 확인해 주세요.'; else { on = !on; msg.textContent = on ? '내 정보에서 모아 볼 수 있습니다.' : ''; draw(); } });
+})().catch(() => {});
+
 out?.addEventListener('click', (e) => {
   const { url, key, to } = e.currentTarget.dataset;
   try { // 서버에서도 이 로그인을 끝냄. 실패해도 이 브라우저에서는 로그아웃됨
@@ -93,14 +129,14 @@ topBtn.addEventListener('click', (e) => { e.preventDefault(); scrollTo({ top: 0 
 // 도서 분류: 주소의 #new, #ebook, #paper 와 함께 움직임
 const books = document.querySelector('[data-list]');
 if (books) {
-  const btns = [...document.querySelectorAll('[data-filter]')], cards = [...books.children], count = document.querySelector('.count'), none = document.querySelector('[data-empty]');
+  const btns = [...document.querySelectorAll('[data-filter]')], count = document.querySelector('.count'), none = document.querySelector('[data-empty]');
   const pick = () => {
     const now = btns.find((b) => b.dataset.filter === location.hash.slice(1)) || btns[0]; let n = 0;
     btns.forEach((b) => b.setAttribute('aria-pressed', String(b === now)));
-    cards.forEach((c) => { const on = now.dataset.filter === 'all' || c.dataset.tags.split(' ').includes(now.dataset.filter); c.hidden = !on; n += on; });
+    [...books.children].forEach((c) => { const on = now.dataset.filter === 'all' || c.dataset.tags.split(' ').includes(now.dataset.filter); c.hidden = !on; n += on; });
     count.textContent = `${now.textContent} ${n}권`; none.hidden = n > 0; books.hidden = n === 0;
   };
   document.querySelector('.filters').hidden = false;
   btns.forEach((b) => b.addEventListener('click', () => { history.replaceState(null, '', `#${b.dataset.filter}`); pick(); }));
-  addEventListener('hashchange', pick); pick();
+  addEventListener('hashchange', pick); books.addEventListener('live', pick); pick();
 }

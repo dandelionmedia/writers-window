@@ -120,12 +120,14 @@
       if (!more && Object.entries(v).some(([k, x]) => k !== 'kind' && x)) return no(f.elements.more, '선택 내용을 저장하려면 선택 정보 수집에 동의해 주세요. 원하지 않으면 칸을 비워 주세요.');
       return { p_name: name, p_info: v, p_more: more, p_books: v.kind === AUTHOR ? books : [] };
     };
+    // 작가 신청을 출판사에 메일로 알림. 실패해도 신청은 이미 저장되어 관리자 페이지에 보임
+    const tellAdmin = () => fetch(box.dataset.sheet, { method: 'POST', signal: AbortSignal.timeout(12000), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ kind: 'author-wait', token: session.access_token }) }).catch(() => {});
     if (!p?.agreed_at || !p.info?.kind) { // 처음 온 회원, 회원 구분을 아직 고르지 않은 회원: 여기까지 마쳐야 가입이 끝남
       const f = $('[data-view=finish] .finish'), msg = f.querySelector('.form-msg'); fill(f); showBooks(f); show('finish');
       f.addEventListener('submit', async (e) => {
         e.preventDefault(); const v = read(f, msg); if (!v) return;
         if (!f.elements.agree.checked) { say(msg, '가입 동의에 표시해 주세요.'); f.elements.agree.focus(); return; }
-        if (await run(f.querySelector('button'), msg, () => db.rpc('save_profile', { ...v, p_agree: true }))) location.reload();
+        if (await run(f.querySelector('button'), msg, () => db.rpc('save_profile', { ...v, p_agree: true }))) { if (v.p_info.kind === AUTHOR) await tellAdmin(); location.reload(); }
       });
       return;
     }
@@ -156,10 +158,10 @@
     status();
     const nf = $('.rename'), pf = $('.repass'); fill(nf); showBooks(nf);
     nf.addEventListener('submit', async (e) => { e.preventDefault(); const msg = nf.querySelector('.form-msg'), v = read(nf, msg); if (!v) return; if (await run(nf.querySelector('button'), msg, () => db.rpc('save_profile', v))) { const was = p.author_state, { data: now } = await db.from('profiles').select('name,info,books,author_state,author_note').maybeSingle();
-      Object.assign(p, now || { name: v.p_name, info: v.p_info }); books = p.books || []; $('.me-name').textContent = p.name; status(); face(); showBooks(nf); say(msg, p.author_state === 'wait' ? (was === 'wait' ? '저장했습니다. 작가 승인을 기다리고 있습니다.' : '작가로 신청했습니다. 관리자가 확인하면 승인됩니다.') : '저장했습니다.', false); } });
+      Object.assign(p, now || { name: v.p_name, info: v.p_info }); books = p.books || []; if (p.author_state === 'wait' && was !== 'wait') tellAdmin(); $('.me-name').textContent = p.name; status(); face(); showBooks(nf); say(msg, p.author_state === 'wait' ? (was === 'wait' ? '저장했습니다. 작가 승인을 기다리고 있습니다.' : '작가로 신청했습니다. 관리자가 확인하면 승인됩니다.') : '저장했습니다.', false); } });
     pf.hidden = !(ways.includes('email') || reset);
     pf.addEventListener('submit', async (e) => { e.preventDefault(); const v = pf.elements.password.value, msg = pf.querySelector('.form-msg'); if (v.length < 8) { say(msg, '비밀번호를 8자 이상 적어 주세요.'); return; } if (await run(pf.querySelector('button'), msg, () => db.auth.updateUser({ password: v }))) { pf.reset(); say(msg, '비밀번호를 바꿨습니다.', false); } });
-    show('main'); if (reset) pf.elements.password.focus();
+    show('main'); if (reset) pf.elements.password.focus(); wwMy(db);
     const { data: admin } = await db.rpc('is_admin'); $('.to-admin').hidden = admin !== true; if (admin === true) out.hidden = true; await wwAdmin(admin === true ? db : null);
   }
   (where === 'login' ? login() : account()).catch(() => show('fail'));

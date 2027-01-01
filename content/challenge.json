@@ -4,9 +4,11 @@
   "payUrl": "https://www.yussamclass.com/327/?idx=92",
   "boardUrl": "https://www.yussamclass.com/119",
   "sampleUrl": "https://www.yussamclass.com/119/?bmode=view&idx=176127326&t=board",
-  "payExamples": [
-    "2027년 1월 참여: 2026년 12월 27일(일)~31일(목)",
-    "2027년 2월 참여: 2027년 1월 27일(수)~31일(일)"
+  "refund": [
+    ["시작 전", "전액 환불"],
+    ["1/3이 지나기 전", "회비의 2/3 환불"],
+    ["1/3부터 1/2이 지나기 전", "회비의 1/2 환불"],
+    ["1/2이 지난 뒤", "환불되지 않음"]
   ],
   "notices": [
     {

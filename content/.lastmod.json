@@ -1,6 +1,6 @@
 {
  "": {
-  "hash": "e5b8a07d51e5",
+  "hash": "c4c92966f93d",
   "date": "2027-01-01"
  },
  "about/": {
@@ -8,19 +8,19 @@
   "date": "2027-01-01"
  },
  "books/": {
-  "hash": "c89abf2be9d5",
+  "hash": "c6aec9dd383f",
   "date": "2027-01-01"
  },
  "books/ai-video/": {
-  "hash": "30b144965229",
+  "hash": "33fe591d605d",
   "date": "2027-01-01"
  },
  "books/childhood-dream/": {
-  "hash": "cf56c1116254",
+  "hash": "fa9173598773",
   "date": "2027-01-01"
  },
  "books/safe-table/": {
-  "hash": "37241a8828d0",
+  "hash": "7ce0d4410975",
   "date": "2027-01-01"
  },
  "authors/": {
@@ -28,43 +28,55 @@
   "date": "2027-01-01"
  },
  "authors/kim-yuseong/": {
-  "hash": "02ecf7ead626",
+  "hash": "6f4f25fc537e",
   "date": "2027-01-01"
  },
  "authors/kim-jina/": {
-  "hash": "79e85308752b",
+  "hash": "ccb2206b1c53",
   "date": "2027-01-01"
  },
  "authors/kim-yongyeon/": {
-  "hash": "db14ebbc6cce",
+  "hash": "f73abd9dcaf7",
   "date": "2027-01-01"
  },
  "publishing/": {
-  "hash": "0ec92e9f992b",
+  "hash": "b9ee2de5225f",
   "date": "2027-01-01"
  },
  "academy/": {
-  "hash": "1659ff875359",
+  "hash": "1c543a108207",
   "date": "2027-01-01"
  },
  "community/": {
-  "hash": "8cd336cb6d72",
+  "hash": "9d90522ac2f6",
+  "date": "2027-01-01"
+ },
+ "community/find-your-topic/": {
+  "hash": "5d3be8b1d794",
+  "date": "2027-01-01"
+ },
+ "community/ebook-or-paper/": {
+  "hash": "d961ec0c63f6",
+  "date": "2027-01-01"
+ },
+ "community/before-submission/": {
+  "hash": "444fba39d5a3",
   "date": "2027-01-01"
  },
  "community/first-class/": {
-  "hash": "1898efbb2e67",
+  "hash": "4a7ea40fdebc",
   "date": "2027-01-01"
  },
  "community/ai-and-author/": {
-  "hash": "9064d1ae2b4e",
+  "hash": "ca6cc7c873dd",
   "date": "2027-01-01"
  },
  "community/founding/": {
-  "hash": "423c661a963c",
+  "hash": "340feb681d17",
   "date": "2027-01-01"
  },
  "challenge/": {
-  "hash": "6d22388cf2c5",
+  "hash": "a2d2b5809355",
   "date": "2027-01-01"
  },
  "challenge/notice/": {
@@ -152,23 +164,23 @@
   "date": "2027-01-01"
  },
  "contact/": {
-  "hash": "22d678568cba",
+  "hash": "0f28b1f29ec1",
   "date": "2027-01-01"
  },
  "submit/": {
-  "hash": "646607fa510a",
+  "hash": "c3f143dd97a5",
   "date": "2027-01-01"
  },
  "academy/apply/": {
-  "hash": "e1a536ee0df2",
+  "hash": "d24139fae3c4",
   "date": "2027-01-01"
  },
  "community/board/": {
-  "hash": "6d458a34c224",
+  "hash": "3bfdc6769368",
   "date": "2027-01-01"
  },
  "privacy/": {
-  "hash": "d44fb6adac1a",
+  "hash": "9b8f302b30e9",
   "date": "2027-01-01"
  }
 }

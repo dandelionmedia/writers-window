@@ -24,7 +24,7 @@ function doGet(e) {
     if (p.before && at < 0) return reply(true, { posts: [], more: false });
     const shown = rows.slice(at + 1).filter((r) => r[6] && !r[4].trim());
     const pinned = p.before ? [] : rows.filter((r) => r[6] && r[4].trim() === PIN);
-    const post = (r) => ({ id: r[6], when: r[0], name: plain(r[1]), title: plain(r[2]), story: plain(r[3]), notice: r[4].trim() === PIN });
+    const post = (r) => ({ id: r[6], when: r[0], name: plain(r[1]), title: plain(r[2]), story: plain(r[3]), notice: r[4].trim() === PIN, member: /^[MA]:/.test(r[5]), author: /^A:/.test(r[5]) });
     return reply(true, { posts: pinned.concat(shown.slice(0, BOARD_PAGE)).map(post), more: shown.length > BOARD_PAGE });
   } catch (err) {
     console.error(err);
@@ -32,7 +32,10 @@ function doGet(e) {
   }
 }
 
-function boardWrite(d, id) {
+// 회원이 쓴 글: 비밀번호 칸에 M:(회원) 또는 A:(승인된 작가)와 알아볼 수 없게 바꾼 회원 번호를 적음
+const owner = (me) => hash('member', me.id);
+function boardWrite(d, id, me) {
+  if (me) d = Object.assign({}, d, { name: me.name.slice(0, 20), pass: '0000' });
   const fields = [['name', 20, 1], ['title', 80, 2], ['story', 3000, 5], ['pass', 20, 4]];
   const v = fields.map((f) => String(d[f[0]] == null ? '' : d[f[0]]).trim().slice(0, f[1]));
   if (d.agree !== true || v.some((x, i) => x.length < fields[i][2])) return reply(false);
@@ -43,7 +46,7 @@ function boardWrite(d, id) {
   if (count('write' + Math.floor(Date.now() / 600000), 900) > 20) return reply(false, { why: 'busy' }); // 10분에 20개까지
   const safe = (x) => (/^[=+\-@\t\r]/.test(x) ? "'" + x : x);
   const when = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm');
-  sheet.getRange(sheet.getLastRow() + 1, 1, 1, BOARD_HEAD.length).setNumberFormat('@').setValues([[when, safe(v[0]), safe(v[1]), safe(v[2]), '', hash(id, v[3]), id]]);
+  sheet.getRange(sheet.getLastRow() + 1, 1, 1, BOARD_HEAD.length).setNumberFormat('@').setValues([[when, safe(v[0]), safe(v[1]), safe(v[2]), '', me ? (me.author ? 'A:' : 'M:') + owner(me) : hash(id, v[3]), id]]);
   SpreadsheetApp.flush();
   try { // 상담 알림까지 막히지 않도록 게시판 알림은 6시간에 10통까지
     if (count('mail', 21600) <= 10) MailApp.sendEmail(Session.getEffectiveUser().getEmail(), '[작가의 창] 자유게시판 새 글: ' + v[1].replace(/[\r\n]/g, ' '), ['이름: ' + v[0], '', v[2], '', book.getUrl()].join('\n'));
@@ -51,26 +54,51 @@ function boardWrite(d, id) {
   return reply(true);
 }
 
-function boardDelete(d, id) {
+function boardDelete(d, id, me) {
   const key = 'try' + id, cache = CacheService.getScriptCache();
   if (Number(cache.get(key) || 0) >= 5) return reply(false, { why: 'tries' });
   const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(BOARD), at = boardRows(sheet).findIndex((r) => r[6] === id);
   if (at < 0) return reply(true); // 이미 지워진 글
-  if (sheet.getRange(at + 2, 6).getDisplayValue() !== hash(id, String(d.pass || '').trim())) { count(key, 600); return reply(false, { why: 'pass' }); }
+  const saved = sheet.getRange(at + 2, 6).getDisplayValue();
+  if (/^[MA]:/.test(saved) && !(me && saved.slice(2) === owner(me))) return reply(false, { why: 'auth' });
+  if (!/^[MA]:/.test(saved) && saved !== hash(id, String(d.pass || '').trim())) { count(key, 600); return reply(false, { why: 'pass' }); }
   sheet.deleteRow(at + 2);
   return reply(true);
 }
 
 // 관리자 페이지: Supabase 에 로그인한 사람이 관리자인지 물어본 뒤에만 내용을 보냅니다. 두 값은 공개용이라 비밀이 아닙니다.
 const MEMBER_URL = 'https://ljhircopoxamogujklog.supabase.co', MEMBER_KEY = 'sb_publishable_9aAdWq5OVe6pUoUDs6nZ8g_m5VhUV3j', ADMIN_PAGE = 50;
-function isAdmin(token) {
-  if (!MEMBER_URL || !MEMBER_KEY || typeof token !== 'string' || token.length > 6000 || !/^[\w-]+\.[\w-]+\.[\w-]+$/.test(token)) return false;
-  const r = UrlFetchApp.fetch(MEMBER_URL + '/rest/v1/rpc/is_admin', { method: 'post', contentType: 'application/json', payload: '{}', headers: { apikey: MEMBER_KEY, Authorization: 'Bearer ' + token }, muteHttpExceptions: true });
-  return r.getResponseCode() === 200 && r.getContentText().trim() === 'true';
+function askMember(name, token, body) {
+  if (!MEMBER_URL || !MEMBER_KEY || typeof token !== 'string' || token.length > 6000 || !/^[\w-]+\.[\w-]+\.[\w-]+$/.test(token)) return null;
+  const r = UrlFetchApp.fetch(MEMBER_URL + '/rest/v1/rpc/' + name, { method: 'post', contentType: 'application/json', payload: JSON.stringify(body || {}), headers: { apikey: MEMBER_KEY, Authorization: 'Bearer ' + token }, muteHttpExceptions: true });
+  return r.getResponseCode() === 200 ? JSON.parse(r.getContentText() || 'null') : null;
+}
+const isAdmin = (token) => askMember('is_admin', token) === true;
+const card = (token) => { const c = askMember('my_card', token); return c && c.id && c.name ? c : null; };
+
+// 작가 신청이 들어오면 시트 주인에게 알림. 한 회원이 1시간에 한 번, 모두 합쳐 6시간에 10통까지
+function authorWait(token) {
+  const me = card(token);
+  if (!me || me.state !== 'wait') return reply(false);
+  if (count('wait' + me.id, 3600) > 1 || count('waits', 21600) > 10) return reply(true);
+  MailApp.sendEmail(Session.getEffectiveUser().getEmail(), '[작가의 창] 작가 승인 신청: ' + me.name.replace(/[\r\n]/g, ' '), me.name + ' 회원이 작가 승인을 신청했습니다.\n\n관리자 페이지의 작가 승인에서 책 정보를 확인해 주세요.\n' + SITE + 'admin/');
+  return reply(true);
+}
+// 승인 결과를 작가에게 알림. 보내는 주소는 이 시트 주인의 구글 메일, 답장은 REPLY 로 옴
+const SITE = 'https://writerswindow.com/', REPLY = 'kyseong3@naver.com';
+function authorMail(d) {
+  const a = askMember('admin_author', d.token, { p_id: String(d.id || '') });
+  if (!a || (a.state !== 'ok' && a.state !== 'no')) return reply(false);
+  if (!a.email) return reply(true, { sent: false }); // 이메일을 받지 않는 카카오, 네이버 회원
+  const ok = a.state === 'ok';
+  MailApp.sendEmail({ to: a.email, replyTo: REPLY, name: '작가의 창', subject: ok ? '[작가의 창] 작가로 승인되었습니다' : '[작가의 창] 작가 신청을 확인해 주세요',
+    body: a.name + '님, 안녕하세요. 작가의 창입니다.\n\n' + (ok ? '작가 회원으로 승인되었습니다. 프로필에 금박 작가 뱃지가 붙었습니다.' : '신청하신 책 정보를 다시 확인해 주세요.' + (a.note ? '\n안내: ' + a.note : '')) + '\n\n내 정보 보기: ' + SITE + 'account/' });
+  return reply(true, { sent: true });
 }
 
 function admin(d, lock) {
   if (!isAdmin(d.token)) return reply(false, { why: 'auth' });
+  if (d.act === 'author-mail') return authorMail(d);
   const tabs = Object.keys(KINDS).map((k) => KINDS[k].sheet).concat(BOARD);
   const book = SpreadsheetApp.getActiveSpreadsheet();
   if (d.act === 'post') { // 관리자가 쓰는 글: 삭제 비밀번호가 없어 관리자 페이지에서만 지울 수 있음
@@ -116,10 +144,14 @@ function doPost(e) {
     const d = JSON.parse(e.postData.contents);
     if (d.kind === 'admin') return admin(d, lock);
     if (d.website) return reply(true); // 자동 스팸: 저장하지 않음
+    if (d.kind === 'author-wait') return authorWait(d.token);
+    if (d.kind === 'board-mine') { const me = card(d.token); return me ? reply(true, { ids: boardRows(SpreadsheetApp.getActiveSpreadsheet().getSheetByName(BOARD)).filter((r) => r[5].slice(0, 2).match(/^[MA]:$/) && r[5].slice(2) === owner(me)).map((r) => r[6]) }) : reply(false, { why: 'auth' }); }
     if (d.kind === 'board' || d.kind === 'board-delete') {
       if (!/^[0-9a-f]{24}$/.test(String(d.id || ''))) return reply(false);
+      const me = d.token ? card(d.token) : null;
+      if (d.token && !me) return reply(false, { why: 'auth' });
       lock.waitLock(15000);
-      return (d.kind === 'board' ? boardWrite : boardDelete)(d, String(d.id));
+      return (d.kind === 'board' ? boardWrite : boardDelete)(d, String(d.id), me);
     }
     const kind = Object.prototype.hasOwnProperty.call(KINDS, d.kind) ? KINDS[d.kind] : null;
     const id = String(d.id || '');

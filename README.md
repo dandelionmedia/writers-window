@@ -48,6 +48,12 @@ HTML, CSS, JavaScript로 만든 정적 홈페이지입니다. `content` 폴더�
 
 사진을 바꿀 때는 `images`에 새 파일을 넣고 `content`의 파일 이름을 고칩니다. 표지는 너비 800픽셀을 권합니다. `coverW`, `coverH`에는 실제 크기를 적습니다. `images/small`에는 빨리 열리도록 줄인 이미지가 있습니다. 원본을 바꾸면 자동으로 새 원본이 보입니다. 책을 공유할 때 보이는 이미지는 `images/share-책slug.jpg`(1200×630)이고, 없으면 기본 `share.jpg`를 씁니다.
 
+### 나중에 채울 칸
+
+- `content/site.json`의 `kakaoChat`: 카카오톡 채널 주소를 적으면 상담 버튼이 나타납니다.
+- `content/reviews.json`: 공개에 동의한 수강 후기. `{"text": "후기", "by": "이름"}`
+- `content/books.json`의 `quotes`: 책 속 문장 목록. 적으면 도서 페이지에 보입니다.
+
 ## 신청 양식 연결
 
 출판 상담, 원고 투고, 교육 신청 양식은 `site.json`의 `endpoint`가 비어 있는 동안 아무것도 전송하거나 저장하지 않으며, 화면에도 그렇게 표시합니다. `apps-script/설정방법.md`대로 구글 시트를 연결하고 주소를 넣은 뒤 `build.bat`을 실행하면 접수가 열립니다. 원고 파일 첨부는 받지 않습니다.

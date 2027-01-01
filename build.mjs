@@ -125,7 +125,7 @@ ${lib ? `<script src="${LIB[0]}" integrity="${LIB[1]}" crossorigin="anonymous" d
 <a class="logo" href="@/">${picture('logo.png', 640, 200, "작가의 창 WRITER'S WINDOW", { lazy: false })}</a>
 <nav class="site-nav" id="site-nav" aria-label="주 메뉴"><ul class="menu">
 ${nav}
-</ul><a class="nav-submit" href="@/submit/">원고 투고</a>${MEMBER_OPEN ? `<a class="nav-submit nav-login" href="@/login/" data-in="@/account/">로그인</a><a class="nav-submit nav-join" href="@/login/?join=1">회원가입</a><button type="button" class="nav-submit nav-out" data-url="${h(MB.url)}" data-key="${h(MB.key)}" data-to="@/" hidden>로그아웃</button>` : ''}</nav>
+</ul><a class="nav-submit" href="@/submit/">원고 투고</a>${MEMBER_OPEN ? `<a class="nav-submit nav-login" href="@/login/" data-in="@/account/">로그인</a><a class="nav-submit nav-join" href="@/login/?join=1">회원가입</a><button type="button" class="nav-submit nav-out" data-url="${h(MB.url)}" data-key="${h(MB.key)}" data-to="@/" data-lib="${LIB[0]}" data-sri="${LIB[1]}" hidden>로그아웃</button>` : ''}</nav>
 <a class="btn btn-main head-cta" href="@/contact/"${path === 'contact/' ? ' aria-current="page"' : ''}>출판 상담</a>
 <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav"><span class="bars" aria-hidden="true"></span><span class="sr">메뉴 열기</span></button>
 </header>

@@ -160,7 +160,7 @@
     pf.hidden = !(ways.includes('email') || reset);
     pf.addEventListener('submit', async (e) => { e.preventDefault(); const v = pf.elements.password.value, msg = pf.querySelector('.form-msg'); if (v.length < 8) { say(msg, '비밀번호를 8자 이상 적어 주세요.'); return; } if (await run(pf.querySelector('button'), msg, () => db.auth.updateUser({ password: v }))) { pf.reset(); say(msg, '비밀번호를 바꿨습니다.', false); } });
     show('main'); if (reset) pf.elements.password.focus();
-    const { data: admin } = await db.rpc('is_admin'); $('.to-admin').hidden = admin !== true; if (admin === true) out.hidden = true;
+    const { data: admin } = await db.rpc('is_admin'); $('.to-admin').hidden = admin !== true; if (admin === true) out.hidden = true; await wwAdmin(admin === true ? db : null);
   }
   (where === 'login' ? login() : account()).catch(() => show('fail'));
 })();

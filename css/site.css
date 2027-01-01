@@ -272,6 +272,8 @@ main:focus { outline: 0; }
 .photo { display: flex; align-items: center; gap: 36px; margin-bottom: 48px; } .photo p { margin: 0 0 8px; color: var(--soft); font-size: 16px; } .photo .photo-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; } .photo .form-msg:empty { display: none; } .me-face { padding-bottom: 14px; }
 .nav-out { border: 0; background: none; color: inherit; font-family: inherit; line-height: inherit; cursor: pointer; } .nav-submit[hidden] { display: none; }
 @media (min-width: 1240px) { .site-header:has(.nav-login) .menu > li > a, .site-header:has(.nav-login) .nav-submit { font-size: 16px; letter-spacing: -.02em; } }
+@media (min-width: 1240px) { .site-nav.is-admin > .menu + .nav-submit { display: none; } }
+.nav-admin b { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--gold); color: var(--blue); font-size: 13px; line-height: 20px; text-align: center; }
 .nav-login.with-face { display: flex; align-items: center; gap: 9px; } @media (min-width: 1240px) { .nav-login.with-face { padding-block: 0; height: var(--head); } }
 .board-list summary.has-face { grid-template-columns: auto 1fr; column-gap: 22px; } .has-face .mface { grid-row: span 2; margin-bottom: 8px; } .has-face strong { align-self: end; }
 @media (max-width: 560px) { .photo { flex-direction: column; align-items: flex-start; gap: 20px; } .mface-m { --s: 60px; } }

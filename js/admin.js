@@ -50,7 +50,7 @@
     const why = el('p', 'why'), lab = el('label', '', '돌려보내는 이유 (회원에게 보임)'), box = el('input'); box.type = 'text'; box.maxLength = 200; box.value = m.author_note || ''; lab.append(box); why.append(lab);
     return [twice('작가로 승인', '', go(true)), ...(m.author_state === 'wait' ? [why, twice('돌려보내기', '', () => go(false, box.value.trim())())] : [])];
   };
-  const waiting = async () => { const { data } = await db.rpc('admin_members', { p_wait: true }), n = data?.[0]?.total || 0; $('[data-tab=authors]').textContent = n ? `작가 승인 (${n})` : '작가 승인'; };
+  const waiting = async () => { const n = await wwAdmin(db); $('[data-tab=authors]').textContent = n ? `작가 승인 (${n})` : '작가 승인'; };
   async function members(start) {
     const { data, error } = await db.rpc('admin_members', { p_search: search.elements.q.value.trim(), p_from: start, p_wait: tab === 'authors' }); if (error) throw error;
     return { total: data[0]?.total ?? 0, next: start + data.length, items: data.map((m) => row(m.name || '이름 없음', `${KIND[m.author_state] || m.info?.kind || '회원 구분 없음'} · ${m.email || '이메일 없음'} · ${when(m.joined)} 가입`, [...(m.books || []).map((b, i) => [`책 ${i + 1}`, bookInfo(b)]), ...INFO.map(([k, t]) => [t, m.info?.[k]]), ['이메일', m.email || '받지 않음'], ['가입 방법', (m.ways || '').split(',').map((w) => WAYS[w] || w).join(', ')], ['가입일', when(m.joined)], ['최근 로그인', when(m.last_login)], ['가입 동의', m.agreed ? '동의함' : '아직 안 함']],
@@ -81,7 +81,7 @@
     const { data } = await db.auth.getSession(); if (location.search) history.replaceState(null, '', location.pathname);
     if (!data.session) { show('out'); return; }
     const { data: ok, error } = await db.rpc('is_admin'); if (error) throw error;
-    if (ok !== true) { show('no'); return; }
+    if (ok !== true) { wwAdmin(); show('no'); return; }
     all('[data-tab]').forEach((b) => b.addEventListener('click', () => pick(b.dataset.tab))); more.addEventListener('click', () => load(!from)); search.addEventListener('submit', (e) => { e.preventDefault(); load(true); });
     const wf = write.querySelector('form'), note = wf.querySelector('.form-msg'); let wid = '';
     wf.addEventListener('submit', async (e) => {
@@ -91,6 +91,6 @@
       try { await ask({ act: 'post', id: wid, title, story, pin: wf.elements.pin.checked }); wid = ''; wf.reset(); tell('올렸습니다.', false); search.reset(); await load(true); } catch { tell('올리지 못했습니다. 잠시 뒤 다시 해 주세요.', true); }
       btn.disabled = false;
     });
-    wwHeader(); show('main'); pick('members'); waiting();
+    show('main'); pick('members'); waiting();
   })().catch(() => show('fail'));
 })();

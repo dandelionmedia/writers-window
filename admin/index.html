@@ -25,11 +25,11 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&amp;display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&amp;display=swap"><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"></noscript>
-<link rel="stylesheet" href="../css/site.css?v=eccf62a5">
+<link rel="stylesheet" href="../css/site.css?v=bc53cf64">
 <script>document.documentElement.classList.add('js');</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous" defer></script>
 <script src="../js/site.js?v=adfcbd33" defer></script>
-<script src="../js/admin.js?v=6e455edf" defer></script>
+<script src="../js/admin.js?v=a74bbb0c" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">본문 바로가기</a>
@@ -71,13 +71,14 @@
 <div data-view="main" hidden><div class="board-head"><h2>관리</h2><button type="button" class="forgot" data-out>로그아웃</button></div>
 <div class="filters" role="group" aria-label="관리할 내용"><button type="button" data-tab="members" aria-pressed="false">회원</button><button type="button" data-tab="authors" aria-pressed="false">작가 승인</button><button type="button" data-tab="출판상담" aria-pressed="false">출판 상담</button><button type="button" data-tab="원고투고" aria-pressed="false">원고 투고</button><button type="button" data-tab="교육신청" aria-pressed="false">교육 신청</button><button type="button" data-tab="자유게시판" aria-pressed="false">자유게시판</button><button type="button" data-tab="posts" aria-pressed="false">홈페이지 글 올리기</button><button type="button" data-tab="stats" aria-pressed="false">방문 통계</button></div>
 <details class="write" hidden><summary>작가의 창 이름으로 글 쓰기</summary><form novalidate><div class="field"><label>제목<input type="text" name="title" maxlength="80"></label></div><div class="field"><label>내용<textarea name="story" rows="6" maxlength="3000"></textarea></label></div><div class="field agree"><label><input type="checkbox" name="pin" checked><span>공지로 맨 위에 고정</span></label></div><button class="btn btn-main" type="submit">자유게시판에 올리기</button><p class="form-msg" role="status"></p></form></details>
-<details class="write site-post" hidden><summary>홈페이지에 글 올리기</summary><form novalidate>
-<div class="field"><label>무엇을 올릴까요?<select name="kind"><option value="notice">공지사항 (커뮤니티에 보임)</option><option value="book">새 책 (도서 소개에 보임)</option><option value="course">교육 일정 (작가 아카데미에 보임)</option></select></label></div>
+<p class="site-links" hidden><a class="more" href="../community/notice/write/">공지사항 쓰기</a> <a class="more" href="../challenge/log/write/">독서기록 쓰기</a></p>
+<details class="write site-post" hidden><summary>새 책이나 교육 일정 올리기</summary><form novalidate>
+<div class="field"><label>무엇을 올릴까요?<select name="kind"><option value="book">새 책 (도서 소개에 보임)</option><option value="course">교육 일정 (작가 아카데미에 보임)</option></select></label></div>
 <div class="field"><label>제목 (책 제목, 과정 이름)<input type="text" name="title" maxlength="100"></label></div>
 <div class="field"><label>내용<textarea name="text" rows="6" maxlength="3000"></textarea></label></div>
 <div data-for="book"><div class="field"><label>저자<input type="text" name="by" maxlength="50"></label></div><div class="field"><label>출판사<input type="text" name="publisher" maxlength="50"></label></div><div class="field"><label>형식<select name="format"><option>전자책</option><option>종이책</option></select></label></div><div class="field"><label>ISBN<input type="text" name="isbn" maxlength="20"></label></div><div class="field"><label>표지 그림<input type="file" name="file" accept="image/*"></label><div class="cover-now"></div></div></div>
 <div data-for="course"><div class="field"><label>기간<input type="text" name="weeks" maxlength="50" placeholder="예: 4주"></label></div><div class="field"><label>일정<input type="text" name="schedule" maxlength="100" placeholder="예: 2027년 3월 6일부터 매주 토요일 오전 10시"></label></div><div class="field"><label>대상<input type="text" name="target" maxlength="100"></label></div><div class="field"><label>강사<input type="text" name="teacher" maxlength="50"></label></div><div class="field"><label>수강료<input type="text" name="price" maxlength="50"></label></div></div>
-<div data-for="notice book"><div class="field"><label>연결할 주소<small>선택</small><input type="url" name="url" maxlength="500" placeholder="https://"></label></div></div>
+<div data-for="book"><div class="field"><label>연결할 주소<small>선택</small><input type="url" name="url" maxlength="500" placeholder="https://"></label></div></div>
 <button class="btn btn-main" type="submit">홈페이지에 올리기</button><p class="form-msg" role="status"></p></form></details>
 <p class="admin-note" role="status"></p>
 <form class="find"><label><span>이름, 이메일, 회원 구분 등</span> <input type="search" name="q" maxlength="100"></label><button class="btn" type="submit">찾기</button></form>

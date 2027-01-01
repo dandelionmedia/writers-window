@@ -66,7 +66,7 @@ window.wwMy = async (db) => {
 
   const mine = async () => {
     const { data, error } = await db.from('comments').select('id,body,created_at').order('created_at', { ascending: false }).limit(50); if (error) throw error;
-    fill($('.my-comments'), data.map((c) => { const li = el('li'), b = el('button', 'forgot', '지우기'); b.type = 'button'; b.addEventListener('click', async () => { b.disabled = true; const r = await db.rpc('comment_remove', { p_id: c.id }); if (r.error) { b.disabled = false; b.textContent = '지우지 못했습니다. 다시 누르기'; } else li.remove(); }); li.append(el('p', '', c.body), el('span', 'my-sub', day(c.created_at)), b); return li; }), '자유게시판에 쓴 댓글이 없습니다.');
+    fill($('.my-comments'), data.map((c) => { const li = el('li'), b = el('button', 'forgot', '지우기'); b.type = 'button'; b.addEventListener('click', async () => { b.disabled = true; const r = await db.rpc('comment_remove', { p_id: c.id }); if (r.error) { b.disabled = false; b.textContent = '지우지 못했습니다. 다시 누르기'; } else li.remove(); }); li.append(el('p', '', c.body), el('span', 'my-sub', day(c.created_at)), b); return li; }), '쓴 댓글이 없습니다.');
   };
   part('.my-comments', mine);
 };

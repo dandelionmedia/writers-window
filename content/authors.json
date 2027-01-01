@@ -29,11 +29,11 @@
       "certs": ["국가평생교육사 2급", "국가청소년지도사 2급", "챗GPT 인공지능지도사 1급", "생성형AI교육지도사", "AI리터러시지도사", "디지털튜터 1급", "e러닝지도사 2급", "SNS마케터 1급", "미디어교육지도사 1급", "1인미디어콘텐츠창작자 1급", "출판지도사", "인터넷정보검색사 2급", "자기주도학습지도사 2급", "방과후지도사 1급", "스크래치코딩지도사 1급", "독서지도사 1급", "GTQ 1급", "스피치지도사 1급", "청소년심리상담사 1급"],
       "areas": [["생성형 AI", "업무 활용과 AI 리터러시"], ["AI 영상제작", "촬영, 편집, 숏폼, 유튜브"], ["바이브코딩", "말로 설명해 만드는 웹앱과 게임"], ["SEO·AEO·GEO", "검색과 AI 답변에 노출되는 콘텐츠"], ["퍼스널브랜딩", "홈페이지·블로그·SNS 채널 설계와 운영"], ["콘텐츠마케팅", "소상공인·중소기업 마케팅 컨설팅"]],
       "coBooks": [
-        ["생성형 AI 활용 업무혁신", "2026", "https://ebook-product.kyobobook.co.kr/dig/epd/ebook/E000012536200"],
-        ["AI 활용 선거전략 Ⅱ", "2026", "https://ebook-product.kyobobook.co.kr/dig/epd/ebook/E000012488395"],
-        ["나만의 가치로 세상을 바꾸는 강사들", "2025", "https://product.kyobobook.co.kr/detail/S000216270427"],
-        ["인생 2막이 더 빛나는 그들의 이야기", "2025", "https://ebook-product.kyobobook.co.kr/dig/epd/ebook/E000011522265"],
-        ["나이해방일지", "2024", "https://product.kyobobook.co.kr/detail/S000212429818"]
+        ["생성형 AI 활용 업무혁신", "2026", "https://ebook-product.kyobobook.co.kr/dig/epd/ebook/E000012536200", "co-work-innovation.jpg"],
+        ["AI 활용 선거전략 Ⅱ", "2026", "https://ebook-product.kyobobook.co.kr/dig/epd/ebook/E000012488395", "co-election-2.jpg"],
+        ["나만의 가치로 세상을 바꾸는 강사들", "2025", "https://product.kyobobook.co.kr/detail/S000216270427", "co-instructors.jpg"],
+        ["인생 2막이 더 빛나는 그들의 이야기", "2025", "https://ebook-product.kyobobook.co.kr/dig/epd/ebook/E000011522265", "co-second-act.jpg"],
+        ["나이해방일지", "2024", "https://product.kyobobook.co.kr/detail/S000212429818", "co-age-free.jpg"]
       ]
     },
     "links": [{ "name": "김유성 홈페이지", "url": "https://yuseongkim.com/" }, { "name": "유쌤클래스", "url": "https://www.yussamclass.com/" }],

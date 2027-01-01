@@ -130,7 +130,7 @@
     } catch (e) { if (me !== turn) return; $('.count').textContent = ''; say(e.message === 'auth' ? '관리자 확인을 하지 못했습니다. 다시 로그인하거나, 구글 시트 연결 설정을 확인해 주세요.' : '불러오지 못했습니다. 잠시 뒤 다시 해 주세요.'); more.hidden = false; more.textContent = '다시 불러오기'; }
     more.disabled = false;
   }
-  const pick = (name) => { tab = name; all('[data-tab]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === name))); search.reset(); search.hidden = name === 'posts' || name === 'stats'; $('.stats').hidden = true; $('.site-post').hidden = name !== 'posts'; write.hidden = name !== '자유게시판'; $('.find span').textContent = name === 'members' || name === 'authors' ? '이름, 이메일, 회원 구분, ISBN 등' : '찾을 말'; load(true); };
+  const pick = (name) => { tab = name; all('[data-tab]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === name))); search.reset(); search.hidden = name === 'posts' || name === 'stats'; $('.stats').hidden = true; $('.site-post').hidden = $('.site-links').hidden = name !== 'posts'; write.hidden = name !== '자유게시판'; $('.find span').textContent = name === 'members' || name === 'authors' ? '이름, 이메일, 회원 구분, ISBN 등' : '찾을 말'; load(true); };
   (async () => {
     $('[data-with]').addEventListener('click', async (e) => { e.target.disabled = true; const { error } = await db.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.href.split(/[?#]/)[0], queryParams: { prompt: 'select_account' } } }); if (error) show('fail'); });
     all('[data-out]').forEach((b) => b.addEventListener('click', async () => { await db.auth.signOut({ scope: 'local' }); location.replace(location.pathname); }));

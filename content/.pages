@@ -166,6 +166,10 @@ submit/index.html
 academy/apply/index.html
 community/board/index.html
 privacy/index.html
+challenge/log/view/index.html
+challenge/log/write/index.html
+community/notice/view/index.html
+community/notice/write/index.html
 login/index.html
 account/index.html
 admin/index.html
@@ -178,3 +182,4 @@ rss.xml
 robots.txt
 llms.txt
 34a13db705696c7a71daf9581882a6a2.txt
+data/posts.json

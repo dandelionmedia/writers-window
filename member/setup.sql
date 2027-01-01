@@ -318,3 +318,88 @@ end $$;
 revoke execute on function public.joined(), public.my_card(), public.request_add(text, text, text), public.comments_of(text[]), public.comment_add(text, text), public.comment_remove(uuid), public.hit(text), public.admin_stats(integer), public.admin_requests(text[]), public.admin_request_set(text, text, text), public.admin_forget(text), public.admin_posts(), public.admin_post_save(uuid, text, text, jsonb, boolean), public.admin_post_remove(uuid), public.admin_author(uuid) from public, anon, authenticated;
 grant execute on function public.joined(), public.my_card(), public.request_add(text, text, text), public.comments_of(text[]), public.comment_add(text, text), public.comment_remove(uuid), public.hit(text), public.admin_stats(integer), public.admin_requests(text[]), public.admin_request_set(text, text, text), public.admin_forget(text), public.admin_posts(), public.admin_post_save(uuid, text, text, jsonb, boolean), public.admin_post_remove(uuid), public.admin_author(uuid) to authenticated;
 grant execute on function public.comments_of(text[]), public.hit(text) to anon;
+
+-- ===== 독서기록과 공지사항 게시판: 관리자만 쓰고 고치고 지움 =====
+-- 미리 만든 글(홈페이지 파일)은 id 가 주소 이름이고, 고치거나 지우면 여기에 적힌 내용이 앞섬. 새로 쓴 글의 id 는 w- 로 시작
+create table if not exists public.board_posts (
+  board text not null check (board in ('log', 'notice')), id text not null check (id ~ '^[a-z0-9-]{1,60}$'),
+  title text not null default '' check (char_length(title) <= 150), book text not null default '' check (char_length(book) <= 100), day date,
+  body jsonb check (jsonb_typeof(body) = 'array' and length(body::text) <= 200000),
+  thumb text not null default '' check (thumb = '' or (length(thumb) <= 40000 and thumb ~ '^data:image/jpeg;base64,[A-Za-z0-9+/]+=*$')),
+  removed boolean not null default false, updated_at timestamptz not null default now(), primary key (board, id)
+);
+create table if not exists public.board_pics (
+  id uuid primary key, board text not null check (board in ('log', 'notice')), post text not null check (post ~ '^[a-z0-9-]{1,60}$'),
+  data text not null check (length(data) <= 900000 and data ~ '^data:image/jpeg;base64,[A-Za-z0-9+/]+=*$'), created_at timestamptz not null default now()
+);
+create index if not exists board_pics_post on public.board_pics (board, post);
+alter table public.board_posts enable row level security; alter table public.board_pics enable row level security;
+revoke all on public.board_posts, public.board_pics from anon, authenticated;
+-- 댓글은 자유게시판 글번호나 log-글이름 에만 달 수 있음
+alter table public.comments drop constraint if exists comments_post_id_check;
+alter table public.comments add constraint comments_post_id_check check (post_id ~ '^([0-9a-f]{24}|log-[a-z0-9-]{1,60})$');
+
+create or replace function public.board_list(p_board text) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object(
+    'posts', (select coalesce(jsonb_agg(case when removed and not (select public.is_admin()) then jsonb_build_object('id', id, 'removed', true)
+      else jsonb_build_object('id', id, 'title', title, 'book', book, 'day', day, 'thumb', thumb, 'removed', removed) end), '[]') from public.board_posts where board = p_board),
+    'talks', (select coalesce(jsonb_object_agg(k, n), '{}') from (select substr(post_id, 5) k, count(*) n from public.comments where p_board = 'log' and post_id like 'log-%' group by post_id) t));
+$$;
+create or replace function public.board_post(p_board text, p_id text) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select case when removed then jsonb_build_object('removed', true) else jsonb_build_object('title', title, 'book', book, 'day', day, 'body', body, 'removed', false) end
+  from public.board_posts where board = p_board and id = p_id;
+$$;
+create or replace function public.board_pics_of(p_board text, p_id text) returns table (id uuid, data text)
+language sql stable security definer set search_path = '' as $$
+  select i.id, i.data from public.board_pics i join public.board_posts p on p.board = i.board and p.id = i.post where i.board = p_board and i.post = p_id and not p.removed;
+$$;
+create or replace function public.admin_board_pic(p_board text, p_post text, p_id uuid, p_data text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'not allowed'; end if;
+  insert into public.board_pics (id, board, post, data) values (p_id, p_board, p_post, p_data) on conflict (id) do nothing;
+end $$;
+create or replace function public.admin_board_save(p_board text, p_id text, p_title text, p_book text, p_day date, p_body jsonb, p_thumb text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() or char_length(btrim(coalesce(p_title, ''))) < 2 or p_day is null or p_body is null then raise exception 'not allowed'; end if;
+  insert into public.board_posts (board, id, title, book, day, body, thumb) values (p_board, p_id, btrim(p_title), btrim(coalesce(p_book, '')), p_day, p_body, coalesce(p_thumb, ''))
+    on conflict (board, id) do update set title = excluded.title, book = excluded.book, day = excluded.day, body = excluded.body, thumb = excluded.thumb, removed = false, updated_at = now();
+  -- 본문에서 뺀 사진과, 글을 올리지 않고 그만둔 지 하루 지난 사진을 지움
+  delete from public.board_pics i where (i.board = p_board and i.post = p_id and position(i.id::text in p_body::text) = 0)
+    or (i.created_at < now() - interval '1 day' and not exists (select 1 from public.board_posts p where p.board = i.board and p.id = i.post));
+end $$;
+-- 새로 쓴 글은 사진, 댓글과 함께 완전히 지우고, 미리 만든 글은 숨김(되돌릴 수 있음)
+create or replace function public.admin_board_remove(p_board text, p_id text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'not allowed'; end if;
+  if p_id like 'w-%' then
+    delete from public.board_posts where board = p_board and id = p_id; delete from public.board_pics where board = p_board and post = p_id;
+    if p_board = 'log' then delete from public.comments where post_id = 'log-' || p_id; end if;
+  else
+    insert into public.board_posts (board, id, removed) values (p_board, p_id, true) on conflict (board, id) do update set removed = true, updated_at = now();
+  end if;
+end $$;
+create or replace function public.admin_board_back(p_board text, p_id text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'not allowed'; end if;
+  delete from public.board_posts where board = p_board and id = p_id and body is null;
+  update public.board_posts set removed = false, updated_at = now() where board = p_board and id = p_id;
+end $$;
+-- 지운 글에는 댓글을 달 수 없음
+create or replace function public.comment_open() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if exists (select 1 from public.board_posts where board = 'log' and 'log-' || id = new.post_id and removed) then raise exception 'not allowed'; end if;
+  return new;
+end $$;
+drop trigger if exists on_comment on public.comments;
+create trigger on_comment before insert on public.comments for each row execute function public.comment_open();
+
+revoke execute on function public.board_list(text), public.board_post(text, text), public.board_pics_of(text, text), public.admin_board_pic(text, text, uuid, text), public.admin_board_save(text, text, text, text, date, jsonb, text), public.admin_board_remove(text, text), public.admin_board_back(text, text), public.comment_open() from public, anon, authenticated;
+grant execute on function public.board_list(text), public.board_post(text, text), public.board_pics_of(text, text) to anon, authenticated;
+grant execute on function public.admin_board_pic(text, text, uuid, text), public.admin_board_save(text, text, text, text, date, jsonb, text), public.admin_board_remove(text, text), public.admin_board_back(text, text) to authenticated;

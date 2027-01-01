@@ -53,7 +53,7 @@ const modOf = (path, text) => { const hash = createHash('sha1').update(text).dig
 const h = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const day = (d) => { const [y, m, n] = d.split('-').map(Number); return `<time datetime="${d}">${y}년 ${m}월 ${n}일</time>`; };
 const ver = (f) => createHash('sha1').update(readFileSync(join(ROOT, f))).digest('hex').slice(0, 8);
-const V = Object.fromEntries(['css/site.css', 'js/site.js', 'js/slides.js', 'js/form.js', 'js/board.js', 'js/member.js', 'js/admin.js', 'js/my.js', 'js/live.js', 'js/log.js'].map((f) => [f, `${f}?v=${ver(f)}`]));
+const V = Object.fromEntries(['css/site.css', 'js/site.js', 'js/slides.js', 'js/form.js', 'js/board.js', 'js/member.js', 'js/admin.js', 'js/my.js', 'js/live.js', 'js/log.js', 'js/talk.js', 'js/posts.js', 'js/write.js'].map((f) => [f, `${f}?v=${ver(f)}`]));
 // 이미지: 작은 파일이 있고 원본이 그대로일 때만 작은 파일을 씀. 원본을 바꾸면 자동으로 원본을 보여 줌
 const SMALL = existsSync(join(ROOT, 'images/small/list.json')) ? JSON.parse(readFileSync(join(ROOT, 'images/small/list.json'), 'utf8')) : {};
 function picture(f, w, ht, alt, { sizes = '', lazy = true } = {}) {
@@ -87,6 +87,22 @@ const files = new Map();
 // 보안 규칙: 정한 프로그램만 실행하고, 정한 곳(회원 저장소, 신청 접수)으로만 내용을 보냄
 const JS_ON = "document.documentElement.classList.add('js');", FONT_ON = "this.media='all'", sha = (t) => `'sha256-${createHash('sha256').update(t).digest('base64')}'`;
 const CSP = `default-src 'none'; script-src 'self' 'unsafe-hashes' ${sha(JS_ON)} ${sha(FONT_ON)} ${LIB[0]}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self'; manifest-src 'self'; connect-src 'self' ${MB.url} https://script.google.com https://script.googleusercontent.com; form-action 'self'; base-uri 'none'`;
+// 검색 결과에 보이는 설명은 네이버 기준에 맞춰 80자 이내로. 여기 없는 페이지는 80자 안에 들어가는 문장까지만 씀
+const META = {
+  '': '작가의 창은 개인의 경험과 지식을 책으로 만드는 출판사입니다. 전자책·종이책 출판과 책쓰기 교육, 작가 마케팅을 안내합니다.',
+  'books/ai-video/': '김유성의 전자책 『AI 영상제작의 기초부터 실전까지』. 영상 제작의 72가지 핵심 개념과 차례, 구매처를 안내합니다.',
+  'books/childhood-dream/': '김진아의 에세이 『하다 보니, 어릴 적 꿈을 향해 가고 있었다』. 책 소개와 차례, 저자와 구매처를 안내합니다.',
+  'books/safe-table/': '김용연의 전자책 『안전한 식탁의 비밀』. 가정에서 실천하는 식품안전 이야기와 차례, 구매처를 안내합니다.',
+  'authors/': '작가의 창과 함께한 김유성, 김진아, 김용연 작가의 프로필과 인터뷰, 쓴 책을 소개합니다.',
+  'authors/kim-yuseong/': '김유성 작가(친절한유성쌤) 프로필. 작가의 창 대표이자 유쌤클래스 소장의 이력, 학력, 자격, 저서를 소개합니다.',
+  'authors/kim-jina/': '김진아 작가 프로필. 전자책을 쓴 디지털·AI 교육 강사 김진아의 소개글과 이력, 자격, 책, 블로그를 소개합니다.',
+  'authors/kim-yongyeon/': '김용연 작가(Yongyeon Kim, OPL) 프로필. 식품 분야에서 32년간 일한 작가의 이력, 관심 분야, 책을 소개합니다.',
+};
+const clip = (d) => {
+  if (d.length <= 80) return d; let t = '';
+  for (const s of d.split(/(?<=[.!?]) /)) { if (`${t} ${s}`.trim().length > 80) break; t = `${t} ${s}`.trim(); }
+  return t.length >= 25 ? t : `${d.slice(0, 79).replace(/\s+\S*$/, '')}…`;
+};
 function page({ path, title, seo = '', desc, body, ld = [], crumbs = [], js = [], image = 'images/share.jpg', noindex = false, abs = false, bodyClass = '', kind = 'website', date = '', lib = false }) {
   const mod = noindex ? '' : modOf(path, [title, seo, desc, body].join('\n'));
   const root = abs ? BASE : '../'.repeat(path.split('/').length - 1) || './';
@@ -103,12 +119,12 @@ function page({ path, title, seo = '', desc, body, ld = [], crumbs = [], js = []
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${h(full)}</title>
-<meta name="description" content="${h(desc)}">
+<meta name="description" content="${h(META[path] || clip(desc))}">
 ${noindex ? '<meta name="robots" content="noindex">\n' : '<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">\n'}${LIVE && !noindex ? `<link rel="canonical" href="${h(LIVE + path)}">\n<meta property="og:url" content="${h(LIVE + path)}">\n` : ''}<meta property="og:type" content="${kind}">${date ? `\n<meta property="article:published_time" content="${date}T00:00:00+09:00">` : ''}
 <meta property="og:site_name" content="작가의 창">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:title" content="${h(full)}">
-<meta property="og:description" content="${h(desc)}">
+<meta property="og:description" content="${h(META[path] || clip(desc))}">
 <meta property="og:image" content="${h(SHARE + image)}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#173B4B">
@@ -177,7 +193,7 @@ const face = (a, lazy = true) => a.photo
   ? `<span class="face${a.photoFull ? ' face-full' : ''}">${picture(a.photo, 880, 1101, a.photoAlt, { sizes: '(max-width: 680px) 360px, 480px', lazy })}</span>`
   : booksOf(a)[0] ? `<span class="face face-none">${cover(booksOf(a)[0], { lazy })}</span>` : ''; // 사진이 없으면 쓴 책을 보여 줌
 const stepList = `<ol class="steps">${steps.map((s) => `<li><h3>${h(s.name)}</h3><p>${h(s.text)}</p></li>`).join('')}</ol>`;
-const postRow = (p) => `<li><a href="@/community/${p.slug}/"><span class="post-type">${h(p.type)}</span><strong>${h(p.title)}</strong><span class="post-sum">${h(p.summary)}</span>${day(p.date)}</a></li>`;
+const postRow = (p) => `<li data-id="${p.slug}"><a href="@/community/${p.slug}/"><span class="post-type">${h(p.type)}</span><strong>${h(p.title)}</strong><span class="post-sum">${h(p.summary)}</span>${day(p.date)}</a></li>`;
 const RECRUIT = '모집 중', open = courses.some((c) => c.status === RECRUIT), APPLY = open ? '교육 신청하기' : '다음 과정 알림 신청';
 const courseRow = (c) => `<li><h4>${h(c.name)}</h4><p>${h(c.text)}</p><dl><div><dt>기간</dt><dd>${h(c.weeks)}</dd></div>${[['대상', c.target], ['일정', c.schedule], ['강사', c.teacher], ['수강료', c.price]].filter((x) => x[1]).map(([k, v]) => `<div><dt>${k}</dt><dd>${h(v)}</dd></div>`).join('')}</dl>${c.status && !/준비 중/.test(c.status) ? `<span class="soon">${h(c.status)}</span>` : ''}<a class="more" href="@/academy/apply/?course=${c.slug}">${c.status === RECRUIT ? '신청하기' : '알림 신청'}<span class="sr">: ${h(c.name)}</span></a></li>`;
 const head = (title, text, links = [], scene = '') => `<section class="page-head${scene ? ` head-${scene}` : ''}"><div class="wrap"><h1>${title}</h1><p>${text}</p>${links.length ? `<nav class="in-page" aria-label="이 페이지의 내용">${links.map(([u, t]) => `<a href="${u}">${t}</a>`).join('')}</nav>` : ''}</div></section>`;
@@ -198,6 +214,11 @@ const faqLd = (list) => ({ '@type': 'FAQPage', mainEntity: list.map(([q, x]) => 
 const longDesc = (summary, body) => { let t = summary; for (const l of body) { if (t.length >= 70) break; if (!/^(- |#)/.test(l)) t += ` ${l}`; } return t.length > 130 ? `${t.slice(0, 128).replace(/\s+\S*$/, '')}…` : t; };
 const FAQ_LD = { '@type': 'FAQPage', mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) };
 
+// 관리자가 쓰고 고치고 지우는 게시판: log(김유성 독서기록), notice(공지사항). 글은 Supabase 에, 미리 만든 글은 이 홈페이지 파일에 있음
+const BOARDS = { log: { home: 'challenge/log/', list: 'challenge/log/#board', root: 'challenge/log/', name: '김유성 독서기록', top: ['challenge/', '실행독서챌린지'] }, notice: { home: 'community/', list: 'community/#notice', root: 'community/notice/', name: '공지사항', top: ['community/', '커뮤니티'] } };
+const boardAt = (b, post = null) => (MEMBER_OPEN ? ` data-board="${b}" data-url="${h(MB.url)}" data-key="${h(MB.key)}" data-home="@/${BOARDS[b].home}" data-back="@/${BOARDS[b].list}" data-view="@/${BOARDS[b].root}view/" data-write="@/${BOARDS[b].root}write/" data-img="@/images/log/"${post === null ? '' : ` data-post="${post}"${b === 'log' ? ' data-login="@/login/"' : ''}`}` : '');
+const writeBtn = (b) => (MEMBER_OPEN ? `<a class="btn btn-main board-write" href="@/${BOARDS[b].root}write/" hidden>글쓰기</a>` : '');
+const SOURCE = { log: {}, notice: {} }; // 미리 만든 글을 고칠 때 글쓰기 화면이 불러오는 원래 내용
 const liveAt = (kind) => (MEMBER_OPEN ? `data-live="${kind}" data-url="${h(MB.url)}" data-key="${h(MB.key)}"` : ''); // 관리자가 올린 내용이 들어올 자리
 
 // ---------- 메인 ----------
@@ -341,7 +362,7 @@ authors.forEach((a) => page({
   path: `authors/${a.slug}/`, title: `${a.name} 작가`, seo: `${a.name} 작가 프로필, 저서와 이력`, desc: a.seo?.desc || `${a.role} ${a.name}. ${a.short}`, kind: 'profile', image: existsSync(join(ROOT, `images/share-${a.slug}.jpg`)) ? `images/share-${a.slug}.jpg` : a.photo ? `images/${a.photo}` : undefined, ld: [{ '@type': 'ProfilePage', '@id': `${SHARE}authors/${a.slug}/`, url: `${SHARE}authors/${a.slug}/`, name: `${a.name} 작가 프로필`, inLanguage: 'ko', dateModified: '$MOD', isPartOf: { '@id': ID('website') }, mainEntity: person(a) }, ...booksOf(a).map(bookLd), ...(a.faq ? [faqLd(a.faq)] : [])], crumbs: [['authors/', '작가 소개'], [`authors/${a.slug}/`, a.name]],
   body: `<section class="author-top"><div class="wrap split${a.photo ? ' split-photo' : ''}">${a.photo ? `${face(a, false)}<div>${authorName(a)}` : `<div>${authorName(a)}</div><div>`}${authorIntro(a)}${a.links.length ? `<div class="links">${a.links.map((l) => ext(l.url, l.name)).join('')}</div>` : ''}</div></div></section>
 ${a.profile ? authorMore(a.profile) : ''}
-<section class="sec${a.profile ? '' : ' sec-white'}"><div class="wrap"><h2>${h(a.name)} 작가의 책</h2><div class="books books-two">${booksOf(a).length === 1 ? `${bookCard(booksOf(a)[0])}${buyBox(booksOf(a)[0], 'h3')}` : booksOf(a).map((b) => `<div>${bookCard(b)}${buyBox(b, 'h3')}</div>`).join('\n') || empty('다음 책을 준비하고 있습니다', '')}</div>${a.profile?.coBooks ? `<h3 class="co-title">함께 쓴 책</h3><dl class="rows co-books">${a.profile.coBooks.map(([t, y, u]) => `<div><dt>${y}년</dt><dd>${ext(u, `『${t}』`)}</dd></div>`).join('')}</dl>` : ''}</div></section>
+<section class="sec${a.profile ? '' : ' sec-white'}"><div class="wrap"><h2>${h(a.name)} 작가의 책</h2><div class="books books-two">${booksOf(a).length === 1 ? `${bookCard(booksOf(a)[0])}${buyBox(booksOf(a)[0], 'h3')}` : booksOf(a).map((b) => `<div>${bookCard(b)}${buyBox(b, 'h3')}</div>`).join('\n') || empty('다음 책을 준비하고 있습니다', '')}</div>${a.profile?.coBooks ? `<h3 class="co-title">함께 쓴 책</h3><ul class="co-books">${a.profile.coBooks.map(([t, y, u, c]) => `<li><a href="${h(u)}" target="_blank" rel="noopener"><img src="@/images/${c}" alt="『${h(t)}』 표지" width="480" height="676" loading="lazy" decoding="async"><strong>${h(t)}</strong><span>${y}년 · 교보문고</span><span class="sr"> (새 창)</span></a></li>`).join('')}</ul>` : ''}</div></section>
 ${a.profile?.plans ? `<section class="sec sec-white"><div class="wrap split"><h2>앞으로 쓸 책</h2><div>${tickList(a.profile.plans)}<p class="small">집필 계획이며 제목과 내용은 바뀔 수 있습니다.</p></div></div></section>` : ''}
 ${a.faq ? `<section class="sec${a.profile?.plans ? '' : ' sec-white'}"><div class="wrap split"><h2>${h(a.name)} 작가에 대해 자주 묻는 질문</h2><div class="faq">${a.faq.map(([q, x]) => `<details><summary>${h(q)}</summary><p>${h(x)}</p></details>`).join('')}</div></div></section>` : ''}
 ${a.interview ? `<section class="sec"><div class="wrap split"><h2>작가 인터뷰</h2><p>${ext(a.interview, '인터뷰 읽기')}</p></div></section>` : ''}`,
@@ -376,24 +397,26 @@ page({
 
 // ---------- 커뮤니티 ----------
 const BOARD_OPEN = Boolean(site.boardEndpoint);
+const NOTICES = posts.filter((p) => p.type === '공지사항');
 const list = (t) => { const x = posts.filter((p) => p.type === t); return x.length ? `<ul class="posts">${x.map(postRow).join('')}</ul>` : empty('아직 올린 글이 없습니다', '새 소식이 생기면 이곳에서 알려드리겠습니다.'); };
 const faqGroups = [...new Set(faq.map((f) => f.group))];
 page({
-  path: 'community/', title: '커뮤니티', seo: '출판 이야기와 자주 묻는 질문', desc: '작가의 창 공지사항과 출판 이야기, 출판과 교육에 관해 자주 묻는 질문을 모았습니다.', js: ['js/live.js'], ld: [FAQ_LD], crumbs: [['community/', '커뮤니티']],
+  path: 'community/', title: '커뮤니티', seo: '출판 이야기와 자주 묻는 질문', desc: '작가의 창 공지사항과 출판 이야기, 출판과 교육에 관해 자주 묻는 질문을 모았습니다.', js: ['js/posts.js'], ld: [FAQ_LD], crumbs: [['community/', '커뮤니티']],
   body: `${head('커뮤니티', '작가의 창 소식과 책을 만드는 이야기를 나눕니다.', [['#notice', '공지사항'], ['#stories', '출판 이야기'], ['@/community/board/', '자유게시판'], ['#faq', '자주 묻는 질문'], ['#inquiry', '문의하기']])}
-<section class="sec" id="notice"><div class="wrap"><h2>공지사항</h2><ul class="posts live-posts" ${liveAt('notice')} hidden></ul>${list('공지사항')}</div></section>
+<section class="sec" id="notice"${boardAt('notice')}><div class="wrap"><div class="sec-head"><h2>공지사항</h2>${writeBtn('notice')}</div><ul class="posts" data-rows${NOTICES.length ? '' : ' hidden'}>${NOTICES.map(postRow).join('')}</ul><div data-rows-none${NOTICES.length ? ' hidden' : ''}>${empty('아직 올린 글이 없습니다', '새 소식이 생기면 이곳에서 알려드리겠습니다.')}</div></div></section>
 <section class="sec sec-white" id="stories"><div class="wrap"><h2>출판 이야기</h2>${list('출판 이야기')}</div></section>
 <section class="sec sec-white sec-join" id="board"><div class="wrap split"><h2>자유게시판</h2><div><p class="lead">책을 읽은 감상, 글을 쓰며 든 생각, 나누고 싶은 이야기를 자유롭게 적는 곳입니다.</p>${BOARD_OPEN ? '' : `<p>${soon('글쓰기 준비 중')}</p>`}<div class="btns"><a class="btn btn-main" href="@/community/board/">자유게시판 가기</a></div></div></div></section>
 <section class="sec" id="faq"><div class="wrap split"><h2>자주 묻는 질문</h2><div class="faq">${faqGroups.map((g) => `<h3>${h(g)}</h3>${faq.filter((f) => f.group === g).map((f) => `<details><summary>${h(f.q)}</summary><p>${h(f.a)}</p></details>`).join('')}`).join('')}</div></div></section>
 <section class="sec sec-white" id="inquiry"><div class="wrap split"><h2>문의하기</h2><div><p class="lead">출판과 관련한 문의는 상담 양식으로 남겨 주세요.</p><dl class="rows"><div><dt>이메일</dt><dd>${site.email ? `<a href="mailto:${h(site.email)}">${h(site.email)}</a>` : soon()}</dd></div></dl><div class="btns"><a class="btn btn-main" href="@/contact/">출판 상담 신청하기</a>${kakaoBtn()}</div></div></div></section>`,
 });
 const rich = (lines) => { let out = '', ul = false; for (const l of lines) { const li = l.startsWith('- '); if (li !== ul) { out += li ? '<ul>' : '</ul>'; ul = li; } out += li ? `<li>${h(l.slice(2))}</li>` : l.startsWith('### ') ? `<h3>${h(l.slice(4))}</h3>` : l.startsWith('## ') ? `<h2>${h(l.slice(3))}</h2>` : `<p>${h(l)}</p>`; } return out + (ul ? '</ul>' : ''); };
-const postPage = (p, draft) => page({
+const postPage = (p, draft) => { const notice = !draft && p.type === '공지사항'; page({
   path: `${draft ? 'drafts' : 'community'}/${p.slug}/`, noindex: draft, title: p.title, desc: longDesc(p.summary, p.body), kind: 'article', date: p.date, crumbs: [['community/', '커뮤니티'], [`community/${p.slug}/`, p.title]], image: p.image ? `images/${p.image}` : undefined,
   ld: [{ '@type': 'Article', headline: p.title, description: p.summary, datePublished: p.date, inLanguage: 'ko', author: orgRef, publisher: orgRef, mainEntityOfPage: `${SHARE}community/${p.slug}/`, image: `${SHARE}images/${p.image || 'share.jpg'}` }],
-  body: `${draft ? '<div class="wrap"><p class="notice notice-top"><strong>공개 전 초안입니다.</strong> 내 컴퓨터에서만 보입니다.</p></div>' : ''}<article class="article"><header><p class="back"><a href="@/community/#${p.type === '공지사항' ? 'notice' : 'stories'}">${h(p.type)}</a></p><h1>${h(p.title)}</h1>${day(p.date)}</header>${p.image ? `<img src="@/images/${h(p.image)}" alt="${h(p.imageAlt)}">` : ''}${rich(p.body)}${p.source ? ext(p.source.url, p.source.name) : ''}</article>
+  js: notice ? ['js/posts.js'] : [],
+  body: `${draft ? '<div class="wrap"><p class="notice notice-top"><strong>공개 전 초안입니다.</strong> 내 컴퓨터에서만 보입니다.</p></div>' : ''}<article class="article"${notice ? boardAt('notice', p.slug) : ''}><header><p class="back"><a href="@/community/#${p.type === '공지사항' ? 'notice' : 'stories'}">${h(p.type)}</a></p><h1>${h(p.title)}</h1><p class="log-meta">${day(p.date)}</p></header><div class="post-body">${p.image ? `<img src="@/images/${h(p.image)}" alt="${h(p.imageAlt)}">` : ''}${rich(p.body)}${p.source ? ext(p.source.url, p.source.name) : ''}</div></article>
 <section class="sec sec-white"><div class="wrap"><h2>다른 글</h2><ul class="posts">${posts.filter((x) => x !== p).slice(0, 3).map(postRow).join('')}</ul></div></section>`,
-});
+}); };
 posts.forEach((p) => postPage(p, false)); drafts.forEach((p) => postPage(p, true));
 
 // ---------- 실행독서챌린지 (content/challenge.json) ----------
@@ -450,16 +473,16 @@ if (new Set(LOGS.map((l) => l.slug)).size !== LOGS.length) fail('독서기록 �
 if (LOGS.length !== Object.keys(readings).length) fail('readings.json 에 목록에 없는 글이 있습니다.');
 const dot = (d) => `<time datetime="${d}">${d.replace(/-/g, '.')}</time>`, logHref = (e) => `@/challenge/log/${e.slug}/`;
 const entry = (e) => `<a href="${logHref(LOGS.find((l) => l.url === e.url))}">${h(e.title)}</a>`;
-const boardRow = (l, i) => `<li data-year="${l.date.slice(0, 4)}"><a href="${logHref(l)}"><span class="log-no">${LOGS.length - i}</span>${l.thumb ? `<img src="@/images/log/${l.thumb}" alt="" width="84" height="84" loading="lazy" decoding="async">` : '<span class="log-noimg" aria-hidden="true">영상</span>'}<strong>${h(l.title)}</strong><span class="log-book">${l.book ? `『${h(l.book)}』` : '독서 방법'}</span>${dot(l.date)}</a></li>`;
+const boardRow = (l, i) => `<li data-id="${l.slug}" data-year="${l.date.slice(0, 4)}"><a href="${logHref(l)}"><span class="log-no">${LOGS.length - i}</span>${l.thumb ? `<img src="@/images/log/${l.thumb}" alt="" width="84" height="84" loading="lazy" decoding="async">` : '<span class="log-noimg" aria-hidden="true">영상</span>'}<strong>${h(l.title)}</strong><span class="log-book">${l.book ? `『${h(l.book)}』` : '독서 방법'}</span>${dot(l.date)}</a></li>`;
 page({
-  path: 'challenge/log/', title: '김유성 독서기록', seo: '김유성 실행독서챌린지 독서기록', desc: `김유성 소장이 ${firstYear}년부터 한 달에 한 권씩 읽고 남긴 독서기록 ${allLogs}편을 게시판으로 모았습니다.`, js: ['js/log.js'], crumbs: [['challenge/', '실행독서챌린지'], ['challenge/log/', '김유성 독서기록']],
+  path: 'challenge/log/', title: '김유성 독서기록', seo: '김유성 실행독서챌린지 독서기록', desc: `김유성 소장이 ${firstYear}년부터 한 달에 한 권씩 읽고 남긴 독서기록 ${allLogs}편을 게시판으로 모았습니다.`, js: ['js/log.js', 'js/posts.js'], crumbs: [['challenge/', '실행독서챌린지'], ['challenge/log/', '김유성 독서기록']],
   body: `${head('김유성 독서기록', `${firstYear}년부터 읽은 책 ${C.logs.length}권, 독서기록 ${allLogs}편입니다.`, [['#board', '독서기록 게시판'], ['#books', '달마다 읽은 책']])}
-<section class="sec sec-white" id="board" tabindex="-1"><div class="wrap"><div class="board-head"><h2>독서기록 게시판</h2><p class="log-count" role="status">전체 ${allLogs}편</p></div>
+<section class="sec sec-white" id="board" tabindex="-1"${boardAt('log')}><div class="wrap"><div class="board-head"><h2>독서기록 게시판</h2><p class="log-count" role="status">전체 ${allLogs}편</p>${writeBtn('log')}</div>
 <form class="log-tool" role="search" hidden><label><span class="sr">독서기록 검색</span><input type="search" maxlength="40" placeholder="책 이름, 제목"></label><label><span class="sr">연도 고르기</span><select><option value="">모든 연도</option>${[...new Set(LOGS.map((l) => l.date.slice(0, 4)))].map((y) => `<option value="${y}">${y}년</option>`).join('')}</select></label></form>
-<ol class="log-list" data-log>${LOGS.map(boardRow).join('\n')}</ol><p class="board-state log-none" hidden>찾는 글이 없습니다. 다른 낱말로 찾아보세요.</p><nav class="log-pages" aria-label="게시판 쪽 이동" hidden></nav></div></section>
+<ol class="log-list" data-log data-rows>${LOGS.map(boardRow).join('\n')}</ol><p class="board-state log-none" hidden>찾는 글이 없습니다. 다른 낱말로 찾아보세요.</p><nav class="log-pages" aria-label="게시판 쪽 이동" hidden></nav></div></section>
 <section class="sec" id="books"><div class="wrap"><h2>달마다 읽은 책</h2><p class="shelf-help">책 이름을 누르면 그 달의 기록이 나옵니다.</p>
 ${years.map((y) => `<div class="split log-year" id="y${y}"><h3>${y}년</h3><div class="log-books">${C.logs.filter((l) => ym(l.month)[0] === y).map((l) => `<details><summary><span class="log-month">${ym(l.month)[1]}월</span><strong>${h(l.book)}</strong>${l.by ? `<span class="log-by">${h(l.by)}</span>` : ''}</summary><ul>${l.entries.map((e) => `<li>${entry(e)}</li>`).join('')}</ul></details>`).join('')}</div></div>`).join('\n')}
-<div class="split log-year"><h3>독서 방법</h3><ul class="ticks">${C.tips.map((e) => `<li>${entry(e)}</li>`).join('')}</ul></div></div></section>
+<div class="split log-year log-tips"><h3>독서 방법</h3><ul class="ticks">${C.tips.map((e) => `<li>${entry(e)}</li>`).join('')}</ul></div></div></section>
 ${closing('이번 달, 어떤 책을 읽고 싶으세요?', '한 달에 한 권, 함께 읽고 기록해 보세요.', '<a class="btn btn-light" href="@/challenge/#join">참가 안내 보기</a>')}`,
 });
 const chPage = (dir, name, x, others, row) => page({
@@ -487,11 +510,12 @@ const logBody = (l) => {
 };
 LOGS.forEach((l, i) => {
   const r = l.review, title = r ? r.title : l.title, scan = l.body.some((b) => b.scan), [y, m, d] = l.date.split('-').map(Number), side = (x, t) => (x ? `<a href="${logHref(x)}"><span>${t}</span><strong>${h(x.title)}</strong></a>` : '<span></span>');
+  SOURCE.log[l.slug] = { title, book: l.book, day: l.date, body: [...l.body, ...(r ? r.body : [])] };
   const desc = r ? r.summary : `김유성 소장이 ${y}년 ${m}월 ${d}일에 쓴 ${l.book ? `『${l.book}』 독서기록` : '독서 방법'}입니다. ${l.title}`;
   page({
-    path: `challenge/log/${l.slug}/`, title, desc, crumbs: [['challenge/', '실행독서챌린지'], ['challenge/log/', '김유성 독서기록'], [`challenge/log/${l.slug}/`, title]],
+    path: `challenge/log/${l.slug}/`, title, desc, js: ['js/talk.js', 'js/posts.js'], crumbs: [['challenge/', '실행독서챌린지'], ['challenge/log/', '김유성 독서기록'], [`challenge/log/${l.slug}/`, title]],
     ld: [{ '@type': 'Article', headline: title, description: desc, datePublished: l.date, inLanguage: 'ko', author: personRef(ceo), publisher: orgRef, image: l.body.find((b) => b.img) ? `${SHARE}images/log/${l.body.find((b) => b.img).img[0][0]}` : `${SHARE}images/share.jpg` }],
-    body: `<article class="article log-article"><header><p class="back"><a href="@/challenge/log/">김유성 독서기록</a></p><h1>${h(title)}</h1><p class="log-meta">${l.book ? `<span>『${h(l.book)}』</span>` : ''}${day(l.date)}</p></header>${scan ? '<p class="log-tip">글씨가 작으면 그림을 눌러 크게 볼 수 있습니다.</p>' : ''}${logBody(l)}<div class="links"><a class="more" href="@/challenge/log/">목록으로</a>${ext(l.url, '유쌤클래스에서 원문 보기')}</div><nav class="log-side" aria-label="이전 글과 다음 글">${side(LOGS[i + 1], '이전 글')}${side(LOGS[i - 1], '다음 글')}</nav></article>`,
+    body: `<article class="article log-article"${boardAt('log', l.slug)}><header><p class="back"><a href="@/challenge/log/">김유성 독서기록</a></p><h1>${h(title)}</h1><p class="log-meta">${l.book ? `<span>『${h(l.book)}』</span>` : ''}${day(l.date)}</p></header>${scan ? '<p class="log-tip">글씨가 작으면 그림을 눌러 크게 볼 수 있습니다.</p>' : ''}<div class="post-body">${logBody(l)}</div><div class="post-talk"></div><div class="links"><a class="more" href="@/challenge/log/">목록으로</a>${ext(l.url, '유쌤클래스에서 원문 보기')}</div><nav class="log-side" aria-label="이전 글과 다음 글">${side(LOGS[i + 1], '이전 글')}${side(LOGS[i - 1], '다음 글')}</nav></article>`,
   });
 });
 
@@ -547,7 +571,7 @@ const BOARD_FIELDS = [
   { n: 'agree', k: 'agree', req: 1, t: '이름(별명)과 글이 누구에게나 공개되며, 직접 지울 때까지 보관되는 데 동의합니다. <a href="@/privacy/" target="_blank" rel="noopener">개인정보처리방침<span class="sr"> (새 창)</span></a>', e: '글 공개에 동의해야 올릴 수 있습니다.' },
 ];
 page({
-  path: 'community/board/', title: '자유게시판', desc: '책을 읽은 감상과 글쓰기 이야기를 자유롭게 나누는 작가의 창 자유게시판입니다.', js: ['js/form.js', 'js/board.js'], noindex: !BOARD_OPEN, crumbs: [['community/', '커뮤니티'], ['community/board/', '자유게시판']],
+  path: 'community/board/', title: '자유게시판', desc: '책을 읽은 감상과 글쓰기 이야기를 자유롭게 나누는 작가의 창 자유게시판입니다.', js: ['js/form.js', 'js/talk.js', 'js/board.js'], noindex: !BOARD_OPEN, crumbs: [['community/', '커뮤니티'], ['community/board/', '자유게시판']],
   body: `${head('자유게시판', '책과 글쓰기, 일상의 생각까지 자유롭게 나눕니다.', [['#list', '글 목록'], ['#write', '글쓰기']])}
 <section class="sec sec-tight" id="list"><div class="wrap board" data-endpoint="${h(site.boardEndpoint || '')}" data-url="${h(MB.url)}" data-key="${h(MB.key)}" data-login="@/login/"><div class="board-head"><h2>글 목록</h2><a class="btn btn-main" href="#write">글쓰기</a></div>
 <p class="board-state" role="status" tabindex="-1">${BOARD_OPEN ? '글을 불러오는 중입니다.' : '게시판을 준비하고 있습니다. 문을 열면 이곳에 글이 올라옵니다.'}</p>
@@ -583,6 +607,20 @@ ${MEMBER_OPEN ? `<div><dt>개인정보 국외 이전</dt><dd>회원가입과 로
 <div><dt>시행일</dt><dd>${BOARD_OPEN ? '자유게시판은 2026년 12월 31일부터, ' + (MEMBER_OPEN ? '회원가입은 2027년 1월 1일부터, ' : '') + (OPEN ? '상담·투고·교육 신청은 2027년 1월 1일부터 적용합니다.' : '상담·투고·교육 신청은 온라인 접수를 시작하는 날부터 적용합니다.') : '온라인 접수나 자유게시판을 시작하는 날부터 적용합니다.'}</dd></div>
 </dl></div></section>`,
 });
+// ---------- 관리자가 쓴 글 보기와 글쓰기 ----------
+NOTICES.forEach((p) => { SOURCE.notice[p.slug] = { title: p.title, day: p.date, body: [...p.body, ...(p.source ? [p.source.url] : [])] }; });
+if (MEMBER_OPEN) for (const [b, x] of Object.entries(BOARDS)) {
+  const crumbs = (t, p) => [x.top, [b === 'log' ? x.home : 'community/', x.name], [`${x.root}${p}/`, t]];
+  page({ path: `${x.root}view/`, title: `${x.name} 글 보기`, desc: `작가의 창 ${x.name} 게시판에 올라온 글입니다.`, noindex: true, js: [...(b === 'log' ? ['js/talk.js'] : []), 'js/posts.js'], crumbs: crumbs('글 보기', 'view'),
+    body: `<article class="article log-article"${boardAt(b, '')}><header><p class="back"><a href="@/${x.list}">${x.name}</a></p><h1>글을 불러오는 중입니다.</h1><p class="log-meta"></p></header><div class="post-body"><noscript><p>글을 보려면 브라우저의 자바스크립트를 켜 주세요.</p></noscript></div><div class="post-talk"></div><div class="links"><a class="more" href="@/${x.list}">목록으로</a></div></article>` });
+  page({ path: `${x.root}write/`, title: `${x.name} 글쓰기`, desc: `작가의 창 관리자가 ${x.name} 글을 쓰는 페이지입니다.`, noindex: true, js: ['js/posts.js', 'js/write.js'], crumbs: crumbs('글쓰기', 'write'),
+    body: `<section class="article write-page"${boardAt(b)} data-source="@/data/posts.json"><header><p class="back"><a href="@/${x.list}">${x.name}</a></p><h1>글쓰기</h1></header><p class="write-wait" role="status">관리자인지 확인하는 중입니다.</p><p class="notice write-off" hidden>관리자만 글을 쓸 수 있습니다. 관리자 구글 계정으로 <a href="@/login/">로그인</a>해 주세요.</p>
+<form class="form" novalidate hidden><div class="field"><label>제목<input type="text" name="title" maxlength="150"></label></div>${b === 'log' ? '<div class="field"><label>책 이름<small>선택</small><input type="text" name="book" maxlength="100"></label></div>' : ''}<div class="field"><label>날짜<input type="date" name="day"></label></div>
+<div class="field"><label>내용<textarea name="text" rows="16" maxlength="60000"></textarea></label><p class="write-help">소제목은 줄 앞에 ## 을, 목록은 줄 앞에 - 를 붙입니다. 문단 사이는 한 줄 비웁니다. 유튜브 주소를 한 줄에 넣으면 영상 단추가 됩니다.</p></div>
+<div class="field"><label>사진 넣기<small>여러 장을 고를 수 있습니다</small><input type="file" name="files" accept="image/*" multiple></label><ul class="pic-strip" hidden></ul></div>
+<div class="btns"><button class="btn btn-main" type="submit">글 올리기</button><button class="btn preview" type="button">미리 보기</button></div><p class="form-msg" role="status"></p></form><div class="write-show" hidden><h2>미리 보기</h2><div></div></div></section>` });
+}
+
 // ---------- 회원과 관리자 ----------
 const SOCIAL = [['kakao', 'custom:kakao', '카카오로 시작하기', '<path fill="#191919" d="M12 3C6.5 3 2 6.5 2 10.8c0 2.8 1.9 5.2 4.7 6.6l-1 3.6c-.1.4.3.7.6.5l4.3-2.9 1.4.1c5.5 0 10-3.5 10-7.9S17.5 3 12 3z"/>'],
   ['naver', 'custom:naver', '네이버로 시작하기', '<path fill="#fff" d="M15.5 12.7 8.2 2.5H3v19h5.5V11.300l7.300 10.2H21v-19h-5.5z"/>'],
@@ -672,13 +710,14 @@ ${MEMBER_OPEN ? '<p data-view="wait" role="status">불러오는 중입니다.</p
 <div data-view="main" hidden><div class="board-head"><h2>관리</h2><button type="button" class="forgot" data-out>로그아웃</button></div>
 <div class="filters" role="group" aria-label="관리할 내용">${TABS.map(([k, t]) => `<button type="button" data-tab="${k}" aria-pressed="false">${t}</button>`).join('')}</div>
 <details class="write" hidden><summary>작가의 창 이름으로 글 쓰기</summary><form novalidate>${input('title', '제목', 'text', 'maxlength="80"')}<div class="field"><label>내용<textarea name="story" rows="6" maxlength="3000"></textarea></label></div><div class="field agree"><label><input type="checkbox" name="pin" checked><span>공지로 맨 위에 고정</span></label></div><button class="btn btn-main" type="submit">자유게시판에 올리기</button>${MSG}</form></details>
-<details class="write site-post" hidden><summary>홈페이지에 글 올리기</summary><form novalidate>
-<div class="field"><label>무엇을 올릴까요?<select name="kind"><option value="notice">공지사항 (커뮤니티에 보임)</option><option value="book">새 책 (도서 소개에 보임)</option><option value="course">교육 일정 (작가 아카데미에 보임)</option></select></label></div>
+<p class="site-links" hidden><a class="more" href="@/community/notice/write/">공지사항 쓰기</a> <a class="more" href="@/challenge/log/write/">독서기록 쓰기</a></p>
+<details class="write site-post" hidden><summary>새 책이나 교육 일정 올리기</summary><form novalidate>
+<div class="field"><label>무엇을 올릴까요?<select name="kind"><option value="book">새 책 (도서 소개에 보임)</option><option value="course">교육 일정 (작가 아카데미에 보임)</option></select></label></div>
 ${input('title', '제목 (책 제목, 과정 이름)', 'text', 'maxlength="100"')}
 <div class="field"><label>내용<textarea name="text" rows="6" maxlength="3000"></textarea></label></div>
 <div data-for="book">${input('by', '저자', 'text', 'maxlength="50"')}${input('publisher', '출판사', 'text', 'maxlength="50"')}<div class="field"><label>형식<select name="format"><option>전자책</option><option>종이책</option></select></label></div>${input('isbn', 'ISBN', 'text', 'maxlength="20"')}<div class="field"><label>표지 그림<input type="file" name="file" accept="image/*"></label><div class="cover-now"></div></div></div>
 <div data-for="course">${input('weeks', '기간', 'text', 'maxlength="50" placeholder="예: 4주"')}${input('schedule', '일정', 'text', 'maxlength="100" placeholder="예: 2027년 3월 6일부터 매주 토요일 오전 10시"')}${input('target', '대상', 'text', 'maxlength="100"')}${input('teacher', '강사', 'text', 'maxlength="50"')}${input('price', '수강료', 'text', 'maxlength="50"')}</div>
-<div data-for="notice book">${input('url', '연결할 주소', 'url', 'maxlength="500" placeholder="https://"', '선택')}</div>
+<div data-for="book">${input('url', '연결할 주소', 'url', 'maxlength="500" placeholder="https://"', '선택')}</div>
 <button class="btn btn-main" type="submit">홈페이지에 올리기</button>${MSG}</form></details>
 <p class="admin-note" role="status"></p>
 <form class="find"><label><span>이름, 이메일, 회원 구분 등</span> <input type="search" name="q" maxlength="100"></label><button class="btn" type="submit">찾기</button></form>
@@ -710,6 +749,7 @@ if (LIVE) {
 if (existsSync(join(ROOT, 'drafts'))) for (const d of readdirSync(join(ROOT, 'drafts'))) { const f = join(ROOT, 'drafts', d, 'index.html'); if (existsSync(f) && readFileSync(f, 'utf8').includes('공개 전 초안입니다')) { rmSync(f); if (!readdirSync(dirname(f)).length) rmdirSync(dirname(f)); } }
 const LOG = join(ROOT, 'content', '.pages');
 const before = existsSync(LOG) ? readFileSync(LOG, 'utf8').split('\n').filter(Boolean) : [];
+if (MEMBER_OPEN) out.set('data/posts.json', JSON.stringify(SOURCE)); // 미리 만든 글을 고칠 때 글쓰기 화면이 읽음
 for (const [f, html] of out) { mkdirSync(dirname(join(ROOT, f)), { recursive: true }); writeFileSync(join(ROOT, f), html); }
 // 이 프로그램이 전에 만든 페이지 가운데 내용이 없어진 것만 지움
 for (const f of before) {

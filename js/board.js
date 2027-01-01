@@ -18,22 +18,7 @@
     if (db) { const r = await db.rpc(name, body); if (r.error) throw r.error; return r.data; }
     const r = await fetch(`${board.dataset.url}/rest/v1/rpc/${name}`, { method: 'POST', headers: { apikey: board.dataset.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); if (!r.ok) throw new Error('comments'); return r.json();
   };
-  const talk = new Map();
-  function drawTalk(id, list) {
-    const t = talk.get(id); if (!t) return;
-    t.num.textContent = list.length ? ` 댓글 ${list.length}` : ''; t.list.replaceChildren(...list.map((c) => {
-      const li = el('li'), by = el('p', 'board-by', c.name); if (c.author) by.append(' ', badge()); by.append(` · ${new Date(c.created_at).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'medium', timeStyle: 'short' })}`);
-      li.append(by, el('p', 'talk-text', c.body)); if (c.mine) { const b = el('button', 'forgot', '댓글 지우기'); b.type = 'button'; b.addEventListener('click', async () => { b.disabled = true; try { await api('comment_remove', { p_id: c.id }); await loadTalk([id]); } catch { b.disabled = false; } }); li.append(b); } return li;
-    }));
-  }
-  async function loadTalk(ids) { if (!ids.length || !board.dataset.url) return; const all = await api('comments_of', { p_posts: ids }); ids.forEach((id) => drawTalk(id, all.filter((c) => c.post_id === id))); }
-  function talkBox(id, num) {
-    const box = el('div', 'talk'), ul = el('ul'); box.append(el('h3', '', '댓글'), ul); talk.set(id, { num, list: ul });
-    if (!db) { const a = el('a', 'more', '로그인하고 댓글 쓰기'); a.href = board.dataset.login; box.append(a); return box; }
-    const f = el('form'), lab = el('label', '', '댓글 쓰기 (이름과 댓글이 모두에게 보입니다)'), t = el('textarea'), b = el('button', 'btn', '댓글 올리기'), m = el('p', 'err'); t.rows = 2; t.maxLength = 500; b.type = 'submit'; m.setAttribute('role', 'alert'); lab.append(t); f.append(lab, b, m); f.noValidate = true;
-    f.addEventListener('submit', async (e) => { e.preventDefault(); const v = t.value.trim(); if (b.disabled) return; if (v.length < 2) { m.textContent = '두 글자 이상 적어 주세요.'; return; } if (wwPrivate.test(v)) { m.textContent = '개인정보를 지키려고 전화번호, 이메일, 주민등록번호가 있는 글은 올리지 않습니다. 지우고 다시 눌러 주세요.'; return; } b.disabled = true; m.textContent = ''; try { await api('comment_add', { p_post: id, p_body: v }); t.value = ''; await loadTalk([id]); } catch (x) { m.textContent = /links/.test(x.message) ? '인터넷 주소는 하나까지만 넣을 수 있습니다.' : /busy/.test(x.message) ? '잠시 뒤에 다시 써 주세요.' : '올리지 못했습니다. 내 정보에서 가입을 마쳤는지 확인해 주세요.'; } b.disabled = false; });
-    box.append(f); return box;
-  }
+  const talk = wwTalk({ api, db: () => db, login: board.dataset.login });
 
   function row(p) {
     const li = el('li'), box = el('details'), sum = el('summary'), body = el('div', 'board-body');
@@ -52,7 +37,7 @@
       } catch { msg.textContent = '삭제를 확인하지 못했습니다. 잠시 뒤 다시 해 주세요.'; }
       btn.disabled = false;
     });
-    body.append(el('p', '', p.story)); body.append(talkBox(p.id, num)); if (!p.notice && (!p.member || own.has(p.id))) body.append(form); // 공지는 관리자 페이지에서만 지움
+    body.append(el('p', '', p.story)); body.append(talk.box(p.id, num)); if (!p.notice && (!p.member || own.has(p.id))) body.append(form); // 공지는 관리자 페이지에서만 지움
     if (p.notice) li.className = 'pinned';
     box.append(sum, body); li.append(box);
     return li;
@@ -67,7 +52,7 @@
       if (!r.ok) throw new Error('rejected');
       const rows = r.posts.map(row);
       if (fresh) list.replaceChildren(...rows); else list.append(...rows);
-      loadTalk(r.posts.map((p) => p.id)).catch(() => {});
+      if (board.dataset.url) talk.load(r.posts.map((p) => p.id)).catch(() => {});
       if (r.posts.length) last = r.posts[r.posts.length - 1].id;
       list.hidden = !list.children.length; more.hidden = !r.more; more.textContent = '글 더 보기';
       say(list.children.length ? '' : '아직 올라온 글이 없습니다. 첫 글을 남겨 주세요.');

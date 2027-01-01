@@ -403,3 +403,74 @@ create trigger on_comment before insert on public.comments for each row execute 
 revoke execute on function public.board_list(text), public.board_post(text, text), public.board_pics_of(text, text), public.admin_board_pic(text, text, uuid, text), public.admin_board_save(text, text, text, text, date, jsonb, text), public.admin_board_remove(text, text), public.admin_board_back(text, text), public.comment_open() from public, anon, authenticated;
 grant execute on function public.board_list(text), public.board_post(text, text), public.board_pics_of(text, text) to anon, authenticated;
 grant execute on function public.admin_board_pic(text, text, uuid, text), public.admin_board_save(text, text, text, text, date, jsonb, text), public.admin_board_remove(text, text), public.admin_board_back(text, text) to authenticated;
+
+-- ===== 관리자 대시보드: 실시간 방문과 전체 현황 =====
+-- 방문 한 번이 한 줄. 이름, 이메일, IP 주소는 저장하지 않고, IP 는 지역을 찾는 순간에만 씀. 90일이 지나면 지움
+create table if not exists public.visit_sessions (
+  id uuid primary key, started timestamptz not null default now(), seen timestamptz not null default now(), path text not null, views integer not null default 1,
+  who text not null default '', device text not null, os text not null, browser text not null, screen text not null default '', place text not null default '', came text not null, again boolean not null default false
+);
+create index if not exists visit_sessions_started on public.visit_sessions (started); create index if not exists visit_sessions_seen on public.visit_sessions (seen);
+-- IP 대역별 지역. 비어 있으면 나라까지만 알 수 있음
+create table if not exists public.ip_regions (lo inet primary key, hi inet not null, place text not null);
+alter table public.visit_sessions enable row level security; alter table public.ip_regions enable row level security;
+revoke all on public.visit_sessions, public.ip_regions from anon, authenticated;
+
+create or replace function public.visit_place() returns text
+language plpgsql stable security definer set search_path = '' as $$
+declare h json; ip inet; r text;
+begin
+  h := nullif(current_setting('request.headers', true), '')::json;
+  begin ip := btrim(coalesce(h ->> 'cf-connecting-ip', split_part(h ->> 'x-forwarded-for', ',', 1)))::inet; exception when others then ip := null; end;
+  if ip is not null then
+    select case when ip <= x.hi then x.place end into r from (select hi, place from public.ip_regions where lo <= ip and family(lo) = family(ip) order by lo desc limit 1) x;
+  end if;
+  return coalesce(r, case when h ->> 'cf-ipcountry' ~ '^[A-Z]{2}$' then h ->> 'cf-ipcountry' else '' end);
+exception when others then return '';
+end $$;
+
+create or replace function public.visit_ping(p_id uuid, p_path text, p_new boolean, p_device text, p_os text, p_browser text, p_screen text, p_came text, p_again boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+declare w text := '';
+begin
+  if p_id is null or p_path is null or p_path !~ '^(/|/[a-z0-9/-]{1,80}/)$' or public.is_admin() then return; end if;
+  if auth.uid() is not null then select case when author_state = 'ok' then '출간 작가' when info ->> 'kind' = '출간 작가' then '작가 승인 대기' else coalesce(info ->> 'kind', '회원') end into w from public.profiles where id = auth.uid() and agreed_at is not null; end if;
+  update public.visit_sessions set seen = now(), path = p_path, views = least(views + case when p_new then 1 else 0 end, 9999), who = coalesce(nullif(w, ''), who) where id = p_id and started > now() - interval '1 day';
+  if found then return; end if;
+  if p_device not in ('스마트폰', '태블릿', 'PC') or p_os not in ('안드로이드', '아이폰·아이패드', '윈도우', '맥', '리눅스', '기타') or p_browser not in ('크롬', '사파리', '엣지', '삼성 인터넷', '네이버 앱', '카카오톡', '인스타그램', '페이스북', '웨일', '파이어폭스', '기타')
+    or p_came not in ('직접 방문', '네이버', '구글', '다음', '카카오톡', '인스타그램', '페이스북', '유튜브', '유쌤클래스', 'AI 검색', '다른 사이트') or p_screen !~ '^[0-9]{2,5}x[0-9]{2,5}$' then return; end if;
+  if (select count(*) from public.visit_sessions where started > now() - interval '1 minute') >= 200 or (select count(*) from public.visit_sessions where started > now() - interval '1 day') >= 20000 then return; end if;
+  insert into public.visit_sessions (id, path, who, device, os, browser, screen, place, came, again) values (p_id, p_path, coalesce(w, ''), p_device, p_os, p_browser, p_screen, public.visit_place(), p_came, coalesce(p_again, false)) on conflict (id) do nothing;
+  if random() < 0.02 then delete from public.visit_sessions where started < now() - interval '90 days'; end if;
+end $$;
+
+-- 지금 보고 있는 사람: 최근 100초 안에 신호를 보낸 화면
+create or replace function public.admin_live() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare d timestamptz := date_trunc('day', now() at time zone 'Asia/Seoul') at time zone 'Asia/Seoul';
+begin
+  if not public.is_admin() then raise exception 'not allowed'; end if;
+  return jsonb_build_object(
+    'now', (select count(*) from public.visit_sessions where seen > now() - interval '100 seconds'),
+    'today', (select count(*) from public.visit_sessions where started >= d), 'views', (select coalesce(sum(views), 0) from public.visit_sessions where started >= d),
+    'list', (select coalesce(jsonb_agg(to_jsonb(x) order by x.seen desc), '[]') from (select started, seen, seen > now() - interval '100 seconds' as live, path, views, who, device, os, browser, screen, place, came, again from public.visit_sessions where started >= d or seen > now() - interval '100 seconds' order by seen desc limit 100) x));
+end $$;
+create or replace function public.admin_dash(p_days integer default 1) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare t date := (now() at time zone 'Asia/Seoul')::date; f timestamptz := (t - least(greatest(p_days, 1), 90) + 1)::timestamp at time zone 'Asia/Seoul'; d timestamptz := t::timestamp at time zone 'Asia/Seoul';
+begin
+  if not public.is_admin() then raise exception 'not allowed'; end if;
+  return jsonb_build_object(
+    'groups', (select coalesce(jsonb_object_agg(k, v), '{}') from (select k, jsonb_agg(jsonb_build_array(name, n) order by n desc) v from (
+        select g.k, g.name, count(*) n from public.visit_sessions s cross join lateral (values ('device', s.device), ('place', s.place), ('who', s.who), ('came', s.came), ('browser', s.browser), ('os', s.os), ('again', s.again::text)) g(k, name) where s.started >= f group by g.k, g.name) a group by k) b),
+    'hours', (select coalesce(jsonb_object_agg(h, n), '{}') from (select extract(hour from started at time zone 'Asia/Seoul')::int h, count(*) n from public.visit_sessions where started >= f group by 1) a),
+    'days', (select coalesce(jsonb_agg(jsonb_build_object('day', day, 'visit', v, 'view', w) order by day), '[]') from (select day, sum(n) filter (where path = 'visit') v, sum(n) filter (where path like '/%') w from public.visits where day > t - 30 group by day) a),
+    'members', (select count(*) from public.profiles where agreed_at is not null), 'joined', (select count(*) from public.profiles where agreed_at >= d), 'week', (select count(*) from public.profiles where agreed_at >= d - interval '6 days'),
+    'wait', (select count(*) from public.profiles where author_state = 'wait'), 'kinds', (select coalesce(jsonb_agg(jsonb_build_array(k, n) order by n desc), '[]') from (select coalesce(info ->> 'kind', '구분 없음') k, count(*) n from public.profiles where agreed_at is not null group by 1) a),
+    'newest', (select coalesce(jsonb_agg(to_jsonb(x) order by x.at desc), '[]') from (select name, coalesce(info ->> 'kind', '') as kind, agreed_at as at from public.profiles where agreed_at is not null order by agreed_at desc limit 5) x),
+    'talks', (select coalesce(jsonb_agg(to_jsonb(x) order by x.at desc), '[]') from (select p.name, c.body, c.post_id as post, c.created_at as at from public.comments c join public.profiles p on p.id = c.user_id order by c.created_at desc limit 5) x),
+    'talk_week', (select count(*) from public.comments where created_at >= d - interval '6 days'));
+end $$;
+revoke execute on function public.visit_place(), public.visit_ping(uuid, text, boolean, text, text, text, text, text, boolean), public.admin_live(), public.admin_dash(integer) from public, anon, authenticated;
+grant execute on function public.visit_ping(uuid, text, boolean, text, text, text, text, text, boolean) to anon, authenticated;
+grant execute on function public.admin_live(), public.admin_dash(integer) to authenticated;

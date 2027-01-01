@@ -53,7 +53,7 @@ const modOf = (path, text) => { const hash = createHash('sha1').update(text).dig
 const h = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const day = (d) => { const [y, m, n] = d.split('-').map(Number); return `<time datetime="${d}">${y}년 ${m}월 ${n}일</time>`; };
 const ver = (f) => createHash('sha1').update(readFileSync(join(ROOT, f))).digest('hex').slice(0, 8);
-const V = Object.fromEntries(['css/site.css', 'js/site.js', 'js/slides.js', 'js/form.js', 'js/board.js', 'js/member.js', 'js/admin.js', 'js/my.js', 'js/live.js', 'js/log.js', 'js/talk.js', 'js/posts.js', 'js/write.js', 'js/html.js'].map((f) => [f, `${f}?v=${ver(f)}`]));
+const V = Object.fromEntries(['css/site.css', 'js/site.js', 'js/slides.js', 'js/form.js', 'js/board.js', 'js/member.js', 'js/admin.js', 'js/my.js', 'js/live.js', 'js/log.js', 'js/talk.js', 'js/posts.js', 'js/write.js', 'js/html.js', 'js/dash.js'].map((f) => [f, `${f}?v=${ver(f)}`]));
 // 이미지: 작은 파일이 있고 원본이 그대로일 때만 작은 파일을 씀. 원본을 바꾸면 자동으로 원본을 보여 줌
 const SMALL = existsSync(join(ROOT, 'images/small/list.json')) ? JSON.parse(readFileSync(join(ROOT, 'images/small/list.json'), 'utf8')) : {};
 function picture(f, w, ht, alt, { sizes = '', lazy = true } = {}) {
@@ -596,9 +596,9 @@ page({
   path: 'privacy/', title: '개인정보처리방침', desc: '작가의 창 출판사가 상담, 투고, 교육 신청에서 받는 개인정보와 보관 기간, 이용자의 권리를 안내합니다.', crumbs: [['privacy/', '개인정보처리방침']],
   body: `${head('개인정보처리방침', '작가의 창 출판사는 필요한 정보만 받고, 정한 기간이 지나면 지웁니다.')}
 <section class="sec sec-tight"><div class="wrap"><dl class="rows policy">
-<div><dt>받는 정보</dt><dd>공통: 이름, 이메일 또는 전화번호<br>출판 상담: 지금 단계, 관심 있는 서비스(선택), 쓰고 싶은 이야기<br>원고 투고: 작품 제목, 분야, 원고 상태, 작품 소개, 원고 일부(선택)<br>교육 신청: 관심 과정, 글쓰기 경험, 궁금한 점(선택)<br>자유게시판: 이름 또는 별명, 제목, 내용, 삭제 비밀번호(알아볼 수 없게 바꿔 저장)${MEMBER_OPEN ? '<br>회원: 이름(별명), 회원 구분, 이메일, 가입 방법, 가입과 로그인 시각, 직접 올린 프로필 사진(선택), 출간 작가의 책 제목·ISBN·저자 이름·출판사(작가 확인용), 신청 내역과 진행 상황, 관심 도서, 독서 기록, 게시판 댓글<br>방문 통계: 날짜와 페이지별 방문 수(누가 방문했는지 알 수 있는 정보와 쿠키는 쓰지 않음)' + [["email", "비밀번호(이메일 가입, 알아볼 수 없게 바꿔 저장)"], ["google", "구글이 보내는 프로필 사진 주소와 회원 번호"], ["kakao", "카카오가 보내는 프로필 사진 주소와 회원 번호"], ["naver", "네이버 회원 번호와 이름"]].filter(([k]) => MB.on.includes(k)).map(([, t]) => `, ${t}`).join('') + '' : ''}</dd></div>
+<div><dt>받는 정보</dt><dd>공통: 이름, 이메일 또는 전화번호<br>출판 상담: 지금 단계, 관심 있는 서비스(선택), 쓰고 싶은 이야기<br>원고 투고: 작품 제목, 분야, 원고 상태, 작품 소개, 원고 일부(선택)<br>교육 신청: 관심 과정, 글쓰기 경험, 궁금한 점(선택)<br>자유게시판: 이름 또는 별명, 제목, 내용, 삭제 비밀번호(알아볼 수 없게 바꿔 저장)${MEMBER_OPEN ? '<br>회원: 이름(별명), 회원 구분, 이메일, 가입 방법, 가입과 로그인 시각, 직접 올린 프로필 사진(선택), 출간 작가의 책 제목·ISBN·저자 이름·출판사(작가 확인용), 신청 내역과 진행 상황, 관심 도서, 독서 기록, 게시판 댓글<br>방문 통계: 날짜와 페이지별 방문 수, 방문할 때마다 새로 만드는 임의의 번호, 방문 시각, 본 페이지, 기기 종류와 화면 크기, 브라우저, 들어온 곳, 대략의 지역, 회원 구분(이름, 이메일, IP 주소는 저장하지 않음. 지역은 접속한 순간 IP 주소로 찾고 IP 주소는 남기지 않음. 쿠키 대신 브라우저 저장소에 방문한 적이 있는지만 표시함)' + [["email", "비밀번호(이메일 가입, 알아볼 수 없게 바꿔 저장)"], ["google", "구글이 보내는 프로필 사진 주소와 회원 번호"], ["kakao", "카카오가 보내는 프로필 사진 주소와 회원 번호"], ["naver", "네이버 회원 번호와 이름"]].filter(([k]) => MB.on.includes(k)).map(([, t]) => `, ${t}`).join('') + '' : ''}</dd></div>
 <div><dt>이용 목적</dt><dd>상담 답변, 투고 검토와 답변, 신청한 교육의 안내에만 사용합니다. 자유게시판의 이름(별명), 제목, 내용, 작성 시각은 홈페이지에 공개합니다.${MEMBER_OPEN ? ' 회원이 쓴 댓글은 이름(별명), 작가 표시와 함께 공개합니다.' : ''}${MEMBER_OPEN ? ' 회원 정보는 본인 확인과 회원 관리에 사용하고, 따로 동의한 선택 정보는 출판 상담과 교육 안내에 참고합니다. 만 14세 미만은 가입할 수 없습니다.' : ''}</dd></div>
-<div><dt>보관 기간</dt><dd>상담, 투고 검토, 교육 안내가 끝난 뒤 1년 동안 보관하고 지웁니다. 그 전에 삭제를 요청하면 바로 지웁니다. 자유게시판 글은 쓴 사람이 지우거나 삭제를 요청할 때까지 보관합니다.${MEMBER_OPEN ? ' 회원 정보는 탈퇴하면 바로 지웁니다. 선택 정보는 내 정보에서 동의를 거두면 바로 지웁니다. 회원의 신청 내역, 관심 도서, 독서 기록, 댓글도 탈퇴하면 함께 지웁니다.' : ''}</dd></div>
+<div><dt>보관 기간</dt><dd>상담, 투고 검토, 교육 안내가 끝난 뒤 1년 동안 보관하고 지웁니다. 그 전에 삭제를 요청하면 바로 지웁니다. 자유게시판 글은 쓴 사람이 지우거나 삭제를 요청할 때까지 보관합니다.${MEMBER_OPEN ? ' 회원 정보는 탈퇴하면 바로 지웁니다. 선택 정보는 내 정보에서 동의를 거두면 바로 지웁니다. 회원의 신청 내역, 관심 도서, 독서 기록, 댓글도 탈퇴하면 함께 지웁니다.' : ''}${MEMBER_OPEN ? ' 방문 통계 가운데 방문할 때마다 남기는 기록은 90일 동안 보관하고 지웁니다.' : ''}</dd></div>
 <div><dt>이용하는 외부 서비스</dt><dd>신청 내용과 게시판 글은 Google의 스프레드시트와 이메일 서비스에 저장되며, Google의 해외 서버에서 처리될 수 있습니다.${MEMBER_OPEN ? ' 회원 정보는 Supabase Pte. Ltd.(싱가포르 회사)에 맡겨 서울 지역 서버에 저장합니다.' + (MB.on.includes('email') ? ' 가입 확인과 비밀번호 변경 메일은 네이버 메일로 보냅니다.' : '') : ''} 홈페이지는 GitHub Pages로 제공하고 글꼴은 jsDelivr와 Google Fonts에서 불러오므로, 접속할 때 IP 주소 같은 접속 정보가 이 서비스들에 전달됩니다.</dd></div>
 ${MEMBER_OPEN ? `<div><dt>개인정보 국외 이전</dt><dd>회원가입과 로그인 기능을 운영하려고 외국 회사에 처리를 맡깁니다.<br>받는 곳: Supabase Pte. Ltd. (privacy@supabase.com)<br>국가: 싱가포르, 미국(기술 지원을 맡은 계열사 Supabase, Inc.)<br>항목: 위의 회원 정보<br>시기와 방법: 가입하거나 로그인할 때, 회원 정보를 고칠 때 암호화된 통신으로 전송<br>목적: 회원 정보 보관과 로그인 처리<br>보관 기간: 회원 탈퇴 또는 위탁 계약이 끝날 때까지<br>거부 방법: 가입하지 않거나 탈퇴하면 이전되지 않습니다. 이 경우 회원 기능은 쓸 수 없지만 홈페이지는 그대로 볼 수 있습니다.</dd></div>` : ''}
 <div><dt>보호 조치</dt><dd>모든 내용은 암호화된 통신으로 주고받습니다. 신청 내용은 출판사만 볼 수 있는 문서에 보관하고, 알림 메일에는 이름과 연락처를 적지 않습니다.${MEMBER_OPEN ? ' 회원 정보는 본인과 관리자만 볼 수 있으며, 관리자인지는 서버에서 매번 확인합니다. 비밀번호는 알아볼 수 없게 바꿔 저장합니다.' : ''} 자유게시판에는 전화번호와 이메일, 주민등록번호가 들어간 글을 올릴 수 없습니다.</dd></div>
@@ -700,16 +700,32 @@ memberPage('account', '내 정보', '작가의 창 회원 정보를 확인하고
 <form class="repass" novalidate hidden><h2>비밀번호 바꾸기</h2>${input('password', '새 비밀번호', 'password', 'maxlength="72" autocomplete="new-password"', '8자 이상')}<button class="btn" type="submit">비밀번호 바꾸기</button>${MSG}</form>${leave}</div>
 ${bookBox}
 <div data-view="bye" tabindex="-1" hidden><p class="lead">탈퇴했습니다. 회원 정보를 지웠습니다.</p><a class="more" href="@/">홈으로 가기</a></div>`);
-const TABS = [['members', '회원'], ['authors', '작가 승인'], ['출판상담', '출판 상담'], ['원고투고', '원고 투고'], ['교육신청', '교육 신청'], ['자유게시판', '자유게시판'], ['posts', '홈페이지 글 올리기'], ['stats', '방문 통계']];
+const TABS = [['dash', '대시보드'], ['members', '회원'], ['authors', '작가 승인'], ['출판상담', '출판 상담'], ['원고투고', '원고 투고'], ['교육신청', '교육 신청'], ['자유게시판', '자유게시판'], ['posts', '홈페이지 글 올리기'], ['stats', '방문 통계']];
 const PAGE_NAMES = () => JSON.stringify(Object.fromEntries([...files.values()].filter((v) => !v.noindex).map((v) => [`/${v.path}`, v.path === '' ? '첫 화면' : v.title.replace(/ \([^)]*\)$/, '')])));
-page({ path: 'admin/', title: '관리자', desc: '작가의 창 관리자 페이지입니다.', noindex: true, js: ['js/admin.js'], lib: MEMBER_OPEN,
+const DASH = (() => {
+  const card = (k, t, go, sub = '', cls = '') => `<${go ? `button type="button" data-go="${go}"` : 'div'} class="dash-card${cls}"><span>${t}</span><strong data-k="${k}">-</strong><small${sub.startsWith('@') ? ` data-k="${sub.slice(1)}"` : ''}>${sub.startsWith('@') ? '' : sub}</small></${go ? 'button' : 'div'}>`;
+  const panel = (cls, t, inner, size = '') => `<section class="dash-panel${size}"><h3>${t}</h3>${inner || `<div class="${cls}"></div>`}</section>`;
+  return `<div class="dash" hidden><p class="notice dash-warn" role="alert" hidden></p>
+<div class="dash-cards">${card('now', '<i class="dash-dot" aria-hidden="true"></i>지금 보고 있는 사람', '', '20초마다 새로 셉니다', ' dash-main')}${card('today', '오늘 방문', '', '자정부터 지금까지')}${card('views', '오늘 본 페이지', '', '방문한 사람이 연 페이지')}${card('members', '회원', 'members', '@joined')}${card('wait', '작가 승인 대기', 'authors', '누르면 승인 화면으로')}</div>
+<div class="dash-grid">${panel('', '지금 보고 있는 사람', '<ul class="dash-live"></ul><p class="dash-at" data-k="at"></p>', ' dash-wide')}${panel('', '들어온 신청과 글', `<ul class="dash-todo">${[['출판상담', '출판 상담'], ['원고투고', '원고 투고'], ['교육신청', '교육 신청'], ['자유게시판', '자유게시판 글']].map(([k, t]) => `<li><button type="button" data-go="${k}"><span>${t}</span><b data-k="f-${k}">…</b></button></li>`).join('')}</ul>`)}</div>
+<div class="dash-head"><h3>방문한 사람</h3><div class="filters" role="group" aria-label="기간">${[[1, '오늘'], [7, '최근 7일'], [30, '최근 30일']].map(([d, t]) => `<button type="button" data-days="${d}" aria-pressed="${d === 1}">${t}</button>`).join('')}</div></div>
+<div class="dash-grid dash-three">${panel('d-device', '어떤 기기로')}${panel('d-place', '어느 지역에서')}${panel('d-who', '어떤 사람이')}${panel('d-came', '어디를 거쳐서')}${panel('d-again', '처음 온 사람, 다시 온 사람')}${panel('d-soft', '어떤 앱으로')}${panel('d-hours', '몇 시에', '', ' dash-full')}</div>
+${panel('', '오늘 방문한 사람', '<p class="dash-none dash-visits-none">아직 오늘 방문한 사람이 없습니다.</p><div class="dash-visits-box" tabindex="0" role="region" aria-label="오늘 방문한 사람 표" hidden><table><thead><tr><th>들어온 때</th><th>누구</th><th>지역</th><th>기기</th><th>화면</th><th>들어온 곳</th><th>마지막 페이지</th></tr></thead><tbody class="dash-visits"></tbody></table></div><p class="dash-at">최근 100명까지 보입니다. 이름과 IP 주소는 저장하지 않습니다.</p>')}
+${panel('d-days', '최근 30일 방문')}
+<div class="dash-grid dash-three">${panel('', '최근 신청', '<ul class="dash-lines d-forms"><li class="dash-none">불러오는 중입니다.</li></ul>')}${panel('', '새 회원', '<ul class="dash-lines d-newest"></ul>')}${panel('', '최근 댓글', '<ul class="dash-lines d-talks"></ul>')}</div>
+<section class="dash-panel"><h3>바로 가기</h3><p class="dash-links"><a class="btn" href="@/community/notice/write/">공지사항 쓰기</a><a class="btn" href="@/challenge/log/write/">독서기록 쓰기</a><a class="btn" href="@/community/board/">자유게시판 보기</a><a class="btn" href="@/">홈페이지 보기</a></p></section></div>`;
+})();
+page({ path: 'admin/', title: '관리자', desc: '작가의 창 관리자 페이지입니다.', noindex: true, bodyClass: 'admin-page', js: ['js/dash.js', 'js/admin.js'], lib: MEMBER_OPEN,
   body: `${head('관리자', '회원과 신청 내용, 자유게시판을 관리합니다.')}
-<section class="sec sec-tight"><div class="wrap" data-admin data-url="${h(MB.url)}" data-key="${h(MB.key)}" data-sheet="${h(site.boardEndpoint)}" data-pages="${h(PAGE_NAMES())}">
+<section class="sec sec-tight"><div class="wrap" data-admin data-url="${h(MB.url)}" data-key="${h(MB.key)}" data-sheet="${h(site.boardEndpoint)}" data-pages="${h(PAGE_NAMES())}" data-log="@/challenge/log/">
 ${MEMBER_OPEN ? '<p data-view="wait" role="status">불러오는 중입니다.</p>' : '<p class="notice form-off"><strong>관리자 페이지를 준비하고 있습니다.</strong> 회원 기능을 연결하면 쓸 수 있습니다.</p>'}
 <div data-view="out" class="member"${MEMBER_OPEN ? ' hidden' : ''}><p class="lead">관리자 구글 계정으로 로그인해 주세요.</p>${socials(['google'])}</div>
 <div data-view="no" hidden><p class="lead">관리자 계정이 아닙니다.</p><p>관리자로 정한 구글 계정으로만 들어올 수 있습니다.</p><button type="button" class="btn" data-out>다른 계정으로 로그인</button></div>
-<div data-view="main" hidden><div class="board-head"><h2>관리</h2><button type="button" class="forgot" data-out>로그아웃</button></div>
-<div class="filters" role="group" aria-label="관리할 내용">${TABS.map(([k, t]) => `<button type="button" data-tab="${k}" aria-pressed="false">${t}</button>`).join('')}</div>
+<div data-view="main" class="admin-main" hidden>
+<div class="admin-side" role="group" aria-label="관리할 내용">${TABS.map(([k, t]) => `<button type="button" data-tab="${k}" data-name="${t}" aria-pressed="false">${t}</button>`).join('')}<button type="button" class="admin-out" data-out>로그아웃</button></div>
+<div class="admin-body"><h2 class="admin-title">대시보드</h2>
+${DASH}
+<div class="admin-work" hidden>
 <details class="write" hidden><summary>작가의 창 이름으로 글 쓰기</summary><form novalidate>${input('title', '제목', 'text', 'maxlength="80"')}<div class="field"><label>내용<textarea name="story" rows="6" maxlength="3000"></textarea></label></div><div class="field agree"><label><input type="checkbox" name="pin" checked><span>공지로 맨 위에 고정</span></label></div><button class="btn btn-main" type="submit">자유게시판에 올리기</button>${MSG}</form></details>
 <p class="site-links" hidden><a class="more" href="@/community/notice/write/">공지사항 쓰기</a> <a class="more" href="@/challenge/log/write/">독서기록 쓰기</a></p>
 <details class="write site-post" hidden><summary>새 책이나 교육 일정 올리기</summary><form novalidate>
@@ -722,7 +738,7 @@ ${input('title', '제목 (책 제목, 과정 이름)', 'text', 'maxlength="100"'
 <button class="btn btn-main" type="submit">홈페이지에 올리기</button>${MSG}</form></details>
 <p class="admin-note" role="status"></p>
 <form class="find"><label><span>이름, 이메일, 회원 구분 등</span> <input type="search" name="q" maxlength="100"></label><button class="btn" type="submit">찾기</button></form>
-<p class="count" role="status"></p><p class="board-state" role="status"></p><ul class="board-list" hidden></ul><button type="button" class="btn board-more" hidden>더 보기</button><div class="stats" hidden></div></div>
+<p class="count" role="status"></p><p class="board-state" role="status"></p><ul class="board-list" hidden></ul><button type="button" class="btn board-more" hidden>더 보기</button><div class="stats" hidden></div></div></div></div>
 <div data-view="fail" hidden><p class="lead">화면을 불러오지 못했습니다.</p><p>인터넷 연결을 확인하고 새로 고쳐 주세요. 관리자 페이지는 공개된 홈페이지 주소에서만 열립니다.</p></div>
 </div></section>` });
 

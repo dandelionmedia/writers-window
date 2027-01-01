@@ -115,10 +115,28 @@ window.wwRich = (text) => {
 
 // 방문 통계: 페이지 주소와 숫자만 보냄. 쿠키와 IP 주소를 쓰지 않으며, 관리자와 검색 로봇은 세지 않음
 const hit = (p) => { try { fetch(`${out.dataset.url}/rest/v1/rpc/hit`, { method: 'POST', keepalive: true, headers: { apikey: out.dataset.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_path: p }) }).catch(() => {}); } catch { /* 세지 않음 */ } };
+// 지금 보고 있는 사람 수와 기기, 들어온 곳: 이름과 IP 주소는 저장하지 않음. 번호는 이 탭을 닫으면 사라짐
+const device = () => {
+  const u = navigator.userAgent, ipad = /iPad/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1), has = (list) => list.find(([r]) => r.test(u))?.[1] || '기타';
+  return { p_device: ipad || /Tablet/i.test(u) || (/Android/.test(u) && !/Mobile/.test(u)) ? '태블릿' : /Mobi|iPhone|Android/.test(u) ? '스마트폰' : 'PC',
+    p_os: ipad ? '아이폰·아이패드' : has([[/iPhone|iPod/, '아이폰·아이패드'], [/Android/, '안드로이드'], [/Windows/, '윈도우'], [/Macintosh/, '맥'], [/Linux|CrOS/, '리눅스']]),
+    p_browser: has([[/KAKAOTALK/i, '카카오톡'], [/NAVER\(/, '네이버 앱'], [/Instagram/, '인스타그램'], [/FBAN|FBAV/, '페이스북'], [/Whale/, '웨일'], [/SamsungBrowser/, '삼성 인터넷'], [/Edg/, '엣지'], [/Firefox|FxiOS/, '파이어폭스'], [/Chrome|CriOS/, '크롬'], [/Safari/, '사파리']]), p_screen: `${screen.width}x${screen.height}` };
+};
+const cameFrom = (h) => !h || h === location.hostname ? '직접 방문' : [[/(^|\.)naver\.com$|naver\.me$/, '네이버'], [/(chatgpt|openai|perplexity|claude)\.(com|ai)$|gemini\.google\.com$|copilot\.microsoft\.com$/, 'AI 검색'], [/(^|\.)google\./, '구글'], [/(^|\.)daum\.net$/, '다음'], [/kakao\.com$/, '카카오톡'], [/instagram\.com$/, '인스타그램'], [/facebook\.com$/, '페이스북'], [/youtube\.com$|youtu\.be$/, '유튜브'], [/yussamclass\.(com|tistory\.com)$|yuseongkim\.com$/, '유쌤클래스']].find(([r]) => r.test(h))?.[1] || '다른 사이트';
+const beat = (here) => {
+  const today = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); let v = null, token = ''; try { v = JSON.parse(sessionStorage.getItem('ww-visit')); } catch { /* 새로 만듦 */ }
+  const fresh = () => { let host = '', again = false; try { host = new URL(document.referrer).hostname; } catch { /* 바로 들어옴 */ } try { again = !!localStorage.getItem('ww-been'); localStorage.setItem('ww-been', '1'); } catch { /* 모름 */ } v = { id: crypto.randomUUID(), day: today(), came: cameFrom(host), again }; try { sessionStorage.setItem('ww-visit', JSON.stringify(v)); } catch { /* 이 화면에서만 씀 */ } };
+  const send = (isNew) => {
+    if (!v?.id || v.day !== today()) { fresh(); isNew = true; } // 날이 바뀌면 새 방문
+    try { const s = JSON.parse(localStorage.getItem('ww-auth')); token = s?.expires_at > Date.now() / 1000 + 30 ? s.access_token : ''; } catch { token = ''; }
+    fetch(`${out.dataset.url}/rest/v1/rpc/visit_ping`, { method: 'POST', keepalive: true, headers: { apikey: out.dataset.key, 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ p_id: v.id, p_path: here, p_new: isNew, p_came: v.came, p_again: v.again, ...device() }) }).then((r) => { if (r.status === 404) clearInterval(timer); }).catch(() => {});
+  };
+  let timer = 0; timer = setInterval(() => { if (document.visibilityState === 'visible') send(false); }, 45000); send(true); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') send(false); });
+};
 if (out && location.hostname === out.dataset.host && !navigator.webdriver && !/bot|crawl|spider|lighthouse/i.test(navigator.userAgent)) {
   let boss1 = false, seen = true; try { boss1 = localStorage.getItem('ww-admin') === '1'; seen = !!sessionStorage.getItem('ww-seen'); sessionStorage.setItem('ww-seen', '1'); } catch { /* 저장소를 막아 둔 브라우저 */ }
   if (!boss1) {
-    const here = location.pathname.replace(/index\.html$/, ''); if (!/^\/(admin|account)\//.test(here)) hit(here); if (!seen) hit('visit');
+    const here = location.pathname.replace(/index\.html$/, ''); if (!/^\/admin\//.test(here)) beat(here); if (!/^\/(admin|account)\//.test(here)) hit(here); if (!seen) hit('visit');
     document.querySelectorAll('[data-buy]').forEach((a) => a.addEventListener('click', () => hit(`buy:${a.dataset.buy}`)));
   }
 }

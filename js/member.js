@@ -55,7 +55,7 @@
     const failed = query.has('code') || query.has('error') || /error=/.test(location.hash), reset = query.has('reset');
     if (query.size || location.hash) history.replaceState(null, '', location.pathname);
     if (!session) { show('out'); if (failed) $('[data-view=out] .lead').textContent = '로그인을 마치지 못했습니다. 이메일 확인 링크를 눌러 오셨다면 확인은 끝났으니 로그인해 주세요.'; return; }
-    const { data: p, error } = await db.from('profiles').select('name,agreed_at,created_at').maybeSingle();
+    const { data: p, error } = await db.from('profiles').select('name,agreed_at,created_at,info,more_agreed_at').maybeSingle();
     if (error) { show('fail'); return; }
     const leave = async () => { await db.auth.signOut({ scope: 'local' }); location.href = place('login'); };
     all('[data-out]').forEach((b) => b.addEventListener('click', leave));
@@ -66,20 +66,34 @@
       if (await run(f.querySelector('button'), msg, () => db.rpc('delete_me'))) { await db.auth.signOut({ scope: 'local' }); show('bye'); $('[data-view=bye]').focus(); }
     });
     all('[data-view]').filter((v) => v.querySelector('.leave')).forEach(removal);
-    if (!p?.agreed_at) { // 구글, 카카오, 네이버로 처음 온 회원: 동의를 받아야 가입이 끝남
-      const f = $('[data-view=finish] .finish'), msg = f.querySelector('.form-msg'); f.elements.name.value = p?.name || ''; show('finish');
+    const TEXT = ['kind', 'phone', 'region', 'genre', 'stage', 'intro'];
+    const fill = (f) => {
+      f.elements.name.value = p?.name || ''; TEXT.forEach((k) => { f.elements[k].value = p?.info?.[k] || ''; });
+      const on = (p?.info?.interest || '').split(', '); f.querySelectorAll('[name=interest]').forEach((x) => { x.checked = on.includes(x.value); }); f.elements.more.checked = !!p?.more_agreed_at;
+    };
+    // 적은 내용을 모음. 빠진 것이 있으면 안내하고 null
+    const read = (f, msg) => {
+      const no = (x, t) => { say(msg, t); x.focus(); return null; }, v = Object.fromEntries(TEXT.map((k) => [k, f.elements[k].value.trim()])), name = f.elements.name.value.trim(), more = f.elements.more.checked;
+      v.interest = [...f.querySelectorAll('[name=interest]:checked')].map((x) => x.value).join(', ');
+      if (!name) return no(f.elements.name, '이름이나 별명을 적어 주세요.'); if (!v.kind) return no(f.elements.kind, '회원 구분을 골라 주세요.');
+      if (v.phone && !/^[\d\s()+-]{8,20}$/.test(v.phone)) return no(f.elements.phone, '연락처를 숫자로 확인해 주세요.');
+      if (!more && Object.entries(v).some(([k, x]) => k !== 'kind' && x)) return no(f.elements.more, '선택 내용을 저장하려면 선택 정보 수집에 동의해 주세요. 원하지 않으면 칸을 비워 주세요.');
+      return { p_name: name, p_info: v, p_more: more };
+    };
+    if (!p?.agreed_at || !p.info?.kind) { // 처음 온 회원, 회원 구분을 아직 고르지 않은 회원: 여기까지 마쳐야 가입이 끝남
+      const f = $('[data-view=finish] .finish'), msg = f.querySelector('.form-msg'); fill(f); show('finish');
       f.addEventListener('submit', async (e) => {
-        e.preventDefault(); const name = f.elements.name.value.trim();
-        if (!name) { say(msg, '이름이나 별명을 적어 주세요.'); return; } if (!f.elements.agree.checked) { say(msg, '가입 동의에 표시해 주세요.'); return; }
-        if (await run(f.querySelector('button'), msg, () => db.rpc('save_profile', { p_name: name, p_agree: true }))) location.reload();
+        e.preventDefault(); const v = read(f, msg); if (!v) return;
+        if (!f.elements.agree.checked) { say(msg, '가입 동의에 표시해 주세요.'); f.elements.agree.focus(); return; }
+        if (await run(f.querySelector('button'), msg, () => db.rpc('save_profile', { ...v, p_agree: true }))) location.reload();
       });
       return;
     }
     const NAMES = { google: '구글', kakao: '카카오', email: '이메일', 'custom:naver': '네이버' };
-    $('.me-name').textContent = p.name; $('.me-mail').textContent = session.user.email || '받지 않음'; $('.me-way').textContent = ways.map((w) => NAMES[w] || w).join(', ');
+    $('.me-name').textContent = p.name; $('.me-kind').textContent = p.info.kind; $('.me-mail').textContent = session.user.email || '받지 않음'; $('.me-way').textContent = ways.map((w) => NAMES[w] || w).join(', ');
     $('.me-date').textContent = new Date(p.created_at).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'long' });
-    const nf = $('.rename'), pf = $('.repass'); nf.elements.name.value = p.name;
-    nf.addEventListener('submit', async (e) => { e.preventDefault(); const name = nf.elements.name.value.trim(), msg = nf.querySelector('.form-msg'); if (!name) { say(msg, '이름이나 별명을 적어 주세요.'); return; } if (await run(nf.querySelector('button'), msg, () => db.rpc('save_profile', { p_name: name }))) { $('.me-name').textContent = name; say(msg, '저장했습니다.', false); } });
+    const nf = $('.rename'), pf = $('.repass'); fill(nf);
+    nf.addEventListener('submit', async (e) => { e.preventDefault(); const msg = nf.querySelector('.form-msg'), v = read(nf, msg); if (!v) return; if (await run(nf.querySelector('button'), msg, () => db.rpc('save_profile', v))) { $('.me-name').textContent = v.p_name; $('.me-kind').textContent = v.p_info.kind; say(msg, '저장했습니다.', false); } });
     pf.hidden = !(ways.includes('email') || reset);
     pf.addEventListener('submit', async (e) => { e.preventDefault(); const v = pf.elements.password.value, msg = pf.querySelector('.form-msg'); if (v.length < 8) { say(msg, '비밀번호를 8자 이상 적어 주세요.'); return; } if (await run(pf.querySelector('button'), msg, () => db.auth.updateUser({ password: v }))) { pf.reset(); say(msg, '비밀번호를 바꿨습니다.', false); } });
     show('main'); if (reset) pf.elements.password.focus();

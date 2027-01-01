@@ -7,6 +7,8 @@ create table if not exists public.profiles (
   agreed_at timestamptz,
   created_at timestamptz not null default now()
 );
+-- info: 회원 구분과 선택 정보, more_agreed_at: 선택 정보 수집에 동의한 시각
+alter table public.profiles add column if not exists info jsonb not null default '{}', add column if not exists more_agreed_at timestamptz;
 alter table public.profiles enable row level security;
 revoke all on public.profiles from anon, authenticated;
 grant select on public.profiles to authenticated;
@@ -39,12 +41,24 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 -- 내 정보 저장과 가입 동의
-create or replace function public.save_profile(p_name text, p_agree boolean default false) returns void
+-- 선택 정보는 따로 동의한 경우(p_more)에만 저장하고, 동의를 거두면 지움
+drop function if exists public.save_profile(text, boolean);
+create or replace function public.save_profile(p_name text, p_agree boolean default false, p_info jsonb default null, p_more boolean default false) returns void
 language plpgsql security definer set search_path = '' as $$
+declare v jsonb;
 begin
   if auth.uid() is null or char_length(btrim(coalesce(p_name, ''))) not between 1 and 30 then raise exception 'invalid'; end if;
-  insert into public.profiles (id, name, agreed_at) values (auth.uid(), btrim(p_name), case when p_agree then now() end)
-  on conflict (id) do update set name = excluded.name, agreed_at = coalesce(public.profiles.agreed_at, excluded.agreed_at);
+  if p_info is not null then
+    select jsonb_object_agg(k, left(btrim(p_info ->> k), 500)) into v
+      from unnest(case when p_more then array['kind', 'phone', 'region', 'interest', 'genre', 'stage', 'intro'] else array['kind'] end) k
+      where btrim(coalesce(p_info ->> k, '')) <> '';
+    if v ->> 'kind' is null then raise exception 'invalid'; end if;
+  end if;
+  insert into public.profiles (id, name, agreed_at, info, more_agreed_at)
+  values (auth.uid(), btrim(p_name), case when p_agree then now() end, coalesce(v, '{}'), case when v is not null and p_more then now() end)
+  on conflict (id) do update set name = excluded.name, agreed_at = coalesce(public.profiles.agreed_at, excluded.agreed_at),
+    info = case when p_info is null then public.profiles.info else excluded.info end,
+    more_agreed_at = case when p_info is null then public.profiles.more_agreed_at when p_more then coalesce(public.profiles.more_agreed_at, now()) end;
 end $$;
 
 -- 회원 탈퇴: 로그인 정보와 회원 정보를 함께 지움
@@ -56,17 +70,18 @@ begin
 end $$;
 
 -- 관리자 전용: 회원 목록
+drop function if exists public.admin_members(text, integer);
 create or replace function public.admin_members(p_search text default '', p_from integer default 0)
-returns table (id uuid, name text, email text, ways text, joined timestamptz, last_login timestamptz, agreed boolean, total bigint)
+returns table (id uuid, name text, email text, ways text, joined timestamptz, last_login timestamptz, agreed boolean, total bigint, info jsonb)
 language plpgsql stable security definer set search_path = '' as $$
 begin
   if not public.is_admin() then raise exception 'not allowed'; end if;
   return query
     select u.id, p.name, u.email::text,
       (select string_agg(distinct i.provider, ',') from auth.identities i where i.user_id = u.id),
-      u.created_at, u.last_sign_in_at, p.agreed_at is not null, count(*) over ()
+      u.created_at, u.last_sign_in_at, p.agreed_at is not null, count(*) over (), p.info
     from auth.users u left join public.profiles p on p.id = u.id
-    where coalesce(p_search, '') = '' or strpos(lower(coalesce(p.name, '') || ' ' || coalesce(u.email, '')), lower(p_search)) > 0
+    where coalesce(p_search, '') = '' or strpos(lower(concat_ws(' ', p.name, u.email, (select string_agg(e.value, ' ') from jsonb_each_text(p.info) e))), lower(p_search)) > 0
     order by u.created_at desc, u.id limit 50 offset greatest(p_from, 0);
 end $$;
 
@@ -78,5 +93,5 @@ begin
   delete from auth.users where auth.users.id = p_id;
 end $$;
 
-revoke execute on function public.new_member(), public.is_admin(), public.save_profile(text, boolean), public.delete_me(), public.admin_members(text, integer), public.admin_remove_member(uuid) from public, anon, authenticated;
-grant execute on function public.is_admin(), public.save_profile(text, boolean), public.delete_me(), public.admin_members(text, integer), public.admin_remove_member(uuid) to authenticated;
+revoke execute on function public.new_member(), public.is_admin(), public.save_profile(text, boolean, jsonb, boolean), public.delete_me(), public.admin_members(text, integer), public.admin_remove_member(uuid) from public, anon, authenticated;
+grant execute on function public.is_admin(), public.save_profile(text, boolean, jsonb, boolean), public.delete_me(), public.admin_members(text, integer), public.admin_remove_member(uuid) to authenticated;

@@ -9,6 +9,7 @@
   const el = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text !== undefined) x.textContent = text; return x; };
   const state = $('.board-state'), list = $('.board-list'), more = $('.board-more'), search = $('.find'), say = (t) => { state.textContent = t; state.hidden = !t; };
   const WAYS = { google: '구글', kakao: '카카오', email: '이메일', 'custom:naver': '네이버' };
+  const INFO = [['kind', '회원 구분'], ['phone', '연락처'], ['region', '활동 지역'], ['interest', '관심 있는 일'], ['genre', '쓰는 분야'], ['stage', '원고 상태'], ['intro', '소개']];
   const when = (t) => (t ? new Date(t).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'medium', timeStyle: 'short' }) : '없음');
   let tab = 'members', from = 0, turn = 0;
   const ask = async (body) => {
@@ -37,7 +38,7 @@
   };
   async function members(start) {
     const { data, error } = await db.rpc('admin_members', { p_search: search.elements.q.value.trim(), p_from: start }); if (error) throw error;
-    return { total: data[0]?.total ?? 0, next: start + data.length, items: data.map((m) => row(m.name || '이름 없음', `${m.email || '이메일 없음'} · ${when(m.joined)} 가입`, [['이메일', m.email || '받지 않음'], ['가입 방법', (m.ways || '').split(',').map((w) => WAYS[w] || w).join(', ')], ['가입일', when(m.joined)], ['최근 로그인', when(m.last_login)], ['가입 동의', m.agreed ? '동의함' : '아직 안 함']],
+    return { total: data[0]?.total ?? 0, next: start + data.length, items: data.map((m) => row(m.name || '이름 없음', `${m.info?.kind || '회원 구분 없음'} · ${m.email || '이메일 없음'} · ${when(m.joined)} 가입`, [...INFO.map(([k, t]) => [t, m.info?.[k]]), ['이메일', m.email || '받지 않음'], ['가입 방법', (m.ways || '').split(',').map((w) => WAYS[w] || w).join(', ')], ['가입일', when(m.joined)], ['최근 로그인', when(m.last_login)], ['가입 동의', m.agreed ? '동의함' : '아직 안 함']],
       twice('탈퇴 처리', '한 번 더 누르면 완전히 삭제됩니다', async () => { const r = await db.rpc('admin_remove_member', { p_id: m.id }); if (r.error) throw r.error; await load(true); }))) };
   }
   async function rows(start) {

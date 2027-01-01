@@ -129,7 +129,7 @@
       });
       return;
     }
-    const NAMES = { google: '구글', kakao: '카카오', email: '이메일', 'custom:naver': '네이버' };
+    const NAMES = { google: '구글', 'custom:kakao': '카카오', email: '이메일', 'custom:naver': '네이버' };
     $('.me-name').textContent = p.name; $('.me-mail').textContent = session.user.email || '받지 않음'; $('.me-way').textContent = ways.map((w) => NAMES[w] || w).join(', ');
     $('.me-date').textContent = new Date(p.created_at).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'long' });
     // 프로필 사진: 이 컴퓨터에서 정사각형으로 자르고 줄인 뒤에만 보냄(촬영 위치 같은 정보도 함께 빠짐)

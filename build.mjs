@@ -535,7 +535,7 @@ page({
 });
 // ---------- 회원과 관리자 ----------
 const SOCIAL = [['google', 'google', '구글로 계속하기', '<path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.5 5.5 0 0 1-2.4 3.6v3h3.9c2.2-2.1 3.5-5.1 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8L20 3.2A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/>'],
-  ['kakao', 'kakao', '카카오로 계속하기', '<path fill="#191919" d="M12 3C6.5 3 2 6.5 2 10.8c0 2.8 1.9 5.2 4.7 6.6l-1 3.6c-.1.4.3.7.6.5l4.3-2.9 1.4.1c5.5 0 10-3.5 10-7.9S17.5 3 12 3z"/>'],
+  ['kakao', 'custom:kakao', '카카오로 계속하기', '<path fill="#191919" d="M12 3C6.5 3 2 6.5 2 10.8c0 2.8 1.9 5.2 4.7 6.6l-1 3.6c-.1.4.3.7.6.5l4.3-2.9 1.4.1c5.5 0 10-3.5 10-7.9S17.5 3 12 3z"/>'],
   ['naver', 'custom:naver', '네이버로 계속하기', '<path fill="#fff" d="M15.5 12.7 8.2 2.5H3v19h5.5V11.300l7.300 10.2H21v-19h-5.5z"/>']];
 const socials = (which) => `<div class="socials">${SOCIAL.filter(([n]) => which.includes(n)).map(([n, id, t, svg]) => `<button type="button" class="social social-${n}" data-with="${id}"${MEMBER_OPEN ? '' : ' disabled'}><svg viewBox="0 0 24 24" aria-hidden="true">${svg}</svg><span>${t}</span></button>`).join('')}</div>`;
 const input = (n, t, type, more = '', help = '') => `<div class="field"><label>${t}${help ? `<small>${help}</small>` : ''}<input type="${type}" name="${n}" ${more}></label></div>`;

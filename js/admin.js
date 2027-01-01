@@ -8,7 +8,7 @@
   const db = supabase.createClient(url, key, { auth: { flowType: 'pkce', storageKey: 'ww-auth' } });
   const el = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text !== undefined) x.textContent = text; return x; };
   const state = $('.board-state'), list = $('.board-list'), more = $('.board-more'), search = $('.find'), write = $('.write'), say = (t) => { state.textContent = t; state.hidden = !t; };
-  const WAYS = { google: '구글', kakao: '카카오', email: '이메일', 'custom:naver': '네이버' };
+  const WAYS = { google: '구글', 'custom:kakao': '카카오', email: '이메일', 'custom:naver': '네이버' };
   const INFO = [['kind', '회원 구분'], ['phone', '연락처'], ['region', '활동 지역'], ['interest', '관심 있는 일'], ['genre', '쓰는 분야'], ['stage', '원고 상태'], ['intro', '소개']];
   const when = (t) => (t ? new Date(t).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'medium', timeStyle: 'short' }) : '없음');
   let tab = 'members', from = 0, turn = 0;

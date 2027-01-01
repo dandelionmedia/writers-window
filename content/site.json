@@ -5,7 +5,7 @@
   "indexNowKey": "34a13db705696c7a71daf9581882a6a2",
   "endpoint": "",
   "boardEndpoint": "https://script.google.com/macros/s/AKfycbwqCYVGRhKQTdpvxjlvwGvnPiLKZncdenTVNQbYfVnBIxnFrN6vW-yYrutPgLBsIHhH/exec",
-  "member": { "url": "https://ljhircopoxamogujklog.supabase.co", "key": "sb_publishable_9aAdWq5OVe6pUoUDs6nZ8g_m5VhUV3j", "on": ["google", "email"] },
+  "member": { "url": "https://ljhircopoxamogujklog.supabase.co", "key": "sb_publishable_9aAdWq5OVe6pUoUDs6nZ8g_m5VhUV3j", "on": ["google", "kakao", "email"] },
   "email": "kyseong3@naver.com",
   "name": "작가의 창",
   "nameEn": "Writer's Window",

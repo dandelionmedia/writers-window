@@ -6,8 +6,8 @@
   const show = (name) => all('[data-view]').forEach((v) => { v.hidden = v.dataset.view !== name; });
   const say = (el, text, bad = true) => { el.textContent = text; el.classList.toggle('bad', bad && !!text); };
   if (location.protocol === 'file:' || !window.supabase) { show('fail'); return; }
-  const query = new URLSearchParams(location.search), place = (p) => new URL(`../${p}/`, location.href.split(/[?#]/)[0]).href;
-  const db = supabase.createClient(url, key, { auth: { flowType: 'pkce', storageKey: 'ww-auth' } });
+  const query = new URLSearchParams(location.search), place = (p) => new URL(`../${p}/`, (box.dataset.base || location.href).split(/[?#]/)[0]).href; // base: 다른 페이지 위에 창으로 떴을 때의 로그인 주소
+  const db = supabase.createClient(url, key, { auth: { flowType: 'pkce', storageKey: 'ww-auth', detectSessionInUrl: !box.dataset.base } });
   const WHY = { invalid_credentials: '이메일이나 비밀번호가 맞지 않습니다.', email_not_confirmed: '메일로 보낸 확인 링크를 먼저 눌러 주세요.', weak_password: '더 길고 추측하기 어려운 비밀번호를 써 주세요.', same_password: '지금 쓰는 것과 다른 비밀번호를 적어 주세요.', over_email_send_rate_limit: '메일을 너무 자주 보냈습니다. 잠시 뒤 다시 해 주세요.', over_request_rate_limit: '요청이 많아 잠시 막혔습니다. 몇 분 뒤 다시 해 주세요.' };
   const why = (e) => WHY[e?.code] || '처리하지 못했습니다. 잠시 뒤 다시 해 주세요.';
   // 버튼을 잠그고 실행. 오류는 msg 에 표시하고 true 를 돌려주지 않음
@@ -20,9 +20,11 @@
 
   // ---------- 로그인과 회원가입 ----------
   async function login() {
-    const form = $('form'), msg = $('.form-msg'), send = $('[type=submit]'), agree = form.elements.agree, forgot = $('.forgot');
+    const form = $('form'), msg = $('.form-msg'), send = $('[type=submit]'), agree = form.elements.agree, forgot = $('.lost');
     let join = false;
-    if (query.has('join')) { document.querySelector('.page-head h1').textContent = '회원가입'; document.title = document.title.replace('로그인', '회원가입'); }
+    const step = (name) => { all('[data-step]').forEach((x) => { x.hidden = x.dataset.step !== name; }); say(msg, ''); };
+    $('.social-mail')?.addEventListener('click', () => { step('mail'); form.elements[join ? 'name' : 'email'].focus(); });
+    $('.login-back').addEventListener('click', () => { step('pick'); $('.social-mail').focus(); });
     const mode = (on) => {
       join = on; all('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.mode === 'join') === on)));
       all('[data-join]').forEach((x) => { x.hidden = !on; }); forgot.hidden = on; send.textContent = on ? '이메일로 가입하기' : '로그인';
@@ -47,7 +49,8 @@
     });
     const { data } = await db.auth.getSession();
     if (data.session) { location.replace(place('account')); return; }
-    show('login'); mode(query.has('join'));
+    show('login'); mode(box.dataset.base ? 'join' in box.dataset : query.has('join'));
+    box.addEventListener('again', () => { show('login'); step('pick'); mode('join' in box.dataset); }); // 창을 닫았다가 다시 열 때
   }
 
   // ---------- 내 정보 ----------

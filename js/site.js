@@ -71,6 +71,37 @@ window.wwDb = () => (dbOnce ||= (async () => {
 })().catch(() => null));
 if (boss.isConnected && !document.querySelector('[data-member], [data-admin]')) wwDb().then((db) => db && wwAdmin(db)).catch(() => {});
 
+// 로그인과 회원가입을 누르면 지금 보던 페이지 위에 창으로 띄움. 안 되면 로그인 페이지로 이동
+let loginBox;
+const openLogin = async (href) => {
+  const join = new URL(href).searchParams.has('join');
+  if (!loginBox) {
+    const base = href.split(/[?#]/)[0], res = await fetch(base, { signal: AbortSignal.timeout(8000) }); if (!res.ok) throw 0;
+    const page = new DOMParser().parseFromString(await res.text(), 'text/html'), card = page.querySelector('.login-card'), h1 = card.querySelector('h1'), h2 = document.createElement('h2');
+    h2.id = h1.id; h2.textContent = h1.textContent; h1.replaceWith(h2);
+    card.querySelectorAll('a[href]').forEach((a) => { a.href = new URL(a.getAttribute('href'), base).href; });
+    card.dataset.base = base; if (join) card.dataset.join = '';
+    const dlg = document.createElement('dialog'), x = document.createElement('button'); dlg.className = 'login-box'; dlg.setAttribute('aria-labelledby', h2.id);
+    x.type = 'button'; x.className = 'login-x'; x.setAttribute('aria-label', '닫기'); x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>'; x.addEventListener('click', () => dlg.close());
+    dlg.addEventListener('mousedown', (e) => { if (e.target === dlg) dlg.close(); });
+    dlg.append(x, document.adoptNode(card)); document.body.append(dlg); loginBox = dlg;
+    try {
+      for (const s of page.querySelectorAll('script[src]')) {
+        const src = new URL(s.getAttribute('src'), base).href; if ([...document.scripts].some((d) => d.src === src)) continue;
+        await new Promise((ok, no) => { const n = document.createElement('script'); n.src = src; if (s.integrity) { n.integrity = s.integrity; n.crossOrigin = 'anonymous'; } n.onload = ok; n.onerror = no; document.head.append(n); });
+      }
+    } catch (e) { dlg.remove(); loginBox = null; throw e; }
+  } else { const card = loginBox.querySelector('.login-card'); if (join) card.dataset.join = ''; else delete card.dataset.join; card.dispatchEvent(new Event('again')); }
+  loginBox.showModal();
+};
+let opening = false;
+document.addEventListener('click', async (e) => {
+  const a = e.target.closest?.('a[href]'); if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || a.target === '_blank') return;
+  if (!/\/login\/$/.test(a.pathname) || a.origin !== location.origin || location.protocol === 'file:' || window.top !== window.self || !window.HTMLDialogElement || document.querySelector('.login-stage, [data-member="account"], [data-admin]')) return;
+  e.preventDefault(); if (opening) return; opening = true;
+  try { await openLogin(a.href); } catch { location.href = a.href; } finally { opening = false; }
+});
+
 // 관리자가 쓴 글을 화면에 넣음. '## 소제목'과 '- 목록'만 알아듣고 나머지는 글자 그대로 보여 줌
 window.wwRich = (text) => {
   const out = document.createDocumentFragment(); let ul = null;

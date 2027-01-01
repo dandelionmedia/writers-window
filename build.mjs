@@ -584,9 +584,9 @@ ${MEMBER_OPEN ? `<div><dt>개인정보 국외 이전</dt><dd>회원가입과 로
 </dl></div></section>`,
 });
 // ---------- 회원과 관리자 ----------
-const SOCIAL = [['google', 'google', '구글로 계속하기', '<path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.5 5.5 0 0 1-2.4 3.6v3h3.9c2.2-2.1 3.5-5.1 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8L20 3.2A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/>'],
-  ['kakao', 'custom:kakao', '카카오로 계속하기', '<path fill="#191919" d="M12 3C6.5 3 2 6.5 2 10.8c0 2.8 1.9 5.2 4.7 6.6l-1 3.6c-.1.4.3.7.6.5l4.3-2.9 1.4.1c5.5 0 10-3.5 10-7.9S17.5 3 12 3z"/>'],
-  ['naver', 'custom:naver', '네이버로 계속하기', '<path fill="#fff" d="M15.5 12.7 8.2 2.5H3v19h5.5V11.300l7.300 10.2H21v-19h-5.5z"/>']];
+const SOCIAL = [['kakao', 'custom:kakao', '카카오로 시작하기', '<path fill="#191919" d="M12 3C6.5 3 2 6.5 2 10.8c0 2.8 1.9 5.2 4.7 6.6l-1 3.6c-.1.4.3.7.6.5l4.3-2.9 1.4.1c5.5 0 10-3.5 10-7.9S17.5 3 12 3z"/>'],
+  ['naver', 'custom:naver', '네이버로 시작하기', '<path fill="#fff" d="M15.5 12.7 8.2 2.5H3v19h5.5V11.300l7.300 10.2H21v-19h-5.5z"/>'],
+  ['google', 'google', '구글로 시작하기', '<path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.5 5.5 0 0 1-2.4 3.6v3h3.9c2.2-2.1 3.5-5.1 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8L20 3.2A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/>']];
 const socials = (which) => `<div class="socials">${SOCIAL.filter(([n]) => which.includes(n)).map(([n, id, t, svg]) => `<button type="button" class="social social-${n}" data-with="${id}"${MEMBER_OPEN ? '' : ' disabled'}><svg viewBox="0 0 24 24" aria-hidden="true">${svg}</svg><span>${t}</span></button>`).join('')}</div>`;
 const input = (n, t, type, more = '', help = '') => `<div class="field"><label>${t}${help ? `<small>${help}</small>` : ''}<input type="${type}" name="${n}" ${more}></label></div>`;
 const LOCAL = '서울 경기 인천 강원 충북 충남 대전 세종 전북 전남 광주 경북 경남 대구 울산 부산 제주 해외'.split(' ');
@@ -619,20 +619,31 @@ const bookBox = `<dialog class="book-box" aria-labelledby="book-box-title"><form
 <div class="book-rows"><fieldset class="book-row"><legend>책 <span>1</span></legend>${input('title', '책 제목', 'text', 'maxlength="100"', '필수')}${input('isbn', 'ISBN', 'text', 'maxlength="20" inputmode="numeric" placeholder="예: 9791139073553"', '필수')}${input('by', '책에 적힌 저자 이름', 'text', 'maxlength="50"', '필수')}${input('publisher', '출판사', 'text', 'maxlength="50"', '선택')}<button type="button" class="forgot drop-book">이 책 빼기</button></fieldset></div>
 <p><button type="button" class="forgot add-book">책 더 넣기</button></p>${MSG}<div class="btns"><button class="btn btn-main" type="submit">책 정보 넣기</button><button type="button" class="btn close-books">취소</button></div></form></dialog>`;
 const off = MEMBER_OPEN ? '' : ' disabled';
-memberPage('login', '로그인', '작가의 창 회원 로그인과 회원가입 페이지입니다.', '쓰던 계정으로 간편하게 가입하고 로그인할 수 있습니다.', `${MEMBER_OPEN ? '<p data-view="wait" role="status">불러오는 중입니다.</p>' : '<p class="notice form-off"><strong>회원가입을 준비하고 있습니다.</strong> 아직 가입하거나 로그인할 수 없습니다.</p>'}
+// 로그인 카드: 다른 페이지에서 로그인을 누르면 js/site.js 가 이 카드를 가져와 창으로 띄움
+const MAIL_ON = !MEMBER_OPEN || MB.on.includes('email');
+page({
+  path: 'login/', title: '회원가입 및 로그인', desc: '작가의 창 회원 로그인과 회원가입 페이지입니다.', noindex: true, js: ['js/member.js'], lib: MEMBER_OPEN,
+  body: `<section class="login-stage"><div class="member login-card" data-member="login" data-url="${h(MB.url)}" data-key="${h(MB.key)}" data-sheet="${h(site.boardEndpoint || '')}">
+<header class="login-top"><p lang="en">Writer's Window</p><h1 id="login-title">회원가입 및 로그인</h1></header>
+<div class="login-in">${MEMBER_OPEN ? '<p data-view="wait" role="status">불러오는 중입니다.</p>' : '<p class="notice form-off"><strong>회원가입을 준비하고 있습니다.</strong> 아직 가입하거나 로그인할 수 없습니다.</p>'}
 <div data-view="login"${MEMBER_OPEN ? ' hidden' : ''}>
+<div data-step="pick"><p class="login-lead">처음이면 회원가입이, 이미 회원이면 로그인이 됩니다.</p>
 ${socials(MEMBER_OPEN ? MB.on : ['google', 'kakao', 'naver'])}
-${!MEMBER_OPEN || MB.on.includes('email') ? `<p class="or"><span>또는 이메일로</span></p>
-<div class="filters" role="group" aria-label="로그인 또는 회원가입"><button type="button" data-mode="login" aria-pressed="true"${off}>로그인</button><button type="button" data-mode="join" aria-pressed="false"${off}>회원가입</button></div>` : ''}
-<form novalidate${!MEMBER_OPEN || MB.on.includes('email') ? '' : ' hidden'}><fieldset${off}>
+${MAIL_ON ? `<p class="or"><span>또는</span></p><button type="button" class="social social-mail"${off}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5h18v13H3zM3.5 6l8.5 7 8.5-7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>이메일로 시작하기</span></button>` : ''}
+<div class="login-note"><p>이미 회원이라면 처음 가입한 방법을 골라 주세요. 다른 방법을 고르면 새 회원으로 가입될 수 있습니다.</p><p>이름(별명)과 이메일은 출판사의 회원 목록에 저장되며, 만 14세 이상만 가입할 수 있습니다. <a href="@/privacy/" target="_blank" rel="noopener">개인정보처리방침<span class="sr"> (새 창)</span></a></p></div></div>
+<div data-step="mail" hidden><div class="filters" role="group" aria-label="로그인 또는 회원가입"><button type="button" data-mode="login" aria-pressed="true"${off}>로그인</button><button type="button" data-mode="join" aria-pressed="false"${off}>회원가입</button></div>
+<form novalidate><fieldset${off}>
 <div data-join hidden>${input('name', '이름 또는 별명', 'text', 'maxlength="30" autocomplete="nickname"')}</div>
 ${input('email', '이메일', 'email', 'maxlength="200" autocomplete="email"')}
 ${input('password', '비밀번호', 'password', 'maxlength="72" autocomplete="current-password"', '가입할 때는 8자 이상')}
 <div data-join hidden>${joinAgree}</div>
 <button class="btn btn-main" type="submit">로그인</button></fieldset>
-<button type="button" class="forgot"${off}>비밀번호를 잊으셨나요?</button>
-</form>${MSG}</div>
-<div data-view="mail" tabindex="-1" hidden><h2>메일을 확인해 주세요</h2><p class="lead">보내드린 메일의 확인 링크를 누르면 가입이 끝납니다.</p><p>메일이 보이지 않으면 스팸함을 살펴봐 주세요. 이미 가입한 이메일이라면 새 메일이 가지 않을 수 있으니 로그인해 주세요.</p></div>`);
+<div class="login-more"><button type="button" class="forgot login-back">다른 방법 고르기</button><button type="button" class="forgot lost"${off}>비밀번호를 잊으셨나요?</button></div>
+</form></div>${MSG}</div>
+<div data-view="mail" tabindex="-1" hidden><h2>메일을 확인해 주세요</h2><p class="lead">보내드린 메일의 확인 링크를 누르면 가입이 끝납니다.</p><p>메일이 보이지 않으면 스팸함을 살펴봐 주세요. 이미 가입한 이메일이라면 새 메일이 가지 않을 수 있으니 로그인해 주세요.</p></div>
+<div data-view="fail" hidden><p class="lead">화면을 불러오지 못했습니다.</p><p>인터넷 연결을 확인하고 새로 고쳐 주세요. 내 컴퓨터의 파일로 열었다면 공개된 홈페이지에서 이용해 주세요.</p></div>
+<noscript><p class="notice">로그인하려면 브라우저의 자바스크립트를 켜 주세요.</p></noscript></div></div></section>`,
+});
 memberPage('account', '내 정보', '작가의 창 회원 정보를 확인하고 고치는 페이지입니다.', '회원 정보를 확인하고 고칠 수 있습니다.', `${MEMBER_OPEN ? '<p data-view="wait" role="status">불러오는 중입니다.</p>' : '<p class="notice form-off"><strong>회원 기능을 준비하고 있습니다.</strong></p>'}
 <div data-view="out" hidden><p class="lead">로그인이 필요합니다.</p><a class="btn btn-main" href="@/login/">로그인하기</a></div>
 <div data-view="finish" hidden><h2>회원 정보를 알려 주세요</h2><form class="finish" novalidate>${infoFields}${joinAgree}<button class="btn btn-main" type="submit">가입 마치기</button>${MSG}</form><p class="links"><button type="button" class="forgot" data-out>다른 계정으로 로그인</button></p>${leave}</div>

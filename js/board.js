@@ -14,7 +14,7 @@
 
   function row(p) {
     const li = el('li'), box = el('details'), sum = el('summary'), body = el('div', 'board-body');
-    sum.append(el('strong', '', p.title), el('span', 'board-by', `${p.name} · ${p.when.slice(0, 16).replace(/-/g, '.')}`));
+    sum.append(el('strong', '', p.notice ? `[공지] ${p.title}` : p.title), el('span', 'board-by', `${p.name} · ${p.when.slice(0, 16).replace(/-/g, '.')}`));
     const form = el('form', 'board-del'), label = el('label', '', '삭제 비밀번호 '), input = el('input'), btn = el('button', '', '글 삭제'), msg = el('p', 'err');
     input.type = 'password'; input.maxLength = 20; input.required = true; input.autocomplete = 'off'; label.append(input); btn.type = 'submit'; msg.setAttribute('role', 'alert');
     form.append(label, btn, msg);
@@ -28,7 +28,9 @@
       } catch { msg.textContent = '삭제를 확인하지 못했습니다. 잠시 뒤 다시 해 주세요.'; }
       btn.disabled = false;
     });
-    body.append(el('p', '', p.story), form); box.append(sum, body); li.append(box);
+    body.append(el('p', '', p.story)); if (!p.notice) body.append(form); // 공지는 관리자 페이지에서만 지움
+    if (p.notice) li.className = 'pinned';
+    box.append(sum, body); li.append(box);
     return li;
   }
 

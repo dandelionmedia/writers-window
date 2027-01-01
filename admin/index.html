@@ -24,11 +24,11 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&amp;display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&amp;display=swap"><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"></noscript>
-<link rel="stylesheet" href="../css/site.css?v=f2585c48">
+<link rel="stylesheet" href="../css/site.css?v=84829ba6">
 <script>document.documentElement.classList.add('js');</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous" defer></script>
-<script src="../js/site.js?v=5996bcd4" defer></script>
-<script src="../js/admin.js?v=73cdc59e" defer></script>
+<script src="../js/site.js?v=d07cdd6e" defer></script>
+<script src="../js/admin.js?v=f945da74" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">본문 바로가기</a>
@@ -56,7 +56,7 @@
 <li>
 <a href="../community/">커뮤니티</a><button type="button" class="sub-btn" aria-expanded="false" aria-controls="sub-6"><span class="sr">커뮤니티 하위 메뉴</span></button>
 <ul id="sub-6"><li><a href="../community/#notice">공지사항</a></li><li><a href="../community/#stories">출판 이야기</a></li><li><a href="../community/board/">자유게시판</a></li><li><a href="../community/#faq">자주 묻는 질문</a></li><li><a href="../community/#inquiry">문의하기</a></li></ul></li>
-</ul><a class="nav-submit" href="../submit/">원고 투고</a><a class="nav-submit nav-login" href="../login/" data-in="../account/">로그인</a></nav>
+</ul><a class="nav-submit" href="../submit/">원고 투고</a><a class="nav-submit nav-login" href="../login/" data-in="../account/">로그인</a><a class="nav-submit nav-join" href="../login/?join=1">회원가입</a><button type="button" class="nav-submit nav-out" data-url="https://ljhircopoxamogujklog.supabase.co" data-key="sb_publishable_9aAdWq5OVe6pUoUDs6nZ8g_m5VhUV3j" data-to="../" hidden>로그아웃</button></nav>
 <a class="btn btn-main head-cta" href="../contact/">출판 상담</a>
 <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav"><span class="bars" aria-hidden="true"></span><span class="sr">메뉴 열기</span></button>
 </header>
@@ -68,7 +68,8 @@
 <div data-view="no" hidden><p class="lead">관리자 계정이 아닙니다.</p><p>관리자로 정한 구글 계정으로만 들어올 수 있습니다.</p><button type="button" class="btn" data-out>다른 계정으로 로그인</button></div>
 <div data-view="main" hidden><div class="board-head"><h2>관리</h2><button type="button" class="forgot" data-out>로그아웃</button></div>
 <div class="filters" role="group" aria-label="관리할 내용"><button type="button" data-tab="members" aria-pressed="false">회원</button><button type="button" data-tab="출판상담" aria-pressed="false">출판 상담</button><button type="button" data-tab="원고투고" aria-pressed="false">원고 투고</button><button type="button" data-tab="교육신청" aria-pressed="false">교육 신청</button><button type="button" data-tab="자유게시판" aria-pressed="false">자유게시판</button></div>
-<form class="find" hidden><label>이름, 이메일, 회원 구분 등 <input type="search" name="q" maxlength="100"></label><button class="btn" type="submit">찾기</button></form>
+<details class="write" hidden><summary>작가의 창 이름으로 글 쓰기</summary><form novalidate><div class="field"><label>제목<input type="text" name="title" maxlength="80"></label></div><div class="field"><label>내용<textarea name="story" rows="6" maxlength="3000"></textarea></label></div><div class="field agree"><label><input type="checkbox" name="pin" checked><span>공지로 맨 위에 고정</span></label></div><button class="btn btn-main" type="submit">자유게시판에 올리기</button><p class="form-msg" role="status"></p></form></details>
+<form class="find"><label><span>이름, 이메일, 회원 구분 등</span> <input type="search" name="q" maxlength="100"></label><button class="btn" type="submit">찾기</button></form>
 <p class="count" role="status"></p><p class="board-state" role="status"></p><ul class="board-list" hidden></ul><button type="button" class="btn board-more" hidden>더 보기</button></div>
 <div data-view="fail" hidden><p class="lead">화면을 불러오지 못했습니다.</p><p>인터넷 연결을 확인하고 새로 고쳐 주세요. 관리자 페이지는 공개된 홈페이지 주소에서만 열립니다.</p></div>
 </div></section>

@@ -7,7 +7,7 @@
   if (location.protocol === 'file:' || !window.supabase) { show('fail'); return; }
   const db = supabase.createClient(url, key, { auth: { flowType: 'pkce', storageKey: 'ww-auth' } });
   const el = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text !== undefined) x.textContent = text; return x; };
-  const state = $('.board-state'), list = $('.board-list'), more = $('.board-more'), search = $('.find'), say = (t) => { state.textContent = t; state.hidden = !t; };
+  const state = $('.board-state'), list = $('.board-list'), more = $('.board-more'), search = $('.find'), write = $('.write'), say = (t) => { state.textContent = t; state.hidden = !t; };
   const WAYS = { google: '구글', kakao: '카카오', email: '이메일', 'custom:naver': '네이버' };
   const INFO = [['kind', '회원 구분'], ['phone', '연락처'], ['region', '활동 지역'], ['interest', '관심 있는 일'], ['genre', '쓰는 분야'], ['stage', '원고 상태'], ['intro', '소개']];
   const when = (t) => (t ? new Date(t).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'medium', timeStyle: 'short' }) : '없음');
@@ -22,8 +22,9 @@
   };
   // 한 줄: 누르면 자세한 내용이 펼쳐짐
   const row = (title, by, pairs, ...extra) => {
+    const face = extra[0]?.classList?.contains('mface') ? extra.shift() : null;
     const li = el('li'), d = el('details'), s = el('summary'), body = el('div', 'board-body'), dl = el('dl', 'rows');
-    s.append(el('strong', '', title), el('span', 'board-by', by));
+    s.append(el('strong', '', title), el('span', 'board-by', by)); if (face) { s.prepend(face); s.className = 'has-face'; }
     pairs.forEach(([k, v]) => { const x = el('div'); x.append(el('dt', '', k), el('dd', '', v || '적지 않음')); dl.append(x); });
     body.append(dl, ...extra); d.append(s, body); li.append(d); return li;
   };
@@ -39,13 +40,15 @@
   async function members(start) {
     const { data, error } = await db.rpc('admin_members', { p_search: search.elements.q.value.trim(), p_from: start }); if (error) throw error;
     return { total: data[0]?.total ?? 0, next: start + data.length, items: data.map((m) => row(m.name || '이름 없음', `${m.info?.kind || '회원 구분 없음'} · ${m.email || '이메일 없음'} · ${when(m.joined)} 가입`, [...INFO.map(([k, t]) => [t, m.info?.[k]]), ['이메일', m.email || '받지 않음'], ['가입 방법', (m.ways || '').split(',').map((w) => WAYS[w] || w).join(', ')], ['가입일', when(m.joined)], ['최근 로그인', when(m.last_login)], ['가입 동의', m.agreed ? '동의함' : '아직 안 함']],
-      twice('탈퇴 처리', '한 번 더 누르면 완전히 삭제됩니다', async () => { const r = await db.rpc('admin_remove_member', { p_id: m.id }); if (r.error) throw r.error; await load(true); }))) };
+      wwFace({ name: m.name || '', photo: m.photo || '', author: m.info?.kind === '출간 작가' }, 'mface-m'), twice('탈퇴 처리', '한 번 더 누르면 완전히 삭제됩니다', async () => { const r = await db.rpc('admin_remove_member', { p_id: m.id }); if (r.error) throw r.error; await load(true); }))) };
   }
   async function rows(start) {
-    const r = await ask({ act: 'rows', tab, from: start }), board = tab === '자유게시판';
+    const here = tab, r = await ask({ act: 'rows', tab, from: start, q: search.elements.q.value.trim() }), board = tab === '자유게시판';
     return { total: r.total, next: start + r.rows.length, items: r.rows.map((x) => {
-      const pairs = r.head.map((k, i) => [k, x[i]]).filter(([k]) => !/번호$/.test(k)), id = x[x.length - 1], off = board && !!x[4];
-      return row(board ? `${off ? '[숨김] ' : ''}${x[2]}` : tab === '원고투고' ? `${x[3]} (${x[1]})` : x[1], `${board ? `${x[1]} · ` : ''}${x[0]}`, pairs, ...(board ? [twice(off ? '다시 보이기' : '홈페이지에서 숨기기', '', async () => { await ask({ act: 'hide', id, on: !off }); await load(true); })] : []));
+      const mark = (as) => async () => { await ask({ act: 'mark', tab: here, id, as }); await load(true); };
+      const pairs = r.head.map((k, i) => [k, x[i]]).filter(([k]) => !/번호$/.test(k)), id = x[x.length - 1], pin = board && x[4] === '공지', off = board && !!x[4] && !pin;
+      return row(board ? `${off ? '[숨김] ' : pin ? '[공지] ' : ''}${x[2]}` : tab === '원고투고' ? `${x[3]} (${x[1]})` : x[1], `${board ? `${x[1]} · ` : ''}${x[0]}`, pairs, ...(board ? [twice(off ? '다시 보이기' : '홈페이지에서 숨기기', '', mark(off ? '' : '숨김')), ...(off ? [] : [twice(pin ? '고정 풀기' : '공지로 맨 위에 고정', '', mark(pin ? '' : '공지'))])] : []),
+        twice(board ? '글 삭제' : '신청 내용 삭제', '한 번 더 누르면 완전히 삭제됩니다', async () => { await ask({ act: 'remove', tab: here, id }); await load(true); }));
     }) };
   }
   async function load(fresh) {
@@ -57,7 +60,7 @@
     } catch (e) { if (me !== turn) return; $('.count').textContent = ''; say(e.message === 'auth' ? '관리자 확인을 하지 못했습니다. 다시 로그인하거나, 구글 시트 연결 설정을 확인해 주세요.' : '불러오지 못했습니다. 잠시 뒤 다시 해 주세요.'); more.hidden = false; more.textContent = '다시 불러오기'; }
     more.disabled = false;
   }
-  const pick = (name) => { tab = name; all('[data-tab]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === name))); search.hidden = name !== 'members'; load(true); };
+  const pick = (name) => { tab = name; all('[data-tab]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === name))); search.reset(); write.hidden = name !== '자유게시판'; $('.find span').textContent = name === 'members' ? '이름, 이메일, 회원 구분 등' : '찾을 말'; load(true); };
   (async () => {
     $('[data-with]').addEventListener('click', async (e) => { e.target.disabled = true; const { error } = await db.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.href.split(/[?#]/)[0], queryParams: { prompt: 'select_account' } } }); if (error) show('fail'); });
     all('[data-out]').forEach((b) => b.addEventListener('click', async () => { await db.auth.signOut({ scope: 'local' }); location.replace(location.pathname); }));
@@ -66,6 +69,14 @@
     const { data: ok, error } = await db.rpc('is_admin'); if (error) throw error;
     if (ok !== true) { show('no'); return; }
     all('[data-tab]').forEach((b) => b.addEventListener('click', () => pick(b.dataset.tab))); more.addEventListener('click', () => load(!from)); search.addEventListener('submit', (e) => { e.preventDefault(); load(true); });
-    show('main'); pick('members');
+    const wf = write.querySelector('form'), note = wf.querySelector('.form-msg'); let wid = '';
+    wf.addEventListener('submit', async (e) => {
+      e.preventDefault(); const btn = wf.querySelector('.btn'), title = wf.elements.title.value.trim(), story = wf.elements.story.value.trim(), tell = (t, bad) => { note.textContent = t; note.classList.toggle('bad', bad); };
+      if (btn.disabled) return; if (title.length < 2 || story.length < 5) { tell('제목은 2자, 내용은 5자 이상 적어 주세요.', true); return; }
+      btn.disabled = true; tell('올리는 중입니다.', false); wid ||= [...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(16).padStart(2, '0')).join('');
+      try { await ask({ act: 'post', id: wid, title, story, pin: wf.elements.pin.checked }); wid = ''; wf.reset(); tell('올렸습니다.', false); search.reset(); await load(true); } catch { tell('올리지 못했습니다. 잠시 뒤 다시 해 주세요.', true); }
+      btn.disabled = false;
+    });
+    wwHeader(); show('main'); pick('members');
   })().catch(() => show('fail'));
 })();

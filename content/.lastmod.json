@@ -12,15 +12,15 @@
   "date": "2027-01-01"
  },
  "books/ai-video/": {
-  "hash": "e050859a1983",
+  "hash": "30b144965229",
   "date": "2027-01-01"
  },
  "books/childhood-dream/": {
-  "hash": "5d1745616538",
+  "hash": "cf56c1116254",
   "date": "2027-01-01"
  },
  "books/safe-table/": {
-  "hash": "8568d038ef34",
+  "hash": "37241a8828d0",
   "date": "2027-01-01"
  },
  "authors/": {
@@ -28,15 +28,15 @@
   "date": "2027-01-01"
  },
  "authors/kim-yuseong/": {
-  "hash": "e48eaec71fcd",
+  "hash": "02ecf7ead626",
   "date": "2027-01-01"
  },
  "authors/kim-jina/": {
-  "hash": "8293cfd57c61",
+  "hash": "79e85308752b",
   "date": "2027-01-01"
  },
  "authors/kim-yongyeon/": {
-  "hash": "d9116bd076da",
+  "hash": "db14ebbc6cce",
   "date": "2027-01-01"
  },
  "publishing/": {
@@ -168,7 +168,7 @@
   "date": "2027-01-01"
  },
  "privacy/": {
-  "hash": "1f87c51479ba",
+  "hash": "f6ec5c1eafd1",
   "date": "2027-01-01"
  }
 }

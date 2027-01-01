@@ -20,7 +20,13 @@
     "readers": "영상 제작을 처음 시작하는 분, 콘텐츠 크리에이터, 강사와 교사, 소상공인, 홍보·마케팅 실무자",
     "toc": ["영상 기획과 콘텐츠 설계", "영상 형식과 기술 규격", "영상 장르와 스타일", "카메라와 촬영", "조명과 색채", "스토리텔링과 영상문법", "영상 연출과 미장센", "영상 편집", "사운드 디자인", "자막과 모션그래픽", "플랫폼과 영상 배포", "AI 영상 제작과 프롬프트 설계"],
     "note": "생성형 AI를 활용해 제작한 도서입니다.",
-    "buy": [{ "name": "교보문고", "url": "https://ebook-product.kyobobook.co.kr/ebook/E000013949126" }]
+    "buy": [
+      {"name": "교보문고", "url": "https://ebook-product.kyobobook.co.kr/ebook/E000013949126", "icon": "kyobo"},
+      {"name": "예스24", "url": "https://www.yes24.com/product/search?domain=ALL&query=9791139073553", "icon": "yes24"},
+      {"name": "알라딘", "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=409975809", "icon": "aladin"},
+      {"name": "리디북스", "url": "https://ridibooks.com/books/1745012872", "icon": "ridi"},
+      {"name": "구글북스", "url": "https://play.google.com/store/books/details?id=IhdDEgAAQBAJ", "icon": "google"}
+    ]
   },
   {
     "slug": "childhood-dream",
@@ -43,7 +49,13 @@
     "readers": "다시 일하고 싶지만 자신이 없는 분, 지금까지의 경험을 어디에 쓸 수 있을지 고민하는 분",
     "toc": ["새로운 일을 시작한다는 것", "나는 그렇게 강사가 되었다", "가르치면서 오히려 내가 배웠다", "부족한 나를 인정하고 다시 도전하다", "하다 보니, 어릴 적 꿈을 향해 가고 있었다"],
     "note": "생성형 AI를 활용해 제작한 도서입니다.",
-    "buy": [{ "name": "교보문고", "url": "https://ebook-product.kyobobook.co.kr/ebook/E000013949127" }]
+    "buy": [
+      {"name": "교보문고", "url": "https://ebook-product.kyobobook.co.kr/ebook/E000013949127", "icon": "kyobo"},
+      {"name": "예스24", "url": "https://www.yes24.com/product/search?domain=ALL&query=9791139073560", "icon": "yes24"},
+      {"name": "알라딘", "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=409975847", "icon": "aladin"},
+      {"name": "리디북스", "url": "https://ridibooks.com/books/1745012873", "icon": "ridi"},
+      {"name": "구글북스", "url": "https://play.google.com/store/books/details?id=DBdDEgAAQBAJ", "icon": "google"}
+    ]
   },
   {
     "slug": "safe-table",
@@ -66,6 +78,11 @@
     "readers": "혼자 한 끼를 준비하는 분, 아이의 건강을 생각하는 부모, 부모님께 반찬을 보내는 자녀",
     "toc": ["장보기와 식품 표시", "냉장·냉동 보관 관리", "조리와 교차오염 예방", "남은 음식의 보관과 재가열", "도시락·외식·야외활동", "가족별 식품안전과 사고 대응", "온 가족의 7일 실천 계획"],
     "note": "생성형 AI를 활용해 제작한 도서입니다.",
-    "buy": [{ "name": "교보문고", "url": "https://ebook-product.kyobobook.co.kr/ebook/E000013979574" }]
+    "buy": [
+      {"name": "교보문고", "url": "https://ebook-product.kyobobook.co.kr/ebook/E000013979574", "icon": "kyobo"},
+      {"name": "예스24", "url": "https://www.yes24.com/product/search?domain=ALL&query=9791139074994", "icon": "yes24"},
+      {"name": "알라딘", "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=410793474", "icon": "aladin"},
+      {"name": "리디북스", "url": "https://ridibooks.com/books/1745013013", "icon": "ridi"}
+    ]
   }
 ]

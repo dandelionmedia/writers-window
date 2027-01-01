@@ -7,8 +7,8 @@ const KINDS = {
 };
 
 // 자유게시판: 누구나 읽는 글이라 신청 내용과 다른 탭에 저장합니다.
-// '숨김' 칸에 아무 글자나 적으면 홈페이지에서 보이지 않습니다. 줄을 지우면 완전히 삭제됩니다.
-const BOARD = '자유게시판', BOARD_HEAD = ['작성일시', '이름(별명)', '제목', '내용', '숨김', '삭제 비밀번호(암호화)', '글번호'], BOARD_PAGE = 20;
+// '숨김' 칸에 '공지'라고 적으면 맨 위에 고정되고, 다른 글자를 적으면 홈페이지에서 보이지 않습니다. 줄을 지우면 완전히 삭제됩니다.
+const PIN = '공지', BOARD = '자유게시판', BOARD_HEAD = ['작성일시', '이름(별명)', '제목', '내용', '숨김', '삭제 비밀번호(암호화)', '글번호'], BOARD_PAGE = 20;
 const count = (key, seconds) => { const c = CacheService.getScriptCache(), n = Number(c.get(key) || 0) + 1; c.put(key, String(n), seconds); return n; };
 const hash = (id, pass) => Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, id + ':' + pass, Utilities.Charset.UTF_8));
 const boardRows = (sheet) => (sheet && sheet.getLastRow() > 1 ? sheet.getRange(2, 1, sheet.getLastRow() - 1, BOARD_HEAD.length).getDisplayValues() : []);
@@ -23,7 +23,9 @@ function doGet(e) {
     const at = p.before ? rows.findIndex((r) => r[6] === p.before) : -1;
     if (p.before && at < 0) return reply(true, { posts: [], more: false });
     const shown = rows.slice(at + 1).filter((r) => r[6] && !r[4].trim());
-    return reply(true, { posts: shown.slice(0, BOARD_PAGE).map((r) => ({ id: r[6], when: r[0], name: plain(r[1]), title: plain(r[2]), story: plain(r[3]) })), more: shown.length > BOARD_PAGE });
+    const pinned = p.before ? [] : rows.filter((r) => r[6] && r[4].trim() === PIN);
+    const post = (r) => ({ id: r[6], when: r[0], name: plain(r[1]), title: plain(r[2]), story: plain(r[3]), notice: r[4].trim() === PIN });
+    return reply(true, { posts: pinned.concat(shown.slice(0, BOARD_PAGE)).map(post), more: shown.length > BOARD_PAGE });
   } catch (err) {
     console.error(err);
     return reply(false);
@@ -70,18 +72,37 @@ function isAdmin(token) {
 function admin(d, lock) {
   if (!isAdmin(d.token)) return reply(false, { why: 'auth' });
   const tabs = Object.keys(KINDS).map((k) => KINDS[k].sheet).concat(BOARD);
-  if (d.act === 'rows' && tabs.indexOf(d.tab) >= 0) {
-    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(d.tab), all = sheet && sheet.getLastRow() > 1 ? sheet.getDataRange().getDisplayValues() : [];
+  const book = SpreadsheetApp.getActiveSpreadsheet();
+  if (d.act === 'post') { // 관리자가 쓰는 글: 삭제 비밀번호가 없어 관리자 페이지에서만 지울 수 있음
+    const id = String(d.id || ''), title = String(d.title || '').trim().slice(0, 80), story = String(d.story || '').trim().slice(0, 3000);
+    if (!/^[0-9a-f]{24}$/.test(id) || title.length < 2 || story.length < 5) return reply(false);
+    lock.waitLock(15000);
+    const sheet = book.getSheetByName(BOARD) || book.insertSheet(BOARD);
+    if (sheet.getLastRow() === 0) { sheet.appendRow(BOARD_HEAD); sheet.setFrozenRows(1); }
+    if (boardRows(sheet).some((r) => r[6] === id)) return reply(true); // 이미 올린 글
+    const safe = (x) => (/^[=+\-@\t\r]/.test(x) ? "'" + x : x), when = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm');
+    sheet.getRange(sheet.getLastRow() + 1, 1, 1, BOARD_HEAD.length).setNumberFormat('@').setValues([[when, '작가의 창', safe(title), safe(story), d.pin === true ? PIN : '', '', id]]);
+    SpreadsheetApp.flush();
+    return reply(true);
+  }
+  if (tabs.indexOf(d.tab) < 0) return reply(false);
+  const sheet = book.getSheetByName(d.tab);
+  if (d.act === 'rows') {
+    const all = sheet && sheet.getLastRow() > 1 ? sheet.getDataRange().getDisplayValues() : [];
     if (!all.length) return reply(true, { head: [], rows: [], total: 0 });
     const safe = all.map((r) => (d.tab === BOARD ? r.filter((_, i) => i !== 5) : r).map(plain)); // 삭제 비밀번호 칸은 보내지 않음
-    const from = Math.max(0, Math.floor(Number(d.from) || 0)), rows = safe.slice(1).reverse();
+    const q = String(d.q || '').trim().toLowerCase(), from = Math.max(0, Math.floor(Number(d.from) || 0));
+    const rows = safe.slice(1).reverse().filter((r) => !q || r.slice(0, -1).join(' ').toLowerCase().indexOf(q) >= 0);
     return reply(true, { head: safe[0], rows: rows.slice(from, from + ADMIN_PAGE), total: rows.length });
   }
-  if (d.act === 'hide') {
+  if (d.act === 'mark' || d.act === 'remove') {
     lock.waitLock(15000);
-    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(BOARD), at = boardRows(sheet).findIndex((r) => r[6] && r[6] === d.id);
-    if (at < 0) return reply(false);
-    sheet.getRange(at + 2, 5, 1, 1).setValues([[d.on === true ? '숨김' : '']]);
+    const last = sheet ? sheet.getLastRow() : 0, ids = last > 1 ? sheet.getRange(2, sheet.getLastColumn(), last - 1, 1).getDisplayValues().map((r) => r[0]) : [];
+    const at = /^[0-9a-f]{24}$/.test(String(d.id || '')) ? ids.indexOf(d.id) : -1;
+    if (at < 0) return reply(false, { why: 'gone' });
+    if (d.act === 'remove') sheet.deleteRow(at + 2);
+    else if (d.tab === BOARD && ['', PIN, '숨김'].indexOf(d.as) >= 0) sheet.getRange(at + 2, 5, 1, 1).setValues([[d.as]]);
+    else return reply(false);
     SpreadsheetApp.flush();
     return reply(true);
   }

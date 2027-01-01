@@ -22,6 +22,7 @@
   async function login() {
     const form = $('form'), msg = $('.form-msg'), send = $('[type=submit]'), agree = form.elements.agree, forgot = $('.forgot');
     let join = false;
+    if (query.has('join')) { document.querySelector('.page-head h1').textContent = '회원가입'; document.title = document.title.replace('로그인', '회원가입'); }
     const mode = (on) => {
       join = on; all('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.mode === 'join') === on)));
       all('[data-join]').forEach((x) => { x.hidden = !on; }); forgot.hidden = on; send.textContent = on ? '이메일로 가입하기' : '로그인';
@@ -55,7 +56,7 @@
     const failed = query.has('code') || query.has('error') || /error=/.test(location.hash), reset = query.has('reset');
     if (query.size || location.hash) history.replaceState(null, '', location.pathname);
     if (!session) { show('out'); if (failed) $('[data-view=out] .lead').textContent = '로그인을 마치지 못했습니다. 이메일 확인 링크를 눌러 오셨다면 확인은 끝났으니 로그인해 주세요.'; return; }
-    const { data: p, error } = await db.from('profiles').select('name,agreed_at,created_at,info,more_agreed_at').maybeSingle();
+    const { data: p, error } = await db.from('profiles').select('name,agreed_at,created_at,info,more_agreed_at,photo').maybeSingle();
     if (error) { show('fail'); return; }
     const leave = async () => { await db.auth.signOut({ scope: 'local' }); location.href = place('login'); };
     all('[data-out]').forEach((b) => b.addEventListener('click', leave));
@@ -92,8 +93,24 @@
     const NAMES = { google: '구글', kakao: '카카오', email: '이메일', 'custom:naver': '네이버' };
     $('.me-name').textContent = p.name; $('.me-kind').textContent = p.info.kind; $('.me-mail').textContent = session.user.email || '받지 않음'; $('.me-way').textContent = ways.map((w) => NAMES[w] || w).join(', ');
     $('.me-date').textContent = new Date(p.created_at).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'long' });
+    // 프로필 사진: 이 컴퓨터에서 정사각형으로 자르고 줄인 뒤에만 보냄(촬영 위치 같은 정보도 함께 빠짐)
+    const face = () => { const me = { name: p.name, photo: p.photo, author: p.info.kind === '출간 작가' }; $('.me-face').replaceChildren(wwFace(me, 'mface-l')); $('.photo-off').hidden = !p.photo; try { localStorage.setItem('ww-face', JSON.stringify(me)); } catch { /* 저장소가 가득 참 */ } wwHeader(); };
+    const shrink = async (file) => {
+      const src = await createImageBitmap(file, { imageOrientation: 'from-image' }), side = Math.min(src.width, src.height), c = document.createElement('canvas'); c.width = c.height = 280;
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 280, 280); x.imageSmoothingQuality = 'high';
+      x.drawImage(src, (src.width - side) / 2, (src.height - side) * 0.2, side, side, 0, 0, 280, 280); return c.toDataURL('image/jpeg', 0.85); // 세로 사진은 얼굴이 있는 위쪽을 남김
+    };
+    const pick = $('.photo-file'), pmsg = $('.photo .form-msg'), savePhoto = async (btn, photo, done) => { if (await run(btn, pmsg, () => db.rpc('save_photo', { p_photo: photo }))) { p.photo = photo; face(); say(pmsg, done, false); } };
+    $('.photo-on').addEventListener('click', () => pick.click());
+    pick.addEventListener('change', async () => {
+      const file = pick.files[0]; pick.value = ''; if (!file) return;
+      let photo; try { if (file.size > 3e7) throw 0; photo = await shrink(file); } catch { say(pmsg, '이 사진은 쓸 수 없습니다. 30MB 이하의 JPG나 PNG 사진을 골라 주세요.'); return; }
+      savePhoto($('.photo-on'), photo, '사진을 저장했습니다.');
+    });
+    $('.photo-off').addEventListener('click', () => savePhoto($('.photo-off'), '', '사진을 지웠습니다.'));
+    face();
     const nf = $('.rename'), pf = $('.repass'); fill(nf);
-    nf.addEventListener('submit', async (e) => { e.preventDefault(); const msg = nf.querySelector('.form-msg'), v = read(nf, msg); if (!v) return; if (await run(nf.querySelector('button'), msg, () => db.rpc('save_profile', v))) { $('.me-name').textContent = v.p_name; $('.me-kind').textContent = v.p_info.kind; say(msg, '저장했습니다.', false); } });
+    nf.addEventListener('submit', async (e) => { e.preventDefault(); const msg = nf.querySelector('.form-msg'), v = read(nf, msg); if (!v) return; if (await run(nf.querySelector('button'), msg, () => db.rpc('save_profile', v))) { $('.me-name').textContent = v.p_name; $('.me-kind').textContent = v.p_info.kind; p.name = v.p_name; p.info = v.p_info; face(); say(msg, '저장했습니다.', false); } });
     pf.hidden = !(ways.includes('email') || reset);
     pf.addEventListener('submit', async (e) => { e.preventDefault(); const v = pf.elements.password.value, msg = pf.querySelector('.form-msg'); if (v.length < 8) { say(msg, '비밀번호를 8자 이상 적어 주세요.'); return; } if (await run(pf.querySelector('button'), msg, () => db.auth.updateUser({ password: v }))) { pf.reset(); say(msg, '비밀번호를 바꿨습니다.', false); } });
     show('main'); if (reset) pf.elements.password.focus();

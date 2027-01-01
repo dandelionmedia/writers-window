@@ -474,3 +474,202 @@ end $$;
 revoke execute on function public.visit_place(), public.visit_ping(uuid, text, boolean, text, text, text, text, text, boolean), public.admin_live(), public.admin_dash(integer) from public, anon, authenticated;
 grant execute on function public.visit_ping(uuid, text, boolean, text, text, text, text, text, boolean) to anon, authenticated;
 grant execute on function public.admin_live(), public.admin_dash(integer) to authenticated;
+
+-- ===== 후기, 책 미리보기, 독서챌린지 쪽수, 새 소식 메일, 신청 흐름, 자동 백업 =====
+-- 독서챌린지: 읽은 날에 쪽수도 적음
+alter table public.reading_days add column if not exists pages integer not null default 0 check (pages between 0 and 2000);
+grant update on public.reading_days to authenticated;
+
+-- 회원이 쓴 후기. 관리자가 승인한 것만 공개. target 은 책이나 교육 과정의 주소 이름
+create table if not exists public.reviews (
+  id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users (id) on delete cascade,
+  kind text not null check (kind in ('book', 'course')), target text not null check (target ~ '^[a-z0-9-]{1,60}$'),
+  body text not null check (char_length(body) between 10 and 1000), state text not null default 'wait' check (state in ('wait', 'ok', 'no')),
+  note text not null default '' check (char_length(note) <= 200), agreed_at timestamptz not null default now(), created_at timestamptz not null default now(), unique (user_id, kind, target)
+);
+-- 책 본문 미리보기 그림. 모두 올린 뒤 previews 에 쪽수를 적어야 보임
+create table if not exists public.preview_pages (
+  slug text not null check (slug ~ '^[a-z0-9-]{1,60}$'), n integer not null check (n between 1 and 20),
+  data text not null check (length(data) <= 900000 and data ~ '^data:image/jpeg;base64,[A-Za-z0-9+/]+=*$'), primary key (slug, n)
+);
+create table if not exists public.previews (slug text primary key check (slug ~ '^[a-z0-9-]{1,60}$'), pages integer not null check (pages between 1 and 20), updated_at timestamptz not null default now());
+-- 새 소식 메일: news_at 은 광고성 정보 수신에 동의한 시각, news_key 는 메일의 수신 거부 링크에 쓰는 번호
+alter table public.profiles add column if not exists news_at timestamptz, add column if not exists news_key uuid not null default gen_random_uuid();
+create table if not exists public.news (
+  id uuid primary key, title text not null check (char_length(title) between 2 and 100), body text not null check (char_length(body) between 5 and 10000), created_at timestamptz not null default now()
+);
+create table if not exists public.news_sent (
+  news_id uuid not null references public.news (id) on delete cascade, user_id uuid not null references auth.users (id) on delete cascade, sent_at timestamptz not null default now(), primary key (news_id, user_id)
+);
+-- 자동 백업 열쇠: 열쇠는 구글 시트 프로그램만 알고, 여기에는 알아볼 수 없게 바꾼 값만 둠
+create table if not exists public.backup_key (only_one boolean primary key default true check (only_one), hash text not null check (hash ~ '^[0-9a-f]{64}$'));
+
+alter table public.reviews enable row level security; alter table public.preview_pages enable row level security; alter table public.previews enable row level security;
+alter table public.news enable row level security; alter table public.news_sent enable row level security; alter table public.backup_key enable row level security;
+revoke all on public.reviews, public.preview_pages, public.previews, public.news, public.news_sent, public.backup_key from anon, authenticated;
+grant select on public.reviews to authenticated;
+drop policy if exists "own reviews" on public.reviews; create policy "own reviews" on public.reviews for select to authenticated using (user_id = (select auth.uid()));
+
+-- 후기: 쓰거나 고치면 다시 승인을 기다림
+create or replace function public.review_add(p_kind text, p_target text, p_body text, p_agree boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.joined() or p_agree is not true then raise exception 'not allowed'; end if;
+  if p_body ~* 'https?://|www\.' then raise exception 'links'; end if;
+  if p_body ~ '(^|[^0-9])01[016789][- .]?[0-9]{3,4}[- .]?[0-9]{4}([^0-9]|$)|(^|[^0-9])[0-9]{6}-[1-4][0-9]{6}([^0-9]|$)|[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}' then raise exception 'private'; end if;
+  if (select count(*) from public.reviews where user_id = auth.uid()) >= 30 then raise exception 'busy'; end if;
+  insert into public.reviews (user_id, kind, target, body) values (auth.uid(), p_kind, p_target, btrim(p_body))
+    on conflict (user_id, kind, target) do update set body = excluded.body, state = 'wait', note = '', agreed_at = now(), created_at = now();
+end $$;
+create or replace function public.review_remove(p_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  delete from public.reviews where id = p_id and (user_id = auth.uid() or public.is_admin());
+  if not found then raise exception 'not allowed'; end if;
+end $$;
+create or replace function public.reviews_of(p_kind text, p_target text default null) returns table (target text, name text, author boolean, body text, day date)
+language sql stable security definer set search_path = '' as $$
+  select r.target, p.name, p.author_state = 'ok', r.body, (r.created_at at time zone 'Asia/Seoul')::date
+  from public.reviews r join public.profiles p on p.id = r.user_id where r.state = 'ok' and r.kind = p_kind and (p_target is null or r.target = p_target) order by r.created_at desc limit 100;
+$$;
+create or replace function public.admin_reviews() returns table (id uuid, kind text, target text, body text, state text, note text, created_at timestamptz, name text)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'not allowed'; end if;
+  return query select r.id, r.kind, r.target, r.body, r.state, r.note, r.created_at, p.name from public.reviews r join public.profiles p on p.id = r.user_id order by r.state = 'wait' desc, r.created_at desc limit 300;
+end $$;
+-- 화면에서 읽은 내용(p_body)이 그사이 바뀌었으면 승인하지 않음
+create or replace function public.admin_review_set(p_id uuid, p_ok boolean, p_body text, p_note text default '') returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'not allowed'; end if;
+  update public.reviews set state = case when p_ok then 'ok' else 'no' end, note = case when p_ok then '' else left(btrim(coalesce(p_note, '')), 200) end where id = p_id and body = p_body;
+  if not found then raise exception 'changed'; end if;
+end $$;
+
+-- 책 미리보기
+create or replace function public.preview_count(p_slug text) returns integer
+language sql stable security definer set search_path = '' as $$ select coalesce((select pages from public.previews where slug = p_slug), 0); $$;
+create or replace function public.preview_page(p_slug text, p_n integer) returns text
+language sql stable security definer set search_path = '' as $$ select g.data from public.preview_pages g join public.previews v on v.slug = g.slug where g.slug = p_slug and g.n = p_n and g.n <= v.pages; $$;
+create or replace function public.admin_previews() returns table (slug text, pages integer, updated_at timestamptz)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'not allowed'; end if;
+  return query select v.slug, v.pages, v.updated_at from public.previews v;
+end $$;
+create or replace function public.admin_preview_page(p_slug text, p_n integer, p_data text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'not allowed'; end if;
+  insert into public.preview_pages (slug, n, data) values (p_slug, p_n, p_data) on conflict (slug, n) do update set data = excluded.data;
+end $$;
+-- p_pages 가 0 이면 미리보기를 내리고 그림도 지움
+create or replace function public.admin_preview_show(p_slug text, p_pages integer) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() or (select count(*) from public.preview_pages where slug = p_slug and n <= p_pages) < p_pages then raise exception 'not allowed'; end if;
+  delete from public.preview_pages where slug = p_slug and n > p_pages;
+  if p_pages = 0 then delete from public.previews where slug = p_slug;
+  else insert into public.previews (slug, pages) values (p_slug, p_pages) on conflict (slug) do update set pages = excluded.pages, updated_at = now(); end if;
+end $$;
+
+-- 새 소식 메일 받기와 그만 받기
+create or replace function public.save_news(p_on boolean) returns timestamptz
+language plpgsql security definer set search_path = '' as $$
+declare t timestamptz;
+begin
+  if not public.joined() then raise exception 'not allowed'; end if;
+  update public.profiles set news_at = case when p_on then coalesce(news_at, now()) end where id = auth.uid() returning news_at into t; return t;
+end $$;
+create or replace function public.news_stop(p_key uuid) returns void
+language sql security definer set search_path = '' as $$ update public.profiles set news_at = null where news_key = p_key; $$;
+create or replace function public.admin_news() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'not allowed'; end if;
+  return jsonb_build_object('people', (select count(*) from public.profiles p join auth.users u on u.id = p.id where p.news_at is not null and u.email is not null and u.email_confirmed_at is not null),
+    'news', (select coalesce(jsonb_agg(x order by x ->> 'at' desc), '[]') from (select jsonb_build_object('id', n.id, 'title', n.title, 'body', n.body, 'at', n.created_at, 'sent', (select count(*) from public.news_sent s where s.news_id = n.id),
+      'left', (select count(*) from public.profiles p join auth.users u on u.id = p.id where p.news_at is not null and u.email is not null and u.email_confirmed_at is not null and not exists (select 1 from public.news_sent s where s.news_id = n.id and s.user_id = p.id))) x from public.news n order by n.created_at desc limit 30) t));
+end $$;
+create or replace function public.admin_news_save(p_id uuid, p_title text, p_body text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() or exists (select 1 from public.news_sent where news_id = p_id) then raise exception 'not allowed'; end if;
+  insert into public.news (id, title, body) values (p_id, btrim(p_title), btrim(p_body)) on conflict (id) do update set title = excluded.title, body = excluded.body;
+end $$;
+-- 아직 받지 않은 사람을 조금씩 꺼냄. 꺼내는 순간 보낸 것으로 적어 같은 사람에게 두 번 가지 않음. 밤 9시부터 아침 8시까지는 보내지 않음
+create or replace function public.admin_news_take(p_id uuid, p_max integer) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare r jsonb;
+begin
+  if not public.is_admin() then raise exception 'not allowed'; end if;
+  if extract(hour from now() at time zone 'Asia/Seoul') not between 8 and 20 then raise exception 'night'; end if;
+  with who as (select p.id, u.email, p.news_key from public.profiles p join auth.users u on u.id = p.id
+      where p.news_at is not null and u.email is not null and u.email_confirmed_at is not null and not exists (select 1 from public.news_sent s where s.news_id = p_id and s.user_id = p.id) order by p.id limit least(greatest(p_max, 0), 50)),
+    done as (insert into public.news_sent (news_id, user_id) select p_id, id from who on conflict do nothing returning user_id)
+  select jsonb_build_object('title', n.title, 'body', n.body, 'to', (select coalesce(jsonb_agg(jsonb_build_object('email', w.email, 'key', w.news_key)), '[]') from who w join done d on d.user_id = w.id)) into r from public.news n where n.id = p_id;
+  return r;
+end $$;
+-- 보내지 못한 사람은 다시 보낼 수 있게 되돌림
+create or replace function public.admin_news_undo(p_id uuid, p_key uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'not allowed'; end if;
+  delete from public.news_sent s using public.profiles p where s.news_id = p_id and s.user_id = p.id and p.news_key = p_key;
+end $$;
+
+-- 신청의 진행 상황을 회원에게 메일로 알릴 때 Apps Script 가 씀
+create or replace function public.admin_request_mail(p_id text) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'not allowed'; end if;
+  return (select jsonb_build_object('name', p.name, 'email', u.email, 'title', r.title, 'kind', r.kind, 'status', r.status, 'note', r.note) from public.requests r join public.profiles p on p.id = r.user_id join auth.users u on u.id = r.user_id where r.id = p_id);
+end $$;
+
+-- 신청까지의 흐름: 화면을 열고(open), 쓰기 시작하고(start), 보낸(sent) 방문 수만 셈
+create or replace function public.hit(p_path text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare d date := (now() at time zone 'Asia/Seoul')::date;
+begin
+  if p_path is null or p_path !~ '^(visit|/|/[a-z0-9/-]{1,80}/|buy:[a-z0-9-]{1,60}:[a-z0-9]{1,20}|go:(contact|submit|apply|check):(open|start|sent))$' then return; end if;
+  update public.visits set n = n + 1 where day = d and path = p_path;
+  if not found and ((select count(*) from public.visits where day = d) < 300 or p_path like 'go:%') then
+    insert into public.visits (day, path) values (d, p_path) on conflict (day, path) do update set n = public.visits.n + 1;
+  end if;
+end $$;
+create or replace function public.admin_funnel(p_days integer default 1) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'not allowed'; end if;
+  return (select coalesce(jsonb_object_agg(path, s), '{}') from (select path, sum(n) s from public.visits where day > (now() at time zone 'Asia/Seoul')::date - least(greatest(p_days, 1), 365) and (path = 'visit' or path like 'go:%') group by path) t);
+end $$;
+
+-- 자동 백업: 열쇠가 맞을 때만 글과 회원 정보를 한 덩어리로 내줌. 프로필 사진, 본문 사진, 방문 기록은 빠짐
+create or replace function public.admin_backup_key(p_hash text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'not allowed'; end if;
+  insert into public.backup_key (only_one, hash) values (true, p_hash) on conflict (only_one) do update set hash = excluded.hash;
+end $$;
+create or replace function public.backup_dump(p_key text) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if char_length(coalesce(p_key, '')) < 60 or not exists (select 1 from public.backup_key where hash = encode(sha256(convert_to(p_key, 'UTF8')), 'hex')) then raise exception 'not allowed'; end if;
+  return jsonb_build_object('at', now(),
+    'profiles', (select coalesce(jsonb_agg(to_jsonb(p) - 'photo' - 'news_key' || jsonb_build_object('email', u.email, 'ways', (select string_agg(distinct i.provider, ',') from auth.identities i where i.user_id = u.id))), '[]') from public.profiles p join auth.users u on u.id = p.id),
+    'requests', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.requests x), 'favorites', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.favorites x),
+    'reading_goals', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.reading_goals x), 'reading_days', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.reading_days x),
+    'comments', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.comments x), 'reviews', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.reviews x),
+    'materials', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.materials x), 'site_posts', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.site_posts x),
+    'board_posts', (select coalesce(jsonb_agg(to_jsonb(x) - 'thumb'), '[]') from public.board_posts x), 'news', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.news x));
+end $$;
+
+do $$ declare f text; begin
+  foreach f in array array['review_add(text, text, text, boolean)', 'review_remove(uuid)', 'reviews_of(text, text)', 'admin_reviews()', 'admin_review_set(uuid, boolean, text, text)', 'preview_count(text)', 'preview_page(text, integer)', 'admin_previews()', 'admin_preview_page(text, integer, text)', 'admin_preview_show(text, integer)',
+    'save_news(boolean)', 'news_stop(uuid)', 'admin_news()', 'admin_news_save(uuid, text, text)', 'admin_news_take(uuid, integer)', 'admin_news_undo(uuid, uuid)', 'admin_request_mail(text)', 'hit(text)', 'admin_funnel(integer)', 'admin_backup_key(text)', 'backup_dump(text)'] loop
+    execute format('revoke execute on function public.%s from public, anon, authenticated', f);
+    if f !~ '^backup_dump' then execute format('grant execute on function public.%s to authenticated', f); end if;
+    if f ~ '^(reviews_of|preview_|news_stop|hit|backup_dump)' then execute format('grant execute on function public.%s to anon', f); end if;
+  end loop;
+end $$;

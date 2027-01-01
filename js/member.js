@@ -56,7 +56,7 @@
     const failed = query.has('code') || query.has('error') || /error=/.test(location.hash), reset = query.has('reset');
     if (query.size || location.hash) history.replaceState(null, '', location.pathname);
     if (!session) { show('out'); if (failed) $('[data-view=out] .lead').textContent = '로그인을 마치지 못했습니다. 이메일 확인 링크를 눌러 오셨다면 확인은 끝났으니 로그인해 주세요.'; return; }
-    const { data: p, error } = await db.from('profiles').select('name,agreed_at,created_at,info,more_agreed_at,photo').maybeSingle();
+    const { data: p, error } = await db.from('profiles').select('name,agreed_at,created_at,info,more_agreed_at,photo,books,author_state,author_note').maybeSingle();
     if (error) { show('fail'); return; }
     const leave = async () => { await db.auth.signOut({ scope: 'local' }); location.href = place('login'); };
     all('[data-out]').forEach((b) => b.addEventListener('click', leave));
@@ -72,17 +72,56 @@
       f.elements.name.value = p?.name || ''; TEXT.forEach((k) => { f.elements[k].value = p?.info?.[k] || ''; });
       const on = (p?.info?.interest || '').split(', '); f.querySelectorAll('[name=interest]').forEach((x) => { x.checked = on.includes(x.value); }); f.elements.more.checked = !!p?.more_agreed_at;
     };
+    // ---------- 출간 작가의 책 정보 창 ----------
+    const AUTHOR = '출간 작가', dlg = $('.book-box'), df = dlg.querySelector('form'), dmsg = df.querySelector('.form-msg'), holder = df.querySelector('.book-rows'), blank = holder.firstElementChild.cloneNode(true);
+    let books = p?.books || [], form = null, before = '', done = false;
+    // 13자리 ISBN 으로 바꿈. 옛 10자리도 받음. 잘못된 번호는 빈 글자
+    const isbn13 = (t) => {
+      let d = t.toUpperCase().replace(/[^\dX]/g, ''); const sum = (s) => [...s].reduce((a, c, i) => a + c * (i % 2 ? 3 : 1), 0);
+      if (/^\d{9}[\dX]$/.test(d) && [...d].reduce((a, c, i) => a + (c === 'X' ? 10 : +c) * (10 - i), 0) % 11 === 0) { d = `978${d.slice(0, 9)}`; d += (10 - sum(d) % 10) % 10; }
+      return /^97[89]\d{10}$/.test(d) && sum(d) % 10 === 0 ? d : '';
+    };
+    const number = () => { const r = [...holder.children]; r.forEach((x, i) => { x.querySelector('legend span').textContent = i + 1; x.querySelector('.drop-book').hidden = r.length < 2; }); df.querySelector('.add-book').hidden = r.length >= 5; };
+    const addBook = (b = {}) => { const r = blank.cloneNode(true); r.querySelectorAll('input').forEach((x) => { x.value = b[x.name] || ''; }); r.querySelector('.drop-book').addEventListener('click', () => { r.remove(); number(); }); holder.append(r); number(); return r; };
+    const openBooks = (f, old) => { form = f; before = old; done = false; say(dmsg, ''); holder.replaceChildren(); (books.length ? books : [{}]).forEach(addBook); dlg.showModal(); holder.querySelector('input').focus(); };
+    const showBooks = (f) => {
+      const on = f.elements.kind.value === AUTHOR, x = f.querySelector('.my-books'); x.hidden = !on;
+      x.querySelector('ul').replaceChildren(...(books.length ? books.map((b) => `『${b.title}』 ${b.by} (ISBN ${b.isbn})`) : ['아직 등록한 책이 없습니다.']).map((t) => { const li = document.createElement('li'); li.textContent = t; return li; }));
+      if (f.classList.contains('finish')) f.querySelector('[type=submit]').textContent = on ? '작가로 신청하기' : '가입 마치기';
+    };
+    all('.finish, .rename').forEach((f) => {
+      const k = f.elements.kind; let last = '';
+      k.addEventListener('focus', () => { last = k.value; });
+      k.addEventListener('change', () => { const old = last; last = k.value; showBooks(f); if (k.value === AUTHOR && !books.length) openBooks(f, old); });
+      f.querySelector('.edit-books').addEventListener('click', () => openBooks(f, AUTHOR));
+    });
+    df.querySelector('.add-book').addEventListener('click', () => addBook().querySelector('input').focus());
+    df.querySelector('.close-books').addEventListener('click', () => dlg.close());
+    dlg.addEventListener('close', () => { if (!done && !books.length) form.elements.kind.value = before === AUTHOR ? '' : before; showBooks(form); }); // 그만두면 회원 구분을 되돌림
+    df.addEventListener('submit', (e) => {
+      e.preventDefault(); const out = [], no = (x, t) => { say(dmsg, t); x.focus(); };
+      for (const r of holder.children) {
+        const v = (n) => r.querySelector(`[name=${n}]`), code = isbn13(v('isbn').value);
+        if (!v('title').value.trim()) { no(v('title'), '책 제목을 적어 주세요.'); return; }
+        if (!code) { no(v('isbn'), 'ISBN이 맞지 않습니다. 책에 적힌 숫자를 다시 확인해 주세요.'); return; }
+        if (out.some((b) => b.isbn === code)) { no(v('isbn'), '같은 ISBN을 두 번 적었습니다.'); return; }
+        if (!v('by').value.trim()) { no(v('by'), '책에 적힌 저자 이름을 적어 주세요.'); return; }
+        out.push({ title: v('title').value.trim(), isbn: code, by: v('by').value.trim(), publisher: v('publisher').value.trim() });
+      }
+      books = out; done = true; dlg.close();
+    });
     // 적은 내용을 모음. 빠진 것이 있으면 안내하고 null
     const read = (f, msg) => {
       const no = (x, t) => { say(msg, t); x.focus(); return null; }, v = Object.fromEntries(TEXT.map((k) => [k, f.elements[k].value.trim()])), name = f.elements.name.value.trim(), more = f.elements.more.checked;
       v.interest = [...f.querySelectorAll('[name=interest]:checked')].map((x) => x.value).join(', ');
       if (!name) return no(f.elements.name, '이름이나 별명을 적어 주세요.'); if (!v.kind) return no(f.elements.kind, '회원 구분을 골라 주세요.');
+      if (v.kind === AUTHOR && !books.length && p?.author_state !== 'ok') { say(msg, '쓰신 책의 정보를 넣어 주세요.'); openBooks(f, ''); return null; }
       if (v.phone && !/^[\d\s()+-]{8,20}$/.test(v.phone)) return no(f.elements.phone, '연락처를 숫자로 확인해 주세요.');
       if (!more && Object.entries(v).some(([k, x]) => k !== 'kind' && x)) return no(f.elements.more, '선택 내용을 저장하려면 선택 정보 수집에 동의해 주세요. 원하지 않으면 칸을 비워 주세요.');
-      return { p_name: name, p_info: v, p_more: more };
+      return { p_name: name, p_info: v, p_more: more, p_books: v.kind === AUTHOR ? books : [] };
     };
     if (!p?.agreed_at || !p.info?.kind) { // 처음 온 회원, 회원 구분을 아직 고르지 않은 회원: 여기까지 마쳐야 가입이 끝남
-      const f = $('[data-view=finish] .finish'), msg = f.querySelector('.form-msg'); fill(f); show('finish');
+      const f = $('[data-view=finish] .finish'), msg = f.querySelector('.form-msg'); fill(f); showBooks(f); show('finish');
       f.addEventListener('submit', async (e) => {
         e.preventDefault(); const v = read(f, msg); if (!v) return;
         if (!f.elements.agree.checked) { say(msg, '가입 동의에 표시해 주세요.'); f.elements.agree.focus(); return; }
@@ -91,10 +130,10 @@
       return;
     }
     const NAMES = { google: '구글', kakao: '카카오', email: '이메일', 'custom:naver': '네이버' };
-    $('.me-name').textContent = p.name; $('.me-kind').textContent = p.info.kind; $('.me-mail').textContent = session.user.email || '받지 않음'; $('.me-way').textContent = ways.map((w) => NAMES[w] || w).join(', ');
+    $('.me-name').textContent = p.name; $('.me-mail').textContent = session.user.email || '받지 않음'; $('.me-way').textContent = ways.map((w) => NAMES[w] || w).join(', ');
     $('.me-date').textContent = new Date(p.created_at).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'long' });
     // 프로필 사진: 이 컴퓨터에서 정사각형으로 자르고 줄인 뒤에만 보냄(촬영 위치 같은 정보도 함께 빠짐)
-    const face = () => { const me = { name: p.name, photo: p.photo, author: p.info.kind === '출간 작가' }; $('.me-face').replaceChildren(wwFace(me, 'mface-l')); $('.photo-off').hidden = !p.photo; try { localStorage.setItem('ww-face', JSON.stringify(me)); } catch { /* 저장소가 가득 참 */ } wwHeader(); };
+    const face = () => { const me = { name: p.name, photo: p.photo, author: p.author_state === 'ok' }; $('.me-face').replaceChildren(wwFace(me, 'mface-l')); $('.photo-off').hidden = !p.photo; try { localStorage.setItem('ww-face', JSON.stringify(me)); } catch { /* 저장소가 가득 참 */ } wwHeader(); };
     const shrink = async (file) => {
       const src = await createImageBitmap(file, { imageOrientation: 'from-image' }), side = Math.min(src.width, src.height), c = document.createElement('canvas'); c.width = c.height = 280;
       const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 280, 280); x.imageSmoothingQuality = 'high';
@@ -109,8 +148,15 @@
     });
     $('.photo-off').addEventListener('click', () => savePhoto($('.photo-off'), '', '사진을 지웠습니다.'));
     face();
-    const nf = $('.rename'), pf = $('.repass'); fill(nf);
-    nf.addEventListener('submit', async (e) => { e.preventDefault(); const msg = nf.querySelector('.form-msg'), v = read(nf, msg); if (!v) return; if (await run(nf.querySelector('button'), msg, () => db.rpc('save_profile', v))) { $('.me-name').textContent = v.p_name; $('.me-kind').textContent = v.p_info.kind; p.name = v.p_name; p.info = v.p_info; face(); say(msg, '저장했습니다.', false); } });
+    const status = () => {
+      const x = $('.author-state'), s = p.author_state; x.hidden = s !== 'wait' && s !== 'no';
+      $('.me-kind').textContent = p.info.kind + ({ wait: ' (승인 대기)', no: ' (승인되지 않음)' }[s] || '');
+      x.textContent = s === 'wait' ? '작가 승인을 기다리고 있습니다. 관리자가 책 정보를 확인하고 승인하면 작가 회원이 되고, 프로필에 금박 작가 뱃지가 붙습니다.' : `작가로 승인되지 않았습니다. ${p.author_note ? `안내: ${p.author_note} ` : ''}아래에서 책 정보를 고쳐 저장하면 다시 신청됩니다.`;
+    };
+    status();
+    const nf = $('.rename'), pf = $('.repass'); fill(nf); showBooks(nf);
+    nf.addEventListener('submit', async (e) => { e.preventDefault(); const msg = nf.querySelector('.form-msg'), v = read(nf, msg); if (!v) return; if (await run(nf.querySelector('button'), msg, () => db.rpc('save_profile', v))) { const was = p.author_state, { data: now } = await db.from('profiles').select('name,info,books,author_state,author_note').maybeSingle();
+      Object.assign(p, now || { name: v.p_name, info: v.p_info }); books = p.books || []; $('.me-name').textContent = p.name; status(); face(); showBooks(nf); say(msg, p.author_state === 'wait' ? (was === 'wait' ? '저장했습니다. 작가 승인을 기다리고 있습니다.' : '작가로 신청했습니다. 관리자가 확인하면 승인됩니다.') : '저장했습니다.', false); } });
     pf.hidden = !(ways.includes('email') || reset);
     pf.addEventListener('submit', async (e) => { e.preventDefault(); const v = pf.elements.password.value, msg = pf.querySelector('.form-msg'); if (v.length < 8) { say(msg, '비밀번호를 8자 이상 적어 주세요.'); return; } if (await run(pf.querySelector('button'), msg, () => db.auth.updateUser({ password: v }))) { pf.reset(); say(msg, '비밀번호를 바꿨습니다.', false); } });
     show('main'); if (reset) pf.elements.password.focus();

@@ -523,7 +523,7 @@ page({
   path: 'privacy/', title: '개인정보처리방침', desc: '작가의 창 출판사가 상담, 투고, 교육 신청에서 받는 개인정보와 보관 기간, 이용자의 권리를 안내합니다.', crumbs: [['privacy/', '개인정보처리방침']],
   body: `${head('개인정보처리방침', '작가의 창 출판사는 필요한 정보만 받고, 정한 기간이 지나면 지웁니다.')}
 <section class="sec sec-tight"><div class="wrap"><dl class="rows policy">
-<div><dt>받는 정보</dt><dd>공통: 이름, 이메일 또는 전화번호<br>출판 상담: 지금 단계, 관심 있는 서비스(선택), 쓰고 싶은 이야기<br>원고 투고: 작품 제목, 분야, 원고 상태, 작품 소개, 원고 일부(선택)<br>교육 신청: 관심 과정, 글쓰기 경험, 궁금한 점(선택)<br>자유게시판: 이름 또는 별명, 제목, 내용, 삭제 비밀번호(알아볼 수 없게 바꿔 저장)${MEMBER_OPEN ? '<br>회원: 이름(별명), 회원 구분, 이메일, 가입 방법, 가입과 로그인 시각, 직접 올린 프로필 사진(선택)' + [["email", "비밀번호(이메일 가입, 알아볼 수 없게 바꿔 저장)"], ["google", "구글이 보내는 프로필 사진 주소와 회원 번호"], ["kakao", "카카오가 보내는 프로필 사진 주소와 회원 번호"], ["naver", "네이버 회원 번호와 이름"]].filter(([k]) => MB.on.includes(k)).map(([, t]) => `, ${t}`).join('') + '' : ''}</dd></div>
+<div><dt>받는 정보</dt><dd>공통: 이름, 이메일 또는 전화번호<br>출판 상담: 지금 단계, 관심 있는 서비스(선택), 쓰고 싶은 이야기<br>원고 투고: 작품 제목, 분야, 원고 상태, 작품 소개, 원고 일부(선택)<br>교육 신청: 관심 과정, 글쓰기 경험, 궁금한 점(선택)<br>자유게시판: 이름 또는 별명, 제목, 내용, 삭제 비밀번호(알아볼 수 없게 바꿔 저장)${MEMBER_OPEN ? '<br>회원: 이름(별명), 회원 구분, 이메일, 가입 방법, 가입과 로그인 시각, 직접 올린 프로필 사진(선택), 출간 작가의 책 제목·ISBN·저자 이름·출판사(작가 확인용)' + [["email", "비밀번호(이메일 가입, 알아볼 수 없게 바꿔 저장)"], ["google", "구글이 보내는 프로필 사진 주소와 회원 번호"], ["kakao", "카카오가 보내는 프로필 사진 주소와 회원 번호"], ["naver", "네이버 회원 번호와 이름"]].filter(([k]) => MB.on.includes(k)).map(([, t]) => `, ${t}`).join('') + '' : ''}</dd></div>
 <div><dt>이용 목적</dt><dd>상담 답변, 투고 검토와 답변, 신청한 교육의 안내에만 사용합니다. 자유게시판의 이름(별명), 제목, 내용, 작성 시각은 홈페이지에 공개합니다.${MEMBER_OPEN ? ' 회원 정보는 본인 확인과 회원 관리에 사용하고, 따로 동의한 선택 정보는 출판 상담과 교육 안내에 참고합니다. 만 14세 미만은 가입할 수 없습니다.' : ''}</dd></div>
 <div><dt>보관 기간</dt><dd>상담, 투고 검토, 교육 안내가 끝난 뒤 1년 동안 보관하고 지웁니다. 그 전에 삭제를 요청하면 바로 지웁니다. 자유게시판 글은 쓴 사람이 지우거나 삭제를 요청할 때까지 보관합니다.${MEMBER_OPEN ? ' 회원 정보는 탈퇴하면 바로 지웁니다. 선택 정보는 내 정보에서 동의를 거두면 바로 지웁니다.' : ''}</dd></div>
 <div><dt>이용하는 외부 서비스</dt><dd>신청 내용과 게시판 글은 Google의 스프레드시트와 이메일 서비스에 저장되며, Google의 해외 서버에서 처리될 수 있습니다.${MEMBER_OPEN ? ' 회원 정보는 Supabase(미국 회사)의 서울 지역 서버에 저장됩니다.' + (MB.on.includes('email') ? ' 가입 확인과 비밀번호 변경 메일은 Google 메일로 보냅니다.' : '') : ''} 홈페이지는 GitHub Pages로 제공하고 글꼴은 jsDelivr와 Google Fonts에서 불러오므로, 접속할 때 IP 주소 같은 접속 정보가 이 서비스들에 전달됩니다.</dd></div>
@@ -544,6 +544,7 @@ const pickOne = (n, t, list, help = '') => `<div class="field"><label>${t}${help
 // 회원 정보: 회원 구분만 필수. 나머지는 선택이며 동의를 따로 받음(서버도 동의가 없으면 저장하지 않음)
 const infoFields = `${input('name', '이름 또는 별명', 'text', 'maxlength="30" autocomplete="name"', '필수')}
 ${pickOne('kind', '회원 구분', ['예비 작가', '출간 작가', '독자', '교육 수강생', '기관·단체', '기타'], '필수')}
+<div class="my-books" hidden><p><strong>등록할 책</strong></p><ul></ul><p class="my-books-help">출간 작가는 관리자가 책 정보를 확인하고 승인하면 가입이 끝납니다.</p><button type="button" class="btn edit-books">책 정보 고치기</button></div>
 <fieldset class="more-info"><legend>더 알려 주실 내용 <small>선택</small></legend><p>적지 않아도 가입할 수 있습니다. 적어 주시면 상담과 안내에 참고합니다.</p>
 ${input('phone', '연락처', 'tel', 'maxlength="20" autocomplete="tel"')}
 ${pickOne('region', '활동 지역', LOCAL)}
@@ -552,7 +553,7 @@ ${input('genre', '쓰고 있거나 쓰고 싶은 분야', 'text', 'maxlength="10
 ${pickOne('stage', '원고 상태', ['아직 생각 중', '쓰는 중', '원고 완성', '이미 출간함', '해당 없음'])}
 <div class="field"><label>소개 <small>저서, 하는 일, 블로그 주소 등</small><textarea name="intro" rows="4" maxlength="500"></textarea></label></div>
 <div class="field agree"><label><input type="checkbox" name="more"><span>(선택) 출판 상담과 교육 안내를 위해 연락처, 활동 지역, 관심 있는 일, 쓰는 분야, 원고 상태, 소개를 수집하고 이용하는 데 동의합니다. 탈퇴하거나 동의를 거둘 때까지 보관합니다.</span></label></div></fieldset>`;
-const joinAgree = '<div class="field agree"><label><input type="checkbox" name="agree"><span>만 14세 이상이며, 회원 관리를 위해 이름(별명), 회원 구분, 로그인 정보를 수집하고 이용하는 데 동의합니다. 탈퇴할 때까지 보관합니다. 동의하지 않으면 가입할 수 없습니다. <a href="@/privacy/" target="_blank" rel="noopener">개인정보처리방침<span class="sr"> (새 창)</span></a></span></label></div>';
+const joinAgree = '<div class="field agree"><label><input type="checkbox" name="agree"><span>만 14세 이상이며, 회원 관리를 위해 이름(별명), 회원 구분, 로그인 정보(출간 작가는 책 제목, ISBN, 저자 이름, 출판사 포함)를 수집하고 이용하는 데 동의합니다. 탈퇴할 때까지 보관합니다. 동의하지 않으면 가입할 수 없습니다. <a href="@/privacy/" target="_blank" rel="noopener">개인정보처리방침<span class="sr"> (새 창)</span></a></span></label></div>';
 const MSG = '<p class="form-msg" role="status"></p>';
 const leave = `<details class="leave"><summary>회원 탈퇴</summary><p>탈퇴하면 회원 정보가 바로 지워지고 되돌릴 수 없습니다. 자유게시판에 쓴 글은 함께 지워지지 않으니 먼저 지워 주세요.</p><form novalidate>${input('word', '확인을 위해 ‘탈퇴’라고 적어 주세요', 'text', 'maxlength="10" autocomplete="off"')}<button class="btn" type="submit">탈퇴하기</button>${MSG}</form></details>`;
 const memberPage = (kind, title, desc, intro, body) => page({
@@ -564,6 +565,9 @@ ${body}
 <noscript><p class="notice">로그인하려면 브라우저의 자바스크립트를 켜 주세요.</p></noscript>
 </div></section>`,
 });
+const bookBox = `<dialog class="book-box" aria-labelledby="book-box-title"><form novalidate><h2 id="book-box-title">쓰신 책을 알려 주세요</h2><p>관리자가 책을 확인하고 승인하면 작가 회원이 됩니다. ISBN은 책 뒤표지나 서점의 책 소개에 있는 13자리 번호입니다.</p>
+<div class="book-rows"><fieldset class="book-row"><legend>책 <span>1</span></legend>${input('title', '책 제목', 'text', 'maxlength="100"', '필수')}${input('isbn', 'ISBN', 'text', 'maxlength="20" inputmode="numeric" placeholder="예: 9791139073553"', '필수')}${input('by', '책에 적힌 저자 이름', 'text', 'maxlength="50"', '필수')}${input('publisher', '출판사', 'text', 'maxlength="50"', '선택')}<button type="button" class="forgot drop-book">이 책 빼기</button></fieldset></div>
+<p><button type="button" class="forgot add-book">책 더 넣기</button></p>${MSG}<div class="btns"><button class="btn btn-main" type="submit">책 정보 넣기</button><button type="button" class="btn close-books">취소</button></div></form></dialog>`;
 const off = MEMBER_OPEN ? '' : ' disabled';
 memberPage('login', '로그인', '작가의 창 회원 로그인과 회원가입 페이지입니다.', '쓰던 계정으로 간편하게 가입하고 로그인할 수 있습니다.', `${MEMBER_OPEN ? '<p data-view="wait" role="status">불러오는 중입니다.</p>' : '<p class="notice form-off"><strong>회원가입을 준비하고 있습니다.</strong> 아직 가입하거나 로그인할 수 없습니다.</p>'}
 <div data-view="login"${MEMBER_OPEN ? ' hidden' : ''}>
@@ -583,12 +587,13 @@ memberPage('account', '내 정보', '작가의 창 회원 정보를 확인하고
 <div data-view="out" hidden><p class="lead">로그인이 필요합니다.</p><a class="btn btn-main" href="@/login/">로그인하기</a></div>
 <div data-view="finish" hidden><h2>회원 정보를 알려 주세요</h2><form class="finish" novalidate>${infoFields}${joinAgree}<button class="btn btn-main" type="submit">가입 마치기</button>${MSG}</form><p class="links"><button type="button" class="forgot" data-out>다른 계정으로 로그인</button></p>${leave}</div>
 <div data-view="main" hidden><div class="photo"><div class="me-face"></div><div><p class="photo-btns"><button type="button" class="btn photo-on">사진 고르기</button><button type="button" class="forgot photo-off" hidden>사진 지우기</button></p><p>(선택) 사진은 회원님과 출판사 관리자만 볼 수 있습니다. 지우거나 탈퇴하면 바로 삭제됩니다.</p>${MSG}<input class="photo-file" type="file" accept="image/*" hidden></div></div>
-<dl class="rows"><div><dt>이름</dt><dd class="me-name"></dd></div><div><dt>회원 구분</dt><dd class="me-kind"></dd></div><div><dt>이메일</dt><dd class="me-mail"></dd></div><div><dt>가입 방법</dt><dd class="me-way"></dd></div><div><dt>가입일</dt><dd class="me-date"></dd></div></dl>
+<p class="notice author-state" role="status" hidden></p><dl class="rows"><div><dt>이름</dt><dd class="me-name"></dd></div><div><dt>회원 구분</dt><dd class="me-kind"></dd></div><div><dt>이메일</dt><dd class="me-mail"></dd></div><div><dt>가입 방법</dt><dd class="me-way"></dd></div><div><dt>가입일</dt><dd class="me-date"></dd></div></dl>
 <div class="btns"><a class="btn btn-main to-admin" href="@/admin/" hidden>관리자 페이지</a><button type="button" class="btn" data-out>로그아웃</button></div>
 <form class="rename" novalidate><h2>회원 정보 고치기</h2>${infoFields}<button class="btn" type="submit">저장하기</button>${MSG}</form>
 <form class="repass" novalidate hidden><h2>비밀번호 바꾸기</h2>${input('password', '새 비밀번호', 'password', 'maxlength="72" autocomplete="new-password"', '8자 이상')}<button class="btn" type="submit">비밀번호 바꾸기</button>${MSG}</form>${leave}</div>
+${bookBox}
 <div data-view="bye" tabindex="-1" hidden><p class="lead">탈퇴했습니다. 회원 정보를 지웠습니다.</p><a class="more" href="@/">홈으로 가기</a></div>`);
-const TABS = [['members', '회원'], ['출판상담', '출판 상담'], ['원고투고', '원고 투고'], ['교육신청', '교육 신청'], ['자유게시판', '자유게시판']];
+const TABS = [['members', '회원'], ['authors', '작가 승인'], ['출판상담', '출판 상담'], ['원고투고', '원고 투고'], ['교육신청', '교육 신청'], ['자유게시판', '자유게시판']];
 page({ path: 'admin/', title: '관리자', desc: '작가의 창 관리자 페이지입니다.', noindex: true, js: ['js/admin.js'], lib: MEMBER_OPEN,
   body: `${head('관리자', '회원과 신청 내용, 자유게시판을 관리합니다.')}
 <section class="sec sec-tight"><div class="wrap" data-admin data-url="${h(MB.url)}" data-key="${h(MB.key)}" data-sheet="${h(site.boardEndpoint)}">

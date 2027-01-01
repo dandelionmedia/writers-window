@@ -143,12 +143,9 @@ ${body}
 <div class="wrap brands"><p class="brands-title" lang="en">Family Brands</p><ul>${FT.brands.map((b) => { const img = picture(b.image, b.width, b.height, b.name); return `<li>${b.url === '/' ? `<a href="@/" aria-label="작가의 창 첫 화면">${img}</a>` : b.url ? `<a href="${h(b.url)}" target="_blank" rel="noopener" aria-label="${h(b.name)} (새 창)">${img}</a>` : `<span>${img}</span>`}</li>`; }).join('')}</ul></div>
 <div class="wrap foot-info">
 <div><a class="foot-logo" href="@/">${picture('logo-white.png', 700, 220, "작가의 창 WRITER'S WINDOW")}</a></div>
-<div><p class="foot-name"><b>${h(FT.company)}</b><i></i><span>대표 ${h(site.ceo)}</span></p>
-<p>출판사 신고번호 ${h(FT.publisherNo)}</p>
-<p>통신판매업신고 ${h(FT.salesNo)}</p>
-<p>사업자등록번호 ${h(FT.businessNo)}</p>
-<p>주소 ${h(FT.address)}${site.email ? `<i></i><span>이메일 <a href="mailto:${h(site.email)}">${h(site.email)}</a></span>` : ''}${FT.phones.map((t) => `<i></i><span>${h(t.name)} <a href="tel:${t.number.replace(/\D/g, '')}">${h(t.number)}</a></span>`).join('')}</p>
-<p class="foot-end">© ${FT.updated.slice(0, 4)} ${h(FT.company)}. All rights reserved.<i></i><span>마지막 업데이트 ${FT.updated.replace(/-/g, '.')}</span><i></i><a href="@/privacy/"><b>개인정보처리방침</b></a></p></div>
+<div><p class="foot-name"><span><b>${h(FT.company)}</b></span><span>대표 ${h(site.ceo)}</span><span>출판사 신고번호 ${h(FT.publisherNo)}</span><span>통신판매업신고 ${h(FT.salesNo)}</span><span>사업자등록번호 ${h(FT.businessNo)}</span></p>
+<p><span>주소 ${h(FT.address)}</span>${site.email ? `<span>이메일 <a href="mailto:${h(site.email)}">${h(site.email)}</a></span>` : ''}${FT.phones.map((t) => `<span>${h(t.name)} <a href="tel:${t.number.replace(/\D/g, '')}">${h(t.number)}</a></span>`).join('')}</p>
+<p class="foot-end"><span>© ${FT.updated.slice(0, 4)} ${h(FT.company)}. All rights reserved.</span><span>마지막 업데이트 ${FT.updated.replace(/-/g, '.')}</span><span><a href="@/privacy/"><b>개인정보처리방침</b></a></span></p></div>
 </div>
 </footer>
 <a class="to-top" href="#main" aria-label="맨 위로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 12l6-6 6 6"/></svg></a>

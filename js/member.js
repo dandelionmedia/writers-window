@@ -120,14 +120,14 @@
       if (!more && Object.entries(v).some(([k, x]) => k !== 'kind' && x)) return no(f.elements.more, '선택 내용을 저장하려면 선택 정보 수집에 동의해 주세요. 원하지 않으면 칸을 비워 주세요.');
       return { p_name: name, p_info: v, p_more: more, p_books: v.kind === AUTHOR ? books : [] };
     };
-    // 작가 신청을 출판사에 메일로 알림. 실패해도 신청은 이미 저장되어 관리자 페이지에 보임
-    const tellAdmin = () => fetch(box.dataset.sheet, { method: 'POST', signal: AbortSignal.timeout(12000), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ kind: 'author-wait', token: session.access_token }) }).catch(() => {});
+    // 새 회원 가입과 작가 신청을 출판사에 메일로 알림. 실패해도 이미 저장되어 관리자 페이지에 보임
+    const tellAdmin = (kind = 'author-wait') => fetch(box.dataset.sheet, { method: 'POST', signal: AbortSignal.timeout(12000), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ kind, token: session.access_token }) }).catch(() => {});
     if (!p?.agreed_at || !p.info?.kind) { // 처음 온 회원, 회원 구분을 아직 고르지 않은 회원: 여기까지 마쳐야 가입이 끝남
       const f = $('[data-view=finish] .finish'), msg = f.querySelector('.form-msg'); fill(f); showBooks(f); show('finish');
       f.addEventListener('submit', async (e) => {
         e.preventDefault(); const v = read(f, msg); if (!v) return;
         if (!f.elements.agree.checked) { say(msg, '가입 동의에 표시해 주세요.'); f.elements.agree.focus(); return; }
-        if (await run(f.querySelector('button'), msg, () => db.rpc('save_profile', { ...v, p_agree: true }))) { if (v.p_info.kind === AUTHOR) await tellAdmin(); location.reload(); }
+        if (await run(f.querySelector('button'), msg, () => db.rpc('save_profile', { ...v, p_agree: true }))) { await tellAdmin('member-new'); location.reload(); }
       });
       return;
     }

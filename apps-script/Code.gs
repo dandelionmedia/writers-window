@@ -87,6 +87,16 @@ function authorWait(token) {
   MailApp.sendEmail(Session.getEffectiveUser().getEmail(), '[작가의 창] 작가 승인 신청: ' + me.name.replace(/[\r\n]/g, ' '), me.name + ' 회원이 작가 승인을 신청했습니다.\n\n관리자 페이지의 작가 승인에서 책 정보를 확인해 주세요.\n' + SITE + 'admin/');
   return reply(true);
 }
+// 새 회원이 가입을 마치면 시트 주인에게 알림. 개인정보는 적지 않음. 한 회원이 6시간에 한 번, 모두 합쳐 6시간에 20통까지
+function memberNew(token) {
+  const me = card(token);
+  if (!me) return reply(false);
+  if (count('new' + me.id, 21600) > 1 || count('news', 21600) > 20) return reply(true);
+  const wait = me.state === 'wait';
+  MailApp.sendEmail(Session.getEffectiveUser().getEmail(), '[작가의 창] 새 회원이 가입했습니다' + (wait ? ' (작가 승인 필요)' : ''),
+    ['작가의 창 홈페이지에 새 회원이 가입했습니다.', '가입 시각: ' + Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm'), '회원 구분: ' + (wait ? '출간 작가 (승인을 기다리고 있습니다)' : '일반 회원'), '', '개인정보를 지키려고 이름과 이메일은 메일에 적지 않습니다. 관리자 페이지의 회원 목록에서 확인해 주세요.', SITE + 'admin/'].join('\n'));
+  return reply(true);
+}
 // 승인 결과를 작가에게 알림. 보내는 주소는 이 시트 주인의 구글 메일, 답장은 REPLY 로 옴
 const SITE = 'https://writerswindow.com/', REPLY = 'kyseong3@naver.com';
 function authorMail(d) {
@@ -148,6 +158,7 @@ function doPost(e) {
     if (d.kind === 'admin') return admin(d, lock);
     if (d.website) return reply(true); // 자동 스팸: 저장하지 않음
     if (d.kind === 'author-wait') return authorWait(d.token);
+    if (d.kind === 'member-new') return memberNew(d.token);
     if (d.kind === 'board-mine') { const me = card(d.token); return me ? reply(true, { ids: boardRows(SpreadsheetApp.getActiveSpreadsheet().getSheetByName(BOARD)).filter((r) => r[5].slice(0, 2).match(/^[MA]:$/) && r[5].slice(2) === owner(me)).map((r) => r[6]) }) : reply(false, { why: 'auth' }); }
     if (d.kind === 'board' || d.kind === 'board-delete') {
       if (!/^[0-9a-f]{24}$/.test(String(d.id || ''))) return reply(false);

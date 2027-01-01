@@ -12,7 +12,7 @@ const load = (n) => {
   catch (e) { return fail(`content/${n}.json 을 읽지 못했습니다. 쉼표나 따옴표가 빠지지 않았는지 확인해 주세요.\n${e.message}`); }
 };
 const site = load('site'), books = load('books'), authors = load('authors'), { services, process: steps, cost } = load('services');
-const challenge = load('challenge'), hero = load('hero'), courses = load('courses'), faq = load('faq'), reviews = load('reviews'), readings = load('readings');
+const challenge = load('challenge'), hero = load('hero'), courses = load('courses'), faq = load('faq'), reviews = load('reviews'), readings = load('readings'), checkup = load('check');
 const drafts = existsSync(join(ROOT, 'content', 'drafts.json')) ? load('drafts') : []; // 확인 중인 글: drafts 폴더에 미리보기만 만듦
 const posts = load('posts').filter((p) => p.public).sort((a, b) => b.date.localeCompare(a.date));
 
@@ -53,7 +53,7 @@ const modOf = (path, text) => { const hash = createHash('sha1').update(text).dig
 const h = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const day = (d) => { const [y, m, n] = d.split('-').map(Number); return `<time datetime="${d}">${y}년 ${m}월 ${n}일</time>`; };
 const ver = (f) => createHash('sha1').update(readFileSync(join(ROOT, f))).digest('hex').slice(0, 8);
-const V = Object.fromEntries(['css/site.css', 'js/site.js', 'js/slides.js', 'js/form.js', 'js/board.js', 'js/member.js', 'js/admin.js', 'js/my.js', 'js/live.js', 'js/log.js', 'js/talk.js', 'js/posts.js', 'js/write.js', 'js/html.js', 'js/dash.js'].map((f) => [f, `${f}?v=${ver(f)}`]));
+const V = Object.fromEntries(['css/site.css', 'js/site.js', 'js/slides.js', 'js/form.js', 'js/board.js', 'js/member.js', 'js/admin.js', 'js/my.js', 'js/live.js', 'js/log.js', 'js/talk.js', 'js/posts.js', 'js/write.js', 'js/html.js', 'js/dash.js', 'js/preview.js', 'js/review.js', 'js/check.js', 'js/search.js', 'js/stop.js', 'js/manage.js'].map((f) => [f, `${f}?v=${ver(f)}`]));
 // 이미지: 작은 파일이 있고 원본이 그대로일 때만 작은 파일을 씀. 원본을 바꾸면 자동으로 원본을 보여 줌
 const SMALL = existsSync(join(ROOT, 'images/small/list.json')) ? JSON.parse(readFileSync(join(ROOT, 'images/small/list.json'), 'utf8')) : {};
 function picture(f, w, ht, alt, { sizes = '', lazy = true } = {}) {
@@ -72,7 +72,7 @@ const MENU = [
   ['about/', '출판사 소개', [['about/#intro', '출판사 소개'], ['about/#philosophy', '출판 철학'], ['about/#ceo', '대표 소개'], ['about/#history', '출판사 연혁']]],
   ['books/', '도서 소개', [['books/#all', '전체 도서'], ['books/#new', '신간 도서'], ['books/#ebook', '전자책'], ['books/#paper', '종이책']]],
   ['authors/', '작가 소개', [['authors/#writers', '출간 작가'], ['authors/#interview', '작가 인터뷰'], ['authors/#works', '작가별 도서']]],
-  ['publishing/', '출판 서비스', [['publishing/#process', '출판 절차'], ['publishing/#editing', '원고 교정·교열'], ['publishing/#design', '표지·내지 디자인'], ['publishing/#marketing', '출판 마케팅'], ['publishing/#consult', '원고 투고·상담']]],
+  ['publishing/', '출판 서비스', [['publishing/check/', '출판 준비 진단'], ['publishing/#process', '출판 절차'], ['publishing/#editing', '원고 교정·교열'], ['publishing/#design', '표지·내지 디자인'], ['publishing/#marketing', '출판 마케팅'], ['publishing/#consult', '원고 투고·상담']]],
   ['academy/', '작가 아카데미', [['academy/#ebook', '전자책 출판'], ['academy/#paper', '종이책 출판'], ['academy/#ai', 'AI 글쓰기'], ['academy/apply/', '교육 신청'], ['academy/#reviews', '수강 후기']]],
   ['challenge/', '실행독서챌린지', [['challenge/#about', '챌린지 소개'], ['challenge/#rules', '실천 규칙'], ['challenge/#join', '참가 안내'], ['challenge/notice/', '챌린지 공지사항'], ['challenge/log/', '김유성 독서기록']]],
   ['community/', '커뮤니티', [['community/#notice', '공지사항'], ['community/#stories', '출판 이야기'], ['community/board/', '자유게시판'], ['community/#faq', '자주 묻는 질문'], ['community/#inquiry', '문의하기']]],
@@ -148,8 +148,9 @@ ${lib ? `<script src="${LIB[0]}" integrity="${LIB[1]}" crossorigin="anonymous" d
 <a class="logo" href="@/">${picture('logo.png', 640, 200, "작가의 창 WRITER'S WINDOW", { lazy: false })}</a>
 <nav class="site-nav" id="site-nav" aria-label="주 메뉴"><ul class="menu">
 ${nav}
-</ul><a class="nav-submit" href="@/submit/">원고 투고</a>${MEMBER_OPEN ? `<a class="nav-submit nav-login" href="@/login/" data-in="@/account/">로그인</a><a class="nav-submit nav-join" href="@/login/?join=1">회원가입</a><button type="button" class="nav-submit nav-out" data-url="${h(MB.url)}" data-key="${h(MB.key)}" data-to="@/" data-lib="${LIB[0]}" data-sri="${LIB[1]}" data-host="${LIVE ? new URL(LIVE).hostname : ''}" hidden>로그아웃</button>` : ''}</nav>
+</ul><a class="nav-submit nav-find" href="@/search/">홈페이지에서 찾기</a><a class="nav-submit" href="@/submit/">원고 투고</a>${MEMBER_OPEN ? `<a class="nav-submit nav-login" href="@/login/" data-in="@/account/">로그인</a><a class="nav-submit nav-join" href="@/login/?join=1">회원가입</a><button type="button" class="nav-submit nav-out" data-url="${h(MB.url)}" data-key="${h(MB.key)}" data-to="@/" data-lib="${LIB[0]}" data-sri="${LIB[1]}" data-host="${LIVE ? new URL(LIVE).hostname : ''}" hidden>로그아웃</button>` : ''}</nav>
 ${MEMBER_OPEN ? '<div class="head-in"><a class="head-login" href="@/login/">로그인</a><a class="head-join" href="@/login/?join=1">회원가입</a></div>' : ''}
+<a class="head-find" href="@/search/"${path === 'search/' ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><span class="sr">홈페이지에서 찾기</span></a>
 <a class="btn btn-main head-cta" href="@/contact/"${path === 'contact/' ? ' aria-current="page"' : ''}>출판 상담</a>
 <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav"><span class="bars" aria-hidden="true"></span><span class="sr">메뉴 열기</span></button>
 </header>
@@ -169,7 +170,7 @@ ${body}
 </body>
 </html>
 `;
-  files.set(`${path}${path === '404.html' ? '' : 'index.html'}`, { html: html.replace(/@\//g, root), path, noindex, mod, title, desc });
+  files.set(`${path}${path === '404.html' ? '' : 'index.html'}`, { html: html.replace(/@\//g, root), path, noindex, mod, title, desc, body });
 }
 
 // ---------- 되풀이되는 조각 ----------
@@ -180,7 +181,7 @@ const cover = (b, { link, lazy = true, alt = '', sizes = '(max-width: 680px) 52v
 // 1기 이야기 글이 공개되어 있을 때만 연결
 const firstLink = (t) => (posts.some((p) => p.slug === 'first-class') ? `<a class="more" href="@/community/first-class/">${t}</a>` : '');
 // 구매처: 서점 아이콘과 링크, ISBN 검색 안내
-const buyBox = (b, H = 'h2') => b.buy.length ? `<div class="buy"><${H}>책 구매하기</${H}><ul class="stores">${b.buy.map((x) => `<li><a href="${h(x.url)}" target="_blank" rel="noopener"${x.icon ? ` data-buy="${b.slug}:${x.icon}"` : ''}>${x.icon ? `<img src="@/images/store-${x.icon}.png" alt="" width="28" height="28">` : ''}<span>${h(x.name)}</span><span class="sr"> (새 창)</span></a></li>`).join('')}</ul>
+const buyBox = (b, H = 'h2') => b.buy.length ? `<div class="buy"${H === 'h2' ? ' id="buy"' : ''}><${H}>책 구매하기</${H}><ul class="stores">${b.buy.map((x) => `<li><a href="${h(x.url)}" target="_blank" rel="noopener"${x.icon ? ` data-buy="${b.slug}:${x.icon}"` : ''}>${x.icon ? `<img src="@/images/store-${x.icon}.png" alt="" width="28" height="28">` : ''}<span>${h(x.name)}</span><span class="sr"> (새 창)</span></a></li>`).join('')}</ul>
 ${b.isbn ? `<div class="isbn"><p>교보문고, 예스24, 알라딘에서 <b>ISBN을 검색하시면</b> ${h(authorOf(b).name)} 작가의 책이 나옵니다.</p><p class="isbn-no"><span>ISBN</span> <strong>${h(b.isbn)}</strong> <button type="button" data-copy="${h(b.isbn)}" hidden>번호 복사</button></p></div>` : ''}</div>` : soon('구매 링크 준비 중');
 const TAG = { 전자책: 'ebook', 종이책: 'paper' };
 const bookCard = (b, H = 'h3') => `<article class="book" data-tags="${[...b.formats.map((f) => TAG[f]), b.isNew ? 'new' : ''].join(' ').trim()}">
@@ -220,6 +221,12 @@ const BOARDS = { log: { home: 'challenge/log/', list: 'challenge/log/#board', ro
 const boardAt = (b, post = null) => (MEMBER_OPEN ? ` data-board="${b}" data-url="${h(MB.url)}" data-key="${h(MB.key)}" data-home="@/${BOARDS[b].home}" data-back="@/${BOARDS[b].list}" data-view="@/${BOARDS[b].root}view/" data-write="@/${BOARDS[b].root}write/" data-img="@/images/log/"${post === null ? '' : ` data-post="${post}"${b === 'log' ? ' data-login="@/login/"' : ''}`}` : '');
 const writeBtn = (b) => (MEMBER_OPEN ? `<a class="btn btn-main board-write" href="@/${BOARDS[b].root}write/" hidden>글쓰기</a>` : '');
 const SOURCE = { log: {}, notice: {} }; // 미리 만든 글을 고칠 때 글쓰기 화면이 불러오는 원래 내용
+// 후기: 승인된 후기 목록과 회원이 쓰는 양식. 고를 것(targets)이 있으면 교육 후기
+const CLASSES = { 'class-1': '전자책 출판하기 1기', ...Object.fromEntries(courses.map((c) => [c.slug, c.name])) };
+const reviewBox = (kind, target, targets, none) => `<div data-reviews="${kind}"${target ? ` data-target="${target}"` : ''} data-url="${h(MB.url)}" data-key="${h(MB.key)}"${targets ? ` data-names="${h(JSON.stringify(targets))}"` : ''}>${none}<div class="quotes review-list" hidden></div>
+<p class="review-login" hidden>로그인한 회원은 후기를 쓸 수 있습니다. <a href="@/login/">로그인하고 후기 쓰기</a></p>
+<details class="review-write" hidden><summary>후기 쓰기</summary><form novalidate>${targets ? `<div class="field"><label>들은 교육<select name="target"><option value="">골라 주세요</option>${Object.entries(targets).map(([k, t]) => `<option value="${k}">${h(t)}</option>`).join('')}</select></label></div>` : ''}<div class="field"><label>후기<small>10자에서 1,000자</small><textarea name="body" rows="5" maxlength="1000"></textarea></label></div>
+<div class="field agree"><label><input type="checkbox" name="agree"><span>이 후기를 이름(별명)과 함께 홈페이지에 공개하는 데 동의합니다. 출판사가 확인한 뒤 공개하며, 내 정보에서 언제든지 지울 수 있습니다.</span></label></div><button class="btn btn-main" type="submit">후기 보내기</button><p class="form-msg" role="status"></p></form></details></div>`;
 const liveAt = (kind) => (MEMBER_OPEN ? `data-live="${kind}" data-url="${h(MB.url)}" data-key="${h(MB.key)}"` : ''); // 관리자가 올린 내용이 들어올 자리
 
 // ---------- 메인 ----------
@@ -231,7 +238,7 @@ const newBooks = books.filter((b) => b.isNew).slice(0, 3);
 const stage = (n, inner = '', first = false) => `<div class="stage"><picture><source media="(max-width: 900px)" srcset="@/images/scene/${n}-m.webp"><img src="@/images/scene/${n}.webp" width="2000" height="1125" alt=""${first ? ' fetchpriority="high"' : ' loading="lazy"'}></picture>${inner}</div>`;
 const COURSE_IDS = [['전자책 출판', 'ebook'], ['종이책 출판', 'paper'], ['AI 글쓰기', 'ai'], ['작가 활동', 'writer']];
 page({
-  path: '', title: '작가의 창 출판사 - 전자책·종이책 출판과 책쓰기 교육', desc: site.description, js: ['js/slides.js'], ld: [ORG, { '@type': 'WebSite', '@id': ID('website'), name: '작가의 창', alternateName: ['작가의 창 출판사', site.nameEn], inLanguage: 'ko', url: SHARE, publisher: { '@id': ID('organization') } }, ...newBooks.map(bookLd)], bodyClass: 'home',
+  path: '', title: '작가의 창 출판사 - 전자책·종이책 출판과 책쓰기 교육', desc: site.description, js: ['js/slides.js', 'js/live.js'], ld: [ORG, { '@type': 'WebSite', '@id': ID('website'), name: '작가의 창', alternateName: ['작가의 창 출판사', site.nameEn], inLanguage: 'ko', url: SHARE, publisher: { '@id': ID('organization') } }, ...newBooks.map(bookLd)], bodyClass: 'home',
   body: `<section class="slides" aria-roledescription="슬라이드" aria-label="작가의 창 소개">
 <div class="slide slide-1 on" role="group" aria-label="1 / 3">${stage('books', hero.links.map((l) => [l, books.find((b) => b.slug === l.book)]).filter((x) => x[1]).map(([l, b]) => `<a href="@/books/${b.slug}/" style="${['x', 'y', 'w', 'h'].map((k, i) => `--${k}:${l.pc[i]}%;--m${k}:${l.phone[i]}%`).join(';')}"><span class="sr">『${h(b.title)}』 상세 보기</span></a>`).join(''), true)}<div class="wrap">
 <div class="slide-text"><p class="brand">작가의 창 <span lang="en">Writer's Window</span></p><h1>당신의 이야기가<br>세상을 만나는 창</h1><p>개인의 경험과 지식을 책으로 만들어 독자와 연결하는 출판사입니다.</p>
@@ -273,6 +280,8 @@ page({
 <ul class="names">${authors.slice(0, 3).map((a) => `<li>${face(a) || '<span></span>'}<div><h3><a href="@/authors/${a.slug}/">${h(a.name)}</a></h3><p class="role">${h(a.role)}</p></div><div><p>${h(a.short)}</p>${booksOf(a).map((b) => `<p class="wrote"><a href="@/books/${b.slug}/">『${h(b.title)}』</a></p>`).join('')}</div></li>`).join('')}</ul>
 </div></section>
 
+<section class="sec" data-live-on hidden><div class="wrap"><div class="sec-head"><h2>지금 모집하는 교육</h2><a class="more" href="@/academy/">작가 아카데미 보기</a></div><ul class="courses live-courses" ${liveAt('course')} data-apply="@/academy/apply/"></ul></div></section>
+
 <section class="sec sec-forest" aria-labelledby="t-academy"><div class="wrap split">
 <div><h2 id="t-academy">작가 아카데미</h2><p>쓰고 싶은 이야기를 원고로, 원고를 책으로 만드는 실습 과정입니다. 일정과 수강료는 정해지면 알려드립니다.</p><div class="btns"><a class="btn btn-light" href="@/academy/">교육 과정 보기</a><a class="btn btn-line" href="@/academy/apply/">${APPLY}</a></div></div>
 <ul class="course-lines">${courses.map((c) => `<li><span>${h(c.name)}</span><span>${h(c.weeks)}</span></li>`).join('')}</ul>
@@ -281,6 +290,7 @@ page({
 <section class="sec" aria-labelledby="t-process"><div class="wrap">
 <div class="sec-head"><h2 id="t-process">출판은 이렇게 진행합니다</h2><a class="more" href="@/publishing/#process">출판 절차 자세히 보기</a></div>
 ${stepList}
+<div class="check-link"><p><strong>내 원고는 지금 어느 단계일까요?</strong> 여섯 가지 질문에 답하면 지금 할 일을 알려 드립니다.</p><a class="btn btn-main" href="@/publishing/check/">출판 준비 진단하기</a></div>
 </div></section>
 
 <section class="sec sec-white" aria-labelledby="t-cases"><div class="wrap split">
@@ -330,16 +340,17 @@ ${closing('다음 책은 당신의 이야기일 수 있습니다', '원고가 �
 books.forEach((b) => {
   const a = authorOf(b), spec = [['저자', `<a href="@/authors/${a.slug}/">${h(a.name)}</a>`], ['발행처', h(b.publisher)], ['발행일', b.date ? day(b.date) : ''], ['형식', h([b.formats.join(', '), b.file].filter(Boolean).join(', '))], ['분야', h(b.subject)], ['ISBN', h(b.isbn)]];
   page({
-    path: `books/${b.slug}/`, title: `${b.title} (${a.name})`, desc: `${a.name} 작가의 ${b.formats.join('·')} 『${b.title}』. ${b.short} 저자 소개와 차례, 구매처를 안내합니다.`, image: existsSync(join(ROOT, `images/share-${b.slug}.jpg`)) ? `images/share-${b.slug}.jpg` : undefined, ld: [bookLd(b)], crumbs: [['books/', '도서 소개'], [`books/${b.slug}/`, b.title]],
+    path: `books/${b.slug}/`, js: MEMBER_OPEN ? ['js/preview.js', 'js/review.js'] : [], title: `${b.title} (${a.name})`, desc: `${a.name} 작가의 ${b.formats.join('·')} 『${b.title}』. ${b.short} 저자 소개와 차례, 구매처를 안내합니다.`, image: existsSync(join(ROOT, `images/share-${b.slug}.jpg`)) ? `images/share-${b.slug}.jpg` : undefined, ld: [bookLd(b)], crumbs: [['books/', '도서 소개'], [`books/${b.slug}/`, b.title]],
     body: `<section class="book-top"><div class="wrap"><div class="shelf">${cover(b, { lazy: false, alt: `『${b.title}』 표지`, sizes: '(max-width: 680px) 60vw, 310px' })}</div><div>
-<p class="back"><a href="@/books/">도서 소개</a></p><h1>${h(b.title)}</h1><p class="lead">${h(b.subtitle)}</p>${buyBox(b)}
+<p class="back"><a href="@/books/">도서 소개</a></p><h1>${h(b.title)}</h1><p class="lead">${h(b.subtitle)}</p>${MEMBER_OPEN ? `<button type="button" class="btn read-open" data-preview="${b.slug}" data-title="${h(b.title)}" data-url="${h(MB.url)}" data-key="${h(MB.key)}" hidden>본문 미리보기</button>` : ''}${buyBox(b)}
 <dl class="rows">${spec.map(([k, v]) => `<div><dt>${k}</dt><dd>${v || soon()}</dd></div>`).join('')}</dl>
 ${b.note ? `<p class="small">${h(b.note)}</p>` : ''}${MEMBER_OPEN ? `<p class="heart" data-slug="${b.slug}" data-login="@/login/"><button type="button" class="btn" aria-pressed="false">관심 도서에 담기</button><span role="status"></span></p>` : ''}</div></div></section>
 <section class="sec sec-white"><div class="wrap split"><h2>책 소개</h2><div>${b.intro.map((p, i) => `<p${i ? '' : ' class="lead"'}>${h(p)}</p>`).join('')}${b.readers ? `<h3>이런 분께 권합니다</h3><p>${h(b.readers)}</p>` : ''}</div></div></section>
 ${(b.quotes || []).length ? `<section class="sec"><div class="wrap split"><h2>책 속 문장</h2><div class="quotes">${b.quotes.map((q) => `<blockquote>${h(q)}</blockquote>`).join('')}</div></div></section>` : ''}
 ${b.toc.length ? `<section class="sec"><div class="wrap split"><h2>차례</h2><ol class="toc">${b.toc.map((t) => `<li>${h(t)}</li>`).join('')}</ol></div></section>` : ''}
 <section class="sec sec-white"><div class="wrap split${a.photo ? ' split-photo' : ''}">${a.photo ? face(a) : `<h2>${h(a.name)}</h2>`}<div>${a.photo ? `<h2>${h(a.name)}</h2>` : ''}<p class="role">${h(a.role)}</p><p>${h(a.bio[0])}</p><a class="more" href="@/authors/${a.slug}/">작가 소개 보기</a></div></div></section>
-${books.length > 1 ? `<section class="sec"><div class="wrap"><h2>함께 볼 책</h2><div class="books books-two">${books.filter((x) => x !== b).slice(0, 3).map((x) => bookCard(x)).join('\n')}</div></div></section>` : ''}`,
+${MEMBER_OPEN ? `<section class="sec" id="reviews"><div class="wrap split"><h2>독자 후기</h2>${reviewBox('book', b.slug, null, '<p class="review-none">아직 공개된 후기가 없습니다. 읽은 느낌을 들려주세요.</p>')}</div></section>` : ''}
+${books.length > 1 ? `<section class="sec sec-white"><div class="wrap"><h2>함께 볼 책</h2><div class="books books-two">${books.filter((x) => x !== b).slice(0, 3).map((x) => bookCard(x)).join('\n')}</div></div></section>` : ''}`,
   });
 });
 
@@ -374,7 +385,7 @@ page({
   path: 'publishing/', title: '출판 서비스', seo: '전자책·종이책 출판 서비스와 절차', desc: '전자책·종이책 출판, 원고 교정·교열, 표지·내지 디자인, 출판 마케팅까지 상담부터 홍보까지의 절차를 안내합니다.', crumbs: [['publishing/', '출판 서비스']],
   ld: services.map((s) => ({ '@type': 'Service', name: s.name, description: s.short, provider: { '@type': 'Organization', name: '작가의 창' } })),
   body: `${head('출판 서비스', '상담에서 시작해 원고와 디자인, 출간과 홍보까지 이어집니다.', [['#process', '출판 절차'], ['#services', '서비스 구성'], ['#cost', '비용과 기간'], ['#editing', '원고 교정·교열'], ['#design', '표지·내지 디자인'], ['#marketing', '출판 마케팅'], ['#consult', '원고 투고·상담']], 'desk')}
-<section class="sec" id="process"><div class="wrap"><h2>출판 절차</h2>${stepList}</div></section>
+<section class="sec" id="process"><div class="wrap"><h2>출판 절차</h2>${stepList}<div class="check-link"><p><strong>내 원고는 지금 어느 단계일까요?</strong> 여섯 가지 질문에 답하면 지금 할 일을 알려 드립니다.</p><a class="btn btn-main" href="@/publishing/check/">출판 준비 진단하기</a></div></div></section>
 <section class="sec sec-white" id="services"><div class="wrap"><h2>서비스 구성</h2><div class="service-list">${services.map((s) => `<article id="s-${s.id}"><h3>${h(s.name)}</h3><p>${h(s.short)}</p><ul>${s.items.map((i) => `<li>${h(i)}</li>`).join('')}</ul></article>`).join('')}</div>
 </div></section>
 <section class="sec sec-white sec-join" id="cost"><div class="wrap split"><div><h2>비용과 기간</h2><p>같은 책이 없듯 작업도 책마다 다릅니다. 아래 네 가지를 듣고 비용과 기간을 안내합니다.</p><div class="btns"><a class="btn btn-main" href="@/contact/">비용 상담하기</a>${kakaoBtn()}</div></div><dl class="rows">${cost.map(([t, x]) => `<div><dt>${h(t)}</dt><dd>${h(x)}</dd></div>`).join('')}</dl></div></section>
@@ -384,15 +395,40 @@ page({
 <section class="sec sec-white" id="consult"><div class="wrap"><h2>원고 투고·상담</h2><div class="choice"><a href="@/contact/"><h3>출판 상담</h3><p>아이디어만 있거나 원고를 쓰는 중이라면 상담에서 시작하세요.</p><span class="more">상담 신청하기</span></a><a href="@/submit/"><h3>원고 투고</h3><p>완성했거나 거의 다 쓴 원고가 있다면 원고를 소개해 주세요.</p><span class="more">투고하기</span></a></div></div></section>`,
 });
 
+// ---------- 출판 준비 진단 ----------
+page({
+  path: 'publishing/check/', title: '출판 준비 진단', seo: '내 원고는 어느 단계일까, 출판 준비 진단', desc: '여섯 가지 질문에 답하면 지금 출판 준비의 어느 단계인지와 다음에 할 일을 알려 드립니다. 1분이면 끝납니다.', js: ['js/check.js'], crumbs: [['publishing/', '출판 서비스'], ['publishing/check/', '출판 준비 진단']],
+  body: `${head('출판 준비 진단', '여섯 가지 질문에 답하면 지금 단계와 다음에 할 일을 알려 드립니다.', [], 'desk')}
+<section class="sec sec-tight"><div class="wrap check" data-results="${h(JSON.stringify(checkup.results))}">
+<div class="check-top" hidden><p class="check-at" role="status"></p><div class="check-bar" aria-hidden="true"><i></i></div></div>
+<form novalidate hidden>${checkup.questions.map((q) => `<fieldset data-q="${q.id}" hidden><legend>${h(q.q)}</legend>${q.a.map(([v, t]) => `<label><input type="radio" name="${q.id}" value="${v}"><span>${h(t)}</span></label>`).join('')}</fieldset>`).join('')}
+<p class="check-msg" role="alert"></p><div class="btns"><button type="submit" class="btn btn-main">다음</button><button type="button" class="btn check-prev" hidden>이전 질문</button></div></form>
+<div class="check-result" tabindex="-1" hidden><p class="check-label">지금 단계</p><h2 class="check-stage"></h2><p class="lead check-text"></p><h3>지금 해 보면 좋은 일</h3><ol class="check-todo"></ol>
+<div class="btns"><a class="btn" data-to="submit" href="@/submit/">원고 투고하기</a><a class="btn" data-to="learn" href="@/academy/">작가 아카데미 보기</a><a class="btn" data-to="consult" href="@/contact/?check=1">이 결과로 상담 신청하기</a></div><p class="links"><button type="button" class="forgot check-again">처음부터 다시 하기</button></p></div>
+<p class="small check-note">답은 이 화면에서만 쓰고 저장하지 않습니다. 상담 신청을 누르면 결과가 상담 양식에 미리 적히고, 보내기 전에 고치거나 지울 수 있습니다.</p>
+<noscript><p class="notice">진단하려면 브라우저의 자바스크립트를 켜 주세요.</p></noscript></div></section>`,
+});
+page({
+  path: 'search/', title: '홈페이지에서 찾기', desc: '작가의 창의 책과 작가, 출판 이야기, 교육, 독서기록을 한 번에 찾습니다.', noindex: true, js: ['js/search.js'],
+  body: `${head('홈페이지에서 찾기', '책과 작가, 출판 이야기, 교육, 독서기록을 한 번에 찾습니다.')}
+<section class="sec sec-tight"><div class="wrap search" data-search="@/data/search.json?v=$SEARCH" data-root="@/"${MEMBER_OPEN ? ` data-url="${h(MB.url)}" data-key="${h(MB.key)}"` : ''}><form role="search" class="search-form"><label class="sr" for="search-q">찾을 말</label><input id="search-q" type="search" maxlength="60" autocomplete="off" placeholder="예: 전자책, 김유성, 식품안전"><button type="submit" class="btn btn-main">찾기</button></form>
+<p class="search-say" role="status"></p><div class="filters" role="group" aria-label="종류" hidden></div><ul class="posts search-list" hidden></ul><button type="button" class="btn search-more" hidden>더 보기</button><noscript><p class="notice">찾으려면 브라우저의 자바스크립트를 켜 주세요.</p></noscript></div></section>`,
+});
+if (MEMBER_OPEN) page({
+  path: 'unsubscribe/', title: '새 소식 메일 그만 받기', desc: '작가의 창 새 소식 메일의 수신을 거부하는 페이지입니다.', noindex: true, js: ['js/stop.js'],
+  body: `${head('새 소식 메일 그만 받기', '단추를 누르면 바로 처리됩니다. 로그인하지 않아도 됩니다.')}
+<section class="sec sec-tight"><div class="wrap" data-stop data-url="${h(MB.url)}" data-key="${h(MB.key)}"><button type="button" class="btn btn-main">수신 거부하기</button><p class="lead" role="status"></p><p>회원 정보는 그대로 남습니다. 다시 받고 싶으면 내 정보에서 바꿀 수 있습니다.</p></div></section>`,
+});
+
 // ---------- 아카데미 ----------
 const group = ([g, id]) => { const list = courses.filter((c) => c.group === g); return list.length ? `<section class="course-group" id="${id}"><h3>${g}</h3><ul class="courses">${list.map(courseRow).join('')}</ul></section>` : `<section class="course-group" id="${id}"><h3>${g}</h3><p>${soon()}</p></section>`; };
 page({
-  path: 'academy/', title: '작가 아카데미', seo: '책쓰기 교육, 작가 아카데미', desc: '전자책 출판, 종이책 출판, AI 글쓰기 등 작가의 창이 준비하는 교육 과정과 기간을 안내합니다.', js: ['js/live.js'], crumbs: [['academy/', '작가 아카데미']],
+  path: 'academy/', title: '작가 아카데미', seo: '책쓰기 교육, 작가 아카데미', desc: '전자책 출판, 종이책 출판, AI 글쓰기 등 작가의 창이 준비하는 교육 과정과 기간을 안내합니다.', js: ['js/live.js', ...(MEMBER_OPEN ? ['js/review.js'] : [])], crumbs: [['academy/', '작가 아카데미']],
   body: `${head('작가 아카데미', '매주 결과물을 하나씩 남기며 자신의 책에 가까워지는 실습 과정입니다.', [['#ebook', '전자책 출판'], ['#paper', '종이책 출판'], ['#ai', 'AI 글쓰기'], ['@/academy/apply/', '교육 신청'], ['#reviews', '수강 후기']])}
 <section class="sec" id="first"><div class="wrap split"><div><h2>1기 클래스는<br>이렇게 진행했습니다</h2><p>2026년 11월에 진행한 전자책 출판하기 과정입니다.</p>${firstLink('1기 이야기 읽기')}</div><ol class="weeks"><li><b>1주</b><div><h3>주제 선정과 목차 기획</h3><p>주제, 가제, 목차</p></div></li><li><b>2주</b><div><h3>AI를 활용한 원고 집필</h3><p>전자책 원고 초안</p></div></li><li><b>3주</b><div><h3>원고 완성과 전자책 디자인</h3><p>최종 원고, 표지, 전자책 파일</p></div></li><li><b>4주</b><div><h3>최종 점검과 출판 도전</h3><p>전자책 출판 준비</p></div></li></ol></div></section>
 <section class="sec" data-live-on hidden><div class="wrap"><h2>모집 중인 과정</h2><ul class="courses live-courses" ${liveAt('course')} data-apply="@/academy/apply/"></ul></div></section>
 <section class="sec sec-white" id="courses"><div class="wrap"><h2>${open ? '교육 과정' : '준비하고 있는 과정'}</h2>${open ? '' : '<p class="notice"><span data-live-none>지금 모집 중인 과정은 없습니다. </span>아래 기간은 계획이며, 일정과 강사, 수강료는 정해지는 대로 알려드립니다.</p>'}${COURSE_IDS.map(group).join('')}</div></section>
-<section class="sec" id="reviews"><div class="wrap split"><h2>수강 후기</h2>${reviews.length ? `<div class="quotes">${reviews.map((x) => `<blockquote>${h(x.text)}<footer>${h(x.by)}</footer></blockquote>`).join('')}</div>` : empty('수강 후기를 준비하고 있습니다', '수강생이 직접 쓰고 공개에 동의한 후기만 싣겠습니다.')}</div></section>
+<section class="sec" id="reviews"><div class="wrap split"><h2>수강 후기</h2>${(() => { const old = reviews.length ? `<div class="quotes">${reviews.map((x) => `<blockquote>${h(x.text)}<footer>${h(x.by)}</footer></blockquote>`).join('')}</div>` : empty('수강 후기를 준비하고 있습니다', '수강생이 직접 쓰고 공개에 동의한 후기만 싣겠습니다.').replace('class="empty"', 'class="empty review-none"'); return MEMBER_OPEN ? reviewBox('course', '', CLASSES, old) : old; })()}</div></section>
 <section class="closing"><div class="wrap"><h2>다음 과정을 기다리신다면</h2><p>관심 있는 과정을 알려주세요. 일정이 정해지면 안내합니다.</p><div class="btns"><a class="btn btn-light" href="@/academy/apply/">${APPLY}</a></div></div></section>`,
 });
 
@@ -444,7 +480,7 @@ page({
 <section class="sec" id="rules"><div class="wrap"><h2>매월 실천하는 네 가지 규칙</h2>
 <ol class="steps steps-four">${RULES.map(([t, w, x]) => `<li><h3>${t}</h3><p class="role">${w}</p><p>${x}</p></li>`).join('')}</ol>
 <div class="split plan"><div><h3>280쪽 책이라면 이렇게 나눕니다</h3><p>하루에 10쪽이면 4주 만에 한 권을 다 읽습니다.</p><p>${ext(C.sampleUrl, '실제 독서목표 글 보기')}</p></div>
-<dl class="rows">${[1, 2, 3, 4].map((w) => `<div><dt>${w}주차</dt><dd>${(w - 1) * 70 + 1}~${w * 70}쪽</dd></div>`).join('')}<div><dt>댓글 예시</dt><dd>2027년 1월 1일 읽기완료!</dd></div></dl></div>${MEMBER_OPEN ? '<div class="split plan"><div><h3>읽은 날을 달력에 남겨 보세요</h3></div><div><p>작가의 창 회원은 내 정보에서 이달의 책을 적고, 읽은 날마다 ‘오늘 읽기 완료’를 누를 수 있습니다. 나만 볼 수 있는 기록이며, 챌린지 참가자의 댓글 인증은 그대로 독서목표 게시판에 남깁니다.</p><a class="more" href="@/account/#reading">내 독서 달력 열기</a></div></div>' : ''}</div></section>
+<dl class="rows">${[1, 2, 3, 4].map((w) => `<div><dt>${w}주차</dt><dd>${(w - 1) * 70 + 1}~${w * 70}쪽</dd></div>`).join('')}<div><dt>댓글 예시</dt><dd>2027년 1월 1일 읽기완료!</dd></div></dl></div>${MEMBER_OPEN ? '<div class="split plan"><div><h3>읽은 날을 달력에 남겨 보세요</h3></div><div><p>작가의 창 회원은 내 정보에서 이달의 책을 적고, 날마다 읽은 쪽수를 남길 수 있습니다. 얼마나 읽었는지와 이어 읽은 날 수가 보이고, 7일 연속이나 완주를 이루면 배지를 받습니다. 나만 볼 수 있는 기록이며, 챌린지 참가자의 댓글 인증은 그대로 독서목표 게시판에 남깁니다.</p><a class="more" href="@/account/#reading">내 독서 달력 열기</a></div></div>' : ''}</div></section>
 <section class="sec sec-forest" id="why"><div class="wrap split"><div><h2>AI 시대일수록<br>생각하는 힘이<br>중요합니다</h2><p>AI가 빠르게 답을 내놓을수록 무엇을 묻고 무엇을 판단할지는 우리에게 달려 있습니다. AI는 도구이고, 생각의 주인은 나입니다.</p></div>
 <dl class="powers">${POWERS.map(([t, x]) => `<div><dt>${t}</dt><dd>${x}</dd></div>`).join('')}</dl></div></section>
 <section class="sec" id="join"><div class="wrap split"><div><h2>참가 안내</h2><p>회비는 책값이 아니라 꾸준함을 위한 약속입니다.</p></div><div>
@@ -596,11 +632,11 @@ page({
   path: 'privacy/', title: '개인정보처리방침', desc: '작가의 창 출판사가 상담, 투고, 교육 신청에서 받는 개인정보와 보관 기간, 이용자의 권리를 안내합니다.', crumbs: [['privacy/', '개인정보처리방침']],
   body: `${head('개인정보처리방침', '작가의 창 출판사는 필요한 정보만 받고, 정한 기간이 지나면 지웁니다.')}
 <section class="sec sec-tight"><div class="wrap"><dl class="rows policy">
-<div><dt>받는 정보</dt><dd>공통: 이름, 이메일 또는 전화번호<br>출판 상담: 지금 단계, 관심 있는 서비스(선택), 쓰고 싶은 이야기<br>원고 투고: 작품 제목, 분야, 원고 상태, 작품 소개, 원고 일부(선택)<br>교육 신청: 관심 과정, 글쓰기 경험, 궁금한 점(선택)<br>자유게시판: 이름 또는 별명, 제목, 내용, 삭제 비밀번호(알아볼 수 없게 바꿔 저장)${MEMBER_OPEN ? '<br>회원: 이름(별명), 회원 구분, 이메일, 가입 방법, 가입과 로그인 시각, 직접 올린 프로필 사진(선택), 출간 작가의 책 제목·ISBN·저자 이름·출판사(작가 확인용), 신청 내역과 진행 상황, 관심 도서, 독서 기록, 게시판 댓글<br>방문 통계: 날짜와 페이지별 방문 수, 방문할 때마다 새로 만드는 임의의 번호, 방문 시각, 본 페이지, 기기 종류와 화면 크기, 브라우저, 들어온 곳, 대략의 지역, 회원 구분(이름, 이메일, IP 주소는 저장하지 않음. 지역은 접속한 순간 IP 주소로 찾고 IP 주소는 남기지 않음. 쿠키 대신 브라우저 저장소에 방문한 적이 있는지만 표시함)' + [["email", "비밀번호(이메일 가입, 알아볼 수 없게 바꿔 저장)"], ["google", "구글이 보내는 프로필 사진 주소와 회원 번호"], ["kakao", "카카오가 보내는 프로필 사진 주소와 회원 번호"], ["naver", "네이버 회원 번호와 이름"]].filter(([k]) => MB.on.includes(k)).map(([, t]) => `, ${t}`).join('') + '' : ''}</dd></div>
-<div><dt>이용 목적</dt><dd>상담 답변, 투고 검토와 답변, 신청한 교육의 안내에만 사용합니다. 자유게시판의 이름(별명), 제목, 내용, 작성 시각은 홈페이지에 공개합니다.${MEMBER_OPEN ? ' 회원이 쓴 댓글은 이름(별명), 작가 표시와 함께 공개합니다.' : ''}${MEMBER_OPEN ? ' 회원 정보는 본인 확인과 회원 관리에 사용하고, 따로 동의한 선택 정보는 출판 상담과 교육 안내에 참고합니다. 만 14세 미만은 가입할 수 없습니다.' : ''}</dd></div>
-<div><dt>보관 기간</dt><dd>상담, 투고 검토, 교육 안내가 끝난 뒤 1년 동안 보관하고 지웁니다. 그 전에 삭제를 요청하면 바로 지웁니다. 자유게시판 글은 쓴 사람이 지우거나 삭제를 요청할 때까지 보관합니다.${MEMBER_OPEN ? ' 회원 정보는 탈퇴하면 바로 지웁니다. 선택 정보는 내 정보에서 동의를 거두면 바로 지웁니다. 회원의 신청 내역, 관심 도서, 독서 기록, 댓글도 탈퇴하면 함께 지웁니다.' : ''}${MEMBER_OPEN ? ' 방문 통계 가운데 방문할 때마다 남기는 기록은 90일 동안 보관하고 지웁니다.' : ''}</dd></div>
-<div><dt>이용하는 외부 서비스</dt><dd>신청 내용과 게시판 글은 Google의 스프레드시트와 이메일 서비스에 저장되며, Google의 해외 서버에서 처리될 수 있습니다.${MEMBER_OPEN ? ' 회원 정보는 Supabase Pte. Ltd.(싱가포르 회사)에 맡겨 서울 지역 서버에 저장합니다.' + (MB.on.includes('email') ? ' 가입 확인과 비밀번호 변경 메일은 네이버 메일로 보냅니다.' : '') : ''} 홈페이지는 GitHub Pages로 제공하고 글꼴은 jsDelivr와 Google Fonts에서 불러오므로, 접속할 때 IP 주소 같은 접속 정보가 이 서비스들에 전달됩니다.</dd></div>
-${MEMBER_OPEN ? `<div><dt>개인정보 국외 이전</dt><dd>회원가입과 로그인 기능을 운영하려고 외국 회사에 처리를 맡깁니다.<br>받는 곳: Supabase Pte. Ltd. (privacy@supabase.com)<br>국가: 싱가포르, 미국(기술 지원을 맡은 계열사 Supabase, Inc.)<br>항목: 위의 회원 정보<br>시기와 방법: 가입하거나 로그인할 때, 회원 정보를 고칠 때 암호화된 통신으로 전송<br>목적: 회원 정보 보관과 로그인 처리<br>보관 기간: 회원 탈퇴 또는 위탁 계약이 끝날 때까지<br>거부 방법: 가입하지 않거나 탈퇴하면 이전되지 않습니다. 이 경우 회원 기능은 쓸 수 없지만 홈페이지는 그대로 볼 수 있습니다.</dd></div>` : ''}
+<div><dt>받는 정보</dt><dd>공통: 이름, 이메일 또는 전화번호<br>출판 상담: 지금 단계, 관심 있는 서비스(선택), 쓰고 싶은 이야기<br>원고 투고: 작품 제목, 분야, 원고 상태, 작품 소개, 원고 일부(선택)<br>교육 신청: 관심 과정, 글쓰기 경험, 궁금한 점(선택)<br>자유게시판: 이름 또는 별명, 제목, 내용, 삭제 비밀번호(알아볼 수 없게 바꿔 저장)${MEMBER_OPEN ? '<br>회원: 이름(별명), 회원 구분, 이메일, 가입 방법, 가입과 로그인 시각, 직접 올린 프로필 사진(선택), 출간 작가의 책 제목·ISBN·저자 이름·출판사(작가 확인용), 신청 내역과 진행 상황, 관심 도서, 독서 기록(읽은 날과 쪽수), 게시판 댓글, 후기, 새 소식 메일 수신 동의 시각<br>방문 통계: 날짜와 페이지별 방문 수, 방문할 때마다 새로 만드는 임의의 번호, 방문 시각, 본 페이지, 기기 종류와 화면 크기, 브라우저, 들어온 곳, 대략의 지역, 회원 구분(이름, 이메일, IP 주소는 저장하지 않음. 지역은 접속한 순간 IP 주소로 찾고 IP 주소는 남기지 않음. 쿠키 대신 브라우저 저장소에 방문한 적이 있는지만 표시함)' + [["email", "비밀번호(이메일 가입, 알아볼 수 없게 바꿔 저장)"], ["google", "구글이 보내는 프로필 사진 주소와 회원 번호"], ["kakao", "카카오가 보내는 프로필 사진 주소와 회원 번호"], ["naver", "네이버 회원 번호와 이름"]].filter(([k]) => MB.on.includes(k)).map(([, t]) => `, ${t}`).join('') + '' : ''}</dd></div>
+<div><dt>이용 목적</dt><dd>상담 답변, 투고 검토와 답변, 신청한 교육의 안내에만 사용합니다. 자유게시판의 이름(별명), 제목, 내용, 작성 시각은 홈페이지에 공개합니다.${MEMBER_OPEN ? ' 회원이 쓴 댓글은 이름(별명), 작가 표시와 함께 공개합니다. 후기는 쓴 회원이 공개에 동의하고 출판사가 승인한 경우에만 이름(별명)과 함께 공개합니다. 새 소식 메일은 따로 동의한 회원에게만 보내며, 내 정보나 메일의 수신 거부 링크에서 언제든지 그만 받을 수 있습니다.' : ''}${MEMBER_OPEN ? ' 회원 정보는 본인 확인과 회원 관리에 사용하고, 따로 동의한 선택 정보는 출판 상담과 교육 안내에 참고합니다. 만 14세 미만은 가입할 수 없습니다.' : ''}</dd></div>
+<div><dt>보관 기간</dt><dd>상담, 투고 검토, 교육 안내가 끝난 뒤 1년 동안 보관하고 지웁니다. 그 전에 삭제를 요청하면 바로 지웁니다. 자유게시판 글은 쓴 사람이 지우거나 삭제를 요청할 때까지 보관합니다.${MEMBER_OPEN ? ' 회원 정보는 탈퇴하면 바로 지웁니다. 선택 정보는 내 정보에서 동의를 거두면 바로 지웁니다. 회원의 신청 내역, 관심 도서, 독서 기록, 댓글도 탈퇴하면 함께 지웁니다.' : ''}${MEMBER_OPEN ? ' 방문 통계 가운데 방문할 때마다 남기는 기록은 90일 동안 보관하고 지웁니다. 자료가 사라지는 사고에 대비한 백업 사본은 일주일에 한 번 만들어 최근 네 개만 보관하므로, 지운 정보가 사본에는 길면 5주 동안 남았다가 없어집니다. 사본은 복구할 때만 씁니다.' : ''}</dd></div>
+<div><dt>이용하는 외부 서비스</dt><dd>신청 내용과 게시판 글은 Google의 스프레드시트와 이메일 서비스에 저장되며, Google의 해외 서버에서 처리될 수 있습니다.${MEMBER_OPEN ? ' 회원 정보는 Supabase Pte. Ltd.(싱가포르 회사)에 맡겨 서울 지역 서버에 저장합니다.' + (MB.on.includes('email') ? ' 가입 확인과 비밀번호 변경 메일은 네이버 메일로 보냅니다.' : '') + ' 회원 정보의 백업 사본은 출판사의 Google 드라이브에 보관하고, 새 소식과 진행 상황 메일은 Google 메일로 보냅니다.' : ''} 홈페이지는 GitHub Pages로 제공하고 글꼴은 jsDelivr와 Google Fonts에서 불러오므로, 접속할 때 IP 주소 같은 접속 정보가 이 서비스들에 전달됩니다.</dd></div>
+${MEMBER_OPEN ? `<div><dt>개인정보 국외 이전</dt><dd>회원가입과 로그인 기능을 운영하려고 외국 회사에 처리를 맡깁니다.<br>받는 곳: Supabase Pte. Ltd. (privacy@supabase.com)<br>국가: 싱가포르, 미국(기술 지원을 맡은 계열사 Supabase, Inc.)<br>항목: 위의 회원 정보<br>시기와 방법: 가입하거나 로그인할 때, 회원 정보를 고칠 때 암호화된 통신으로 전송<br>목적: 회원 정보 보관과 로그인 처리<br>보관 기간: 회원 탈퇴 또는 위탁 계약이 끝날 때까지<br>거부 방법: 가입하지 않거나 탈퇴하면 이전되지 않습니다. 이 경우 회원 기능은 쓸 수 없지만 홈페이지는 그대로 볼 수 있습니다.<br><br>받는 곳: Google LLC (개인정보 문의: support.google.com/policies)<br>국가: 미국 등 Google의 서버가 있는 나라<br>항목: 상담·투고·교육 신청 내용, 회원 정보의 백업 사본(프로필 사진 제외), 메일을 보낼 이메일 주소<br>시기와 방법: 신청할 때, 일주일에 한 번 백업할 때, 메일을 보낼 때 암호화된 통신으로 전송<br>목적: 신청 접수, 자료 복구, 메일 발송<br>보관 기간: 신청 내용은 위의 보관 기간, 백업 사본은 길면 5주<br>거부 방법: 신청하거나 가입하지 않으면 이전되지 않습니다.</dd></div>` : ''}
 <div><dt>보호 조치</dt><dd>모든 내용은 암호화된 통신으로 주고받습니다. 신청 내용은 출판사만 볼 수 있는 문서에 보관하고, 알림 메일에는 이름과 연락처를 적지 않습니다.${MEMBER_OPEN ? ' 회원 정보는 본인과 관리자만 볼 수 있으며, 관리자인지는 서버에서 매번 확인합니다. 비밀번호는 알아볼 수 없게 바꿔 저장합니다.' : ''} 자유게시판에는 전화번호와 이메일, 주민등록번호가 들어간 글을 올릴 수 없습니다.</dd></div>
 <div><dt>제3자 제공</dt><dd>받은 정보를 다른 곳에 팔거나 제공하지 않습니다. 법에 따라 요구받은 경우는 예외입니다.</dd></div>
 <div><dt>이용자의 권리</dt><dd>자신의 정보를 보거나 고치거나 지워 달라고 언제든지 요청할 수 있습니다.</dd></div>
@@ -689,35 +725,38 @@ memberPage('account', '내 정보', '작가의 창 회원 정보를 확인하고
 <div data-view="main" hidden><div class="photo"><div class="me-face"></div><div><p class="photo-btns"><button type="button" class="btn photo-on">사진 고르기</button><button type="button" class="forgot photo-off" hidden>사진 지우기</button></p><p>(선택) 사진은 회원님과 출판사 관리자만 볼 수 있습니다. 지우거나 탈퇴하면 바로 삭제됩니다.</p>${MSG}<input class="photo-file" type="file" accept="image/*" hidden></div></div>
 <p class="notice author-state" role="status" hidden></p><dl class="rows"><div><dt>이름</dt><dd class="me-name"></dd></div><div><dt>회원 구분</dt><dd class="me-kind"></dd></div><div><dt>이메일</dt><dd class="me-mail"></dd></div><div><dt>가입 방법</dt><dd class="me-way"></dd></div><div><dt>가입일</dt><dd class="me-date"></dd></div></dl>
 <div class="btns"><a class="btn btn-main to-admin" href="@/admin/" hidden>관리자 페이지</a><button type="button" class="btn" data-out>로그아웃</button></div>
-<div class="my" data-books="${h(JSON.stringify(Object.fromEntries(books.map((b) => [b.slug, b.title]))))}" hidden>
+<div class="my" data-books="${h(JSON.stringify(Object.fromEntries(books.map((b) => [b.slug, b.title]))))}" data-courses="${h(JSON.stringify(CLASSES))}" hidden>
 <section><h2>내 신청 내역</h2><ul class="my-list my-requests"></ul></section>
-<section id="reading"><h2>실행독서 기록</h2><p>읽은 날을 누르면 달력에 표시됩니다. 나만 볼 수 있습니다.</p><div class="cal-bar"><button type="button" class="cal-prev" aria-label="이전 달">‹</button><strong class="cal-title" role="status"></strong><button type="button" class="cal-next" aria-label="다음 달">›</button></div><div class="cal"></div><p class="cal-sum"></p><button type="button" class="btn btn-main read-today">오늘 읽기 완료</button><p class="form-msg read-msg" role="status"></p>
-<form class="goal" novalidate>${input('book', '이달의 책', 'text', 'maxlength="100"')}${input('pages', '전체 쪽수', 'text', 'inputmode="numeric" maxlength="4"')}<p class="plan-day"></p><button class="btn" type="submit">이달의 책 저장하기</button>${MSG}</form></section>
+<section id="reading"><h2>실행독서 기록</h2><p>오늘 읽은 쪽수를 적고 단추를 누르세요. 지난날은 달력에서 누르면 표시됩니다. 나만 볼 수 있습니다.</p><dl class="read-nums"></dl><div class="read-goal" hidden><div><i></i></div><p></p></div><div class="cal-bar"><button type="button" class="cal-prev" aria-label="이전 달">‹</button><strong class="cal-title" role="status"></strong><button type="button" class="cal-next" aria-label="다음 달">›</button></div><div class="cal"></div><p class="cal-sum"></p><div class="read-now"><label>오늘 읽은 쪽수<input class="read-pages" type="text" inputmode="numeric" maxlength="4"></label><button type="button" class="btn btn-main read-today">오늘 읽기 완료</button></div><p class="form-msg read-msg" role="status"></p>
+<form class="goal" novalidate>${input('book', '이달의 책', 'text', 'maxlength="100"')}${input('pages', '전체 쪽수', 'text', 'inputmode="numeric" maxlength="4"')}<p class="plan-day"></p><button class="btn" type="submit">이달의 책 저장하기</button>${MSG}</form><h3>독서 배지</h3><ul class="medals"></ul></section>
 <section><h2>회원 자료</h2><p>책을 준비할 때 바로 쓸 수 있는 양식입니다.</p><ul class="board-list my-materials"></ul></section>
 <section><h2>관심 도서</h2><ul class="my-list my-books-liked"></ul></section>
-<section><h2>내 댓글</h2><ul class="my-list my-comments"></ul></section></div>
+<section><h2>내 후기</h2><ul class="my-list my-reviews"></ul></section>
+<section><h2>내 댓글</h2><ul class="my-list my-comments"></ul></section>
+<section class="my-news" id="news"><h2>새 소식 메일</h2><p>(선택) 새 책과 교육, 행사 소식을 가입한 이메일로 보내 드립니다. 광고성 정보이며, 동의하지 않아도 모든 회원 기능을 쓸 수 있습니다. 언제든지 그만 받을 수 있습니다.</p><ul class="my-list my-news-state"></ul><p><button type="button" class="btn" hidden>동의하고 메일 받기</button></p>${MSG}</section></div>
 <form class="rename" novalidate><h2>회원 정보 고치기</h2>${infoFields}<button class="btn" type="submit">저장하기</button>${MSG}</form>
 <form class="repass" novalidate hidden><h2>비밀번호 바꾸기</h2>${input('password', '새 비밀번호', 'password', 'maxlength="72" autocomplete="new-password"', '8자 이상')}<button class="btn" type="submit">비밀번호 바꾸기</button>${MSG}</form>${leave}</div>
 ${bookBox}
 <div data-view="bye" tabindex="-1" hidden><p class="lead">탈퇴했습니다. 회원 정보를 지웠습니다.</p><a class="more" href="@/">홈으로 가기</a></div>`);
-const TABS = [['dash', '대시보드'], ['members', '회원'], ['authors', '작가 승인'], ['출판상담', '출판 상담'], ['원고투고', '원고 투고'], ['교육신청', '교육 신청'], ['자유게시판', '자유게시판'], ['posts', '홈페이지 글 올리기'], ['stats', '방문 통계']];
+const TABS = [['dash', '대시보드'], ['members', '회원'], ['authors', '작가 승인'], ['출판상담', '출판 상담'], ['원고투고', '원고 투고'], ['교육신청', '교육 신청'], ['자유게시판', '자유게시판'], ['reviews', '후기 승인'], ['posts', '새 책·교육 모집'], ['previews', '책 미리보기'], ['news', '새 소식 메일'], ['stats', '방문 통계'], ['backup', '자동 백업']];
 const PAGE_NAMES = () => JSON.stringify(Object.fromEntries([...files.values()].filter((v) => !v.noindex).map((v) => [`/${v.path}`, v.path === '' ? '첫 화면' : v.title.replace(/ \([^)]*\)$/, '')])));
 const DASH = (() => {
   const card = (k, t, go, sub = '', cls = '') => `<${go ? `button type="button" data-go="${go}"` : 'div'} class="dash-card${cls}"><span>${t}</span><strong data-k="${k}">-</strong><small${sub.startsWith('@') ? ` data-k="${sub.slice(1)}"` : ''}>${sub.startsWith('@') ? '' : sub}</small></${go ? 'button' : 'div'}>`;
   const panel = (cls, t, inner, size = '') => `<section class="dash-panel${size}"><h3>${t}</h3>${inner || `<div class="${cls}"></div>`}</section>`;
   return `<div class="dash" hidden><p class="notice dash-warn" role="alert" hidden></p>
 <div class="dash-cards">${card('now', '<i class="dash-dot" aria-hidden="true"></i>지금 보고 있는 사람', '', '20초마다 새로 셉니다', ' dash-main')}${card('today', '오늘 방문', '', '자정부터 지금까지')}${card('views', '오늘 본 페이지', '', '방문한 사람이 연 페이지')}${card('members', '회원', 'members', '@joined')}${card('wait', '작가 승인 대기', 'authors', '누르면 승인 화면으로')}</div>
+<div class="dash-todo-row">${[['reviews', '승인을 기다리는 후기', 'reviews'], ['backup', '마지막 자동 백업', 'backup']].map(([k, t, go]) => `<button type="button" data-go="${go}"><span>${t}</span><b data-k="${k}">…</b></button>`).join('')}</div>
 <div class="dash-grid">${panel('', '지금 보고 있는 사람', '<ul class="dash-live"></ul><p class="dash-at" data-k="at"></p>', ' dash-wide')}${panel('', '들어온 신청과 글', `<ul class="dash-todo">${[['출판상담', '출판 상담'], ['원고투고', '원고 투고'], ['교육신청', '교육 신청'], ['자유게시판', '자유게시판 글']].map(([k, t]) => `<li><button type="button" data-go="${k}"><span>${t}</span><b data-k="f-${k}">…</b></button></li>`).join('')}</ul>`)}</div>
 <div class="dash-head"><h3>방문한 사람</h3><div class="filters" role="group" aria-label="기간">${[[1, '오늘'], [7, '최근 7일'], [30, '최근 30일']].map(([d, t]) => `<button type="button" data-days="${d}" aria-pressed="${d === 1}">${t}</button>`).join('')}</div></div>
-<div class="dash-grid dash-three">${panel('d-device', '어떤 기기로')}${panel('d-place', '어느 지역에서')}${panel('d-who', '어떤 사람이')}${panel('d-came', '어디를 거쳐서')}${panel('d-again', '처음 온 사람, 다시 온 사람')}${panel('d-soft', '어떤 앱으로')}${panel('d-hours', '몇 시에', '', ' dash-full')}</div>
+<div class="dash-grid dash-three">${panel('d-device', '어떤 기기로')}${panel('d-place', '어느 지역에서')}${panel('d-who', '어떤 사람이')}${panel('d-came', '어디를 거쳐서')}${panel('d-again', '처음 온 사람, 다시 온 사람')}${panel('d-soft', '어떤 앱으로')}${panel('d-hours', '몇 시에', '', ' dash-full')}${panel('d-flow', '신청까지의 흐름', '', ' dash-full')}</div>
 ${panel('', '오늘 방문한 사람', '<p class="dash-none dash-visits-none">아직 오늘 방문한 사람이 없습니다.</p><div class="dash-visits-box" tabindex="0" role="region" aria-label="오늘 방문한 사람 표" hidden><table><thead><tr><th>들어온 때</th><th>누구</th><th>지역</th><th>기기</th><th>화면</th><th>들어온 곳</th><th>마지막 페이지</th></tr></thead><tbody class="dash-visits"></tbody></table></div><p class="dash-at">최근 100명까지 보입니다. 이름과 IP 주소는 저장하지 않습니다.<br>지역은 통신사 정보로 어림한 것이라 실제와 다를 수 있고, 알기 어려우면 나라만 나옵니다. 지역 자료: <a href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a>(CC BY 4.0, 2027년 1월 자료를 한국 지역만 추려 씀)</p>')}
 ${panel('d-days', '최근 30일 방문')}
 <div class="dash-grid dash-three">${panel('', '최근 신청', '<ul class="dash-lines d-forms"><li class="dash-none">불러오는 중입니다.</li></ul>')}${panel('', '새 회원', '<ul class="dash-lines d-newest"></ul>')}${panel('', '최근 댓글', '<ul class="dash-lines d-talks"></ul>')}</div>
 <section class="dash-panel"><h3>바로 가기</h3><p class="dash-links"><a class="btn" href="@/community/notice/write/">공지사항 쓰기</a><a class="btn" href="@/challenge/log/write/">독서기록 쓰기</a><a class="btn" href="@/community/board/">자유게시판 보기</a><a class="btn" href="@/">홈페이지 보기</a></p></section></div>`;
 })();
-page({ path: 'admin/', title: '관리자', desc: '작가의 창 관리자 페이지입니다.', noindex: true, bodyClass: 'admin-page', js: ['js/dash.js', 'js/admin.js'], lib: MEMBER_OPEN,
+page({ path: 'admin/', title: '관리자', desc: '작가의 창 관리자 페이지입니다.', noindex: true, bodyClass: 'admin-page', js: ['js/dash.js', 'js/manage.js', 'js/admin.js'], lib: MEMBER_OPEN,
   body: `${head('관리자', '회원과 신청 내용, 자유게시판을 관리합니다.')}
-<section class="sec sec-tight"><div class="wrap" data-admin data-url="${h(MB.url)}" data-key="${h(MB.key)}" data-sheet="${h(site.boardEndpoint)}" data-pages="${h(PAGE_NAMES())}" data-log="@/challenge/log/">
+<section class="sec sec-tight"><div class="wrap" data-admin data-url="${h(MB.url)}" data-key="${h(MB.key)}" data-sheet="${h(site.boardEndpoint)}" data-pages="${h(PAGE_NAMES())}" data-log="@/challenge/log/" data-books="${h(JSON.stringify(Object.fromEntries(books.map((b) => [b.slug, b.title]))))}" data-courses="${h(JSON.stringify(CLASSES))}">
 ${MEMBER_OPEN ? '<p data-view="wait" role="status">불러오는 중입니다.</p>' : '<p class="notice form-off"><strong>관리자 페이지를 준비하고 있습니다.</strong> 회원 기능을 연결하면 쓸 수 있습니다.</p>'}
 <div data-view="out" class="member"${MEMBER_OPEN ? ' hidden' : ''}><p class="lead">관리자 구글 계정으로 로그인해 주세요.</p>${socials(['google'])}</div>
 <div data-view="no" hidden><p class="lead">관리자 계정이 아닙니다.</p><p>관리자로 정한 구글 계정으로만 들어올 수 있습니다.</p><button type="button" class="btn" data-out>다른 계정으로 로그인</button></div>
@@ -733,9 +772,10 @@ ${DASH}
 ${input('title', '제목 (책 제목, 과정 이름)', 'text', 'maxlength="100"')}
 <div class="field"><label>내용<textarea name="text" rows="6" maxlength="3000"></textarea></label></div>
 <div data-for="book">${input('by', '저자', 'text', 'maxlength="50"')}${input('publisher', '출판사', 'text', 'maxlength="50"')}<div class="field"><label>형식<select name="format"><option>전자책</option><option>종이책</option></select></label></div>${input('isbn', 'ISBN', 'text', 'maxlength="20"')}<div class="field"><label>표지 그림<input type="file" name="file" accept="image/*"></label><div class="cover-now"></div></div></div>
-<div data-for="course">${input('weeks', '기간', 'text', 'maxlength="50" placeholder="예: 4주"')}${input('schedule', '일정', 'text', 'maxlength="100" placeholder="예: 2027년 3월 6일부터 매주 토요일 오전 10시"')}${input('target', '대상', 'text', 'maxlength="100"')}${input('teacher', '강사', 'text', 'maxlength="50"')}${input('price', '수강료', 'text', 'maxlength="50"')}</div>
+<div data-for="course">${input('start', '개강일', 'date', '')}${input('until', '신청 마감일', 'date', '', '지나면 저절로 모집 마감으로 바뀝니다')}${input('seats', '정원', 'text', 'inputmode="numeric" maxlength="3" placeholder="예: 10"', '적으면 남은 자리가 보입니다')}${input('taken', '신청이 확정된 사람 수', 'text', 'inputmode="numeric" maxlength="3" placeholder="예: 3"', '남은 자리는 정원에서 이 수를 뺀 값입니다')}${input('weeks', '기간', 'text', 'maxlength="50" placeholder="예: 4주"')}${input('schedule', '일정', 'text', 'maxlength="100" placeholder="예: 2027년 3월 6일부터 매주 토요일 오전 10시"')}${input('target', '대상', 'text', 'maxlength="100"')}${input('teacher', '강사', 'text', 'maxlength="50"')}${input('price', '수강료', 'text', 'maxlength="50"')}</div>
 <div data-for="book">${input('url', '연결할 주소', 'url', 'maxlength="500" placeholder="https://"', '선택')}</div>
 <button class="btn btn-main" type="submit">홈페이지에 올리기</button>${MSG}</form></details>
+<div class="admin-extra" hidden></div>
 <p class="admin-note" role="status"></p>
 <form class="find"><label><span>이름, 이메일, 회원 구분 등</span> <input type="search" name="q" maxlength="100"></label><button class="btn" type="submit">찾기</button></form>
 <p class="count" role="status"></p><p class="board-state" role="status"></p><ul class="board-list" hidden></ul><button type="button" class="btn board-more" hidden>더 보기</button><div class="stats" hidden></div></div></div></div>
@@ -743,6 +783,12 @@ ${input('title', '제목 (책 제목, 과정 이름)', 'text', 'maxlength="100"'
 </div></section>` });
 
 page({ path: '404.html', title: '페이지를 찾을 수 없습니다', desc: '주소가 바뀌었거나 없는 페이지입니다.', noindex: true, abs: true, body: `${head('페이지를 찾을 수 없습니다', '주소가 바뀌었거나 없는 페이지입니다.')}<section class="sec sec-tight"><div class="wrap btns"><a class="btn btn-main" href="@/">홈으로 가기</a><a class="btn" href="@/books/">도서 소개 보기</a></div></section>` });
+
+// ---------- 통합 검색 자료 ----------
+const KIND_OF = (p) => (/^books\/./.test(p) ? '책' : /^authors\/./.test(p) ? '작가' : /^challenge\/log\/./.test(p) ? '독서기록' : /^challenge\/notice\/./.test(p) ? '챌린지 공지' : /^community\/(?!board)./.test(p) ? (NOTICES.some((n) => p === `community/${n.slug}/`) ? '공지사항' : '출판 이야기') : '안내');
+const wordsOf = (x) => x.replace(/<(script|style|noscript|nav|form|button|dialog)[\s\S]*?<\/\1>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+const SEARCH = JSON.stringify([...files.values()].filter((v) => !v.noindex && v.path).map((v) => { const name = v.title.replace(/ \([^)]*\)$/, ''), t = wordsOf(v.body.split('<h2>함께 볼 책</h2>')[0]), i = t.indexOf(name); return [v.path, v.title, KIND_OF(v.path), (i >= 0 && i < 60 ? t.slice(i + name.length) : t).replace(/^[\s.,·:]+/, '').slice(0, 2500)]; }));
+{ const f = files.get('search/index.html'); f.html = f.html.replace('$SEARCH', createHash('sha1').update(SEARCH).digest('hex').slice(0, 8)); }
 
 // ---------- 저장 ----------
 const out = new Map([...files].map(([f, v]) => [f, v.html]));
@@ -766,6 +812,7 @@ if (LIVE) {
 if (existsSync(join(ROOT, 'drafts'))) for (const d of readdirSync(join(ROOT, 'drafts'))) { const f = join(ROOT, 'drafts', d, 'index.html'); if (existsSync(f) && readFileSync(f, 'utf8').includes('공개 전 초안입니다')) { rmSync(f); if (!readdirSync(dirname(f)).length) rmdirSync(dirname(f)); } }
 const LOG = join(ROOT, 'content', '.pages');
 const before = existsSync(LOG) ? readFileSync(LOG, 'utf8').split('\n').filter(Boolean) : [];
+out.set('data/search.json', SEARCH);
 if (MEMBER_OPEN) out.set('data/posts.json', JSON.stringify(SOURCE)); // 미리 만든 글을 고칠 때 글쓰기 화면이 읽음
 for (const [f, html] of out) { mkdirSync(dirname(join(ROOT, f)), { recursive: true }); writeFileSync(join(ROOT, f), html); }
 // 이 프로그램이 전에 만든 페이지 가운데 내용이 없어진 것만 지움

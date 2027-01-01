@@ -1,6 +1,6 @@
 {
  "": {
-  "hash": "3580f4296864",
+  "hash": "94564b4d372f",
   "date": "2027-01-01"
  },
  "about/": {
@@ -12,15 +12,15 @@
   "date": "2027-01-01"
  },
  "books/ai-video/": {
-  "hash": "33fe591d605d",
+  "hash": "1d4cac1a3397",
   "date": "2027-01-01"
  },
  "books/childhood-dream/": {
-  "hash": "fa9173598773",
+  "hash": "04059ad33b26",
   "date": "2027-01-01"
  },
  "books/safe-table/": {
-  "hash": "7ce0d4410975",
+  "hash": "17f431a48dbd",
   "date": "2027-01-01"
  },
  "authors/": {
@@ -40,11 +40,15 @@
   "date": "2027-01-01"
  },
  "publishing/": {
-  "hash": "b9ee2de5225f",
+  "hash": "8d9bc27c456a",
+  "date": "2027-01-01"
+ },
+ "publishing/check/": {
+  "hash": "f7599c350fd1",
   "date": "2027-01-01"
  },
  "academy/": {
-  "hash": "1c543a108207",
+  "hash": "b1c8a6d3117d",
   "date": "2027-01-01"
  },
  "community/": {
@@ -76,7 +80,7 @@
   "date": "2027-01-01"
  },
  "challenge/": {
-  "hash": "a2d2b5809355",
+  "hash": "ea225d272072",
   "date": "2027-01-01"
  },
  "challenge/notice/": {
@@ -668,7 +672,7 @@
   "date": "2027-01-01"
  },
  "privacy/": {
-  "hash": "9a9c408a28c0",
+  "hash": "ebe5b034b16a",
   "date": "2027-01-01"
  }
 }

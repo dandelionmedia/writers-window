@@ -21,6 +21,7 @@ function doGet(e) {
   try {
     const p = (e && e.parameter) || {};
     if (p.board !== '1') return reply(false);
+    backupIfDue();
     const rows = boardRows(SpreadsheetApp.getActiveSpreadsheet().getSheetByName(BOARD)).reverse();
     const at = p.before ? rows.findIndex((r) => r[6] === p.before) : -1;
     if (p.before && at < 0) return reply(true, { posts: [], more: false });
@@ -109,8 +110,103 @@ function authorMail(d) {
   return reply(true, { sent: true });
 }
 
+// 신청의 진행 상황이 바뀌었음을 회원에게 알림. 관리자가 메일 보내기를 고른 경우만
+function requestMail(d) {
+  const q = askMember('admin_request_mail', d.token, { p_id: String(d.id || '') });
+  if (!q) return reply(false);
+  if (!q.email) return reply(true, { sent: false });
+  const kind = { contact: '출판 상담', submit: '원고 투고', apply: '교육 신청' }[q.kind] || '신청';
+  MailApp.sendEmail({ to: q.email, replyTo: REPLY, name: '작가의 창', subject: '[작가의 창] ' + kind + ' 진행 상황: ' + q.status,
+    body: q.name + '님, 안녕하세요. 작가의 창입니다.\n\n신청하신 ' + kind + '의 진행 상황이 바뀌었습니다.\n\n신청: ' + q.title + '\n진행 상황: ' + q.status + (q.note ? '\n안내: ' + q.note : '') + '\n\n내 정보에서 보기: ' + SITE + 'account/' });
+  return reply(true, { sent: true });
+}
+
+// 새 소식 메일: 받겠다고 동의한 회원에게만. 제목의 (광고) 표시, 보내는 곳, 수신 거부 방법은 법에서 정한 것이라 늘 붙임
+const SENDER = '작가의 창 | 경기도 용인시 수지구 광교중앙로 338, A동 5층 511호 | 전화 0507-1311-9669 | ' + REPLY, SPARE = 20;
+function newsLetter(to, title, body, key) {
+  const stop = SITE + 'unsubscribe/?k=' + key, esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const para = esc(body).split(/\n{2,}/).map((t) => '<p style="margin:0 0 18px">' + t.replace(/\n/g, '<br>').replace(/https:\/\/[^\s<]+/g, (u) => '<a href="' + u + '" style="color:#173B4B">' + u + '</a>') + '</p>').join('');
+  MailApp.sendEmail({ to: to, replyTo: REPLY, name: '작가의 창', subject: '(광고) ' + title.replace(/[\r\n]/g, ' '),
+    body: body + '\n\n----------\n' + SENDER + '\n새 소식 메일 받기에 동의하셔서 보내드렸습니다.\n수신 거부(무료): ' + stop,
+    htmlBody: '<div style="max-width:600px;margin:0 auto;padding:28px 20px;color:#1C2A30;font-size:16px;line-height:1.8"><p style="margin:0 0 24px;padding-bottom:12px;border-bottom:2px solid #D5B47F;color:#173B4B;font-weight:700">작가의 창</p><h1 style="margin:0 0 24px;color:#173B4B;font-size:22px;line-height:1.5">' + esc(title) + '</h1>' + para
+      + '<p style="margin:32px 0 0;padding-top:16px;border-top:1px solid #D9D5C8;color:#4B5B62;font-size:13px">' + esc(SENDER) + '<br>새 소식 메일 받기에 동의하셔서 보내드렸습니다. <a href="' + stop + '" style="color:#4B5B62">수신 거부(무료)</a></p></div>' });
+}
+function news(d) {
+  if (d.act === 'news-test') {
+    const title = String(d.title || '').trim().slice(0, 100), body = String(d.body || '').trim().slice(0, 10000);
+    if (title.length < 2 || body.length < 5) return reply(false);
+    newsLetter(Session.getEffectiveUser().getEmail(), title, body, 'test');
+    return reply(true, { quota: MailApp.getRemainingDailyQuota() });
+  }
+  const room = Math.min(25, MailApp.getRemainingDailyQuota() - SPARE); // 신청 알림 메일에 쓸 몫은 남겨 둠
+  if (room < 1) return reply(false, { why: 'quota' });
+  const n = askMember('admin_news_take', d.token, { p_id: String(d.id || ''), p_max: room });
+  if (!n) return reply(false, { why: 'night' });
+  let sent = 0, failed = 0;
+  n.to.forEach((x) => { try { newsLetter(x.email, n.title, n.body, x.key); sent++; } catch (err) { failed++; console.error('새 소식 메일 실패: ' + err); askMember('admin_news_undo', d.token, { p_id: String(d.id), p_key: x.key }); } });
+  return reply(true, { sent: sent, failed: failed });
+}
+
+// 자동 백업: 일주일에 한 번, 게시판을 보러 온 방문이나 관리자 페이지를 열 때 확인해 따로 만든 시트에 저장. 최근 4개만 남김
+const BACKUP_DAYS = 7, BACKUP_KEEP = 4, CELL = 45000;
+const props = () => PropertiesService.getScriptProperties();
+const stamp = () => Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm:ss');
+function backupState() {
+  const p = props(), id = p.getProperty('BACKUP_FILE');
+  return { on: !!p.getProperty('BACKUP_KEY'), last: p.getProperty('BACKUP_LAST') || '', note: p.getProperty('BACKUP_NOTE') || '', url: id ? 'https://docs.google.com/spreadsheets/d/' + id + '/edit' : '' };
+}
+function backupNow() {
+  const p = props(), key = p.getProperty('BACKUP_KEY');
+  if (!key) return false;
+  p.setProperty('BACKUP_TRY', String(Date.now()));
+  try {
+    const r = UrlFetchApp.fetch(MEMBER_URL + '/rest/v1/rpc/backup_dump', { method: 'post', contentType: 'application/json', payload: JSON.stringify({ p_key: key }), headers: { apikey: MEMBER_KEY }, muteHttpExceptions: true });
+    if (r.getResponseCode() !== 200) throw new Error('db ' + r.getResponseCode());
+    const db = JSON.parse(r.getContentText()), book = SpreadsheetApp.getActiveSpreadsheet(), forms = {};
+    if (!db || !Array.isArray(db.profiles)) throw new Error('empty');
+    Object.keys(KINDS).map((k) => KINDS[k].sheet).concat(BOARD).forEach((t) => { const s = book.getSheetByName(t); forms[t] = s && s.getLastRow() > 0 ? s.getDataRange().getDisplayValues() : []; });
+    const text = JSON.stringify({ made: stamp(), supabase: db, sheets: forms }), rows = [];
+    for (let i = 0; i < text.length; i += CELL) rows.push(["'" + text.slice(i, i + CELL)]); // 맨 앞의 ' 는 시트가 글자로만 저장하게 하는 표시
+    let file = null;
+    try { file = p.getProperty('BACKUP_FILE') ? SpreadsheetApp.openById(p.getProperty('BACKUP_FILE')) : null; } catch (err) { file = null; } // 백업 파일을 지웠으면 새로 만듦
+    if (!file) { file = SpreadsheetApp.create('작가의 창 자동 백업'); p.setProperty('BACKUP_FILE', file.getId()); }
+    const tab = file.insertSheet(stamp().replace(/:/g, '.'), 0);
+    tab.getRange(1, 1, rows.length, 1).setValues(rows);
+    SpreadsheetApp.flush();
+    // 저장한 것을 다시 읽어 원래 내용과 같은지 확인한 뒤에만 오래된 백업을 지움
+    if (tab.getRange(1, 1, rows.length, 1).getValues().map((x) => String(x[0])).join('') !== text) throw new Error('check');
+    file.getSheets().filter((s) => s.getSheetId() !== tab.getSheetId()).sort((a, b) => (a.getName() < b.getName() ? 1 : -1)).forEach((s, i) => { if (i >= BACKUP_KEEP - 1 || !/^\d{4}-/.test(s.getName())) file.deleteSheet(s); });
+    p.setProperty('BACKUP_LAST', String(Date.now())); p.setProperty('BACKUP_NOTE', '회원 ' + db.profiles.length + '명, 신청 ' + Object.keys(KINDS).reduce((a, k) => a + Math.max(0, forms[KINDS[k].sheet].length - 1), 0) + '건, 게시판 글 ' + Math.max(0, forms[BOARD].length - 1) + '개');
+    return true;
+  } catch (err) { console.error('백업 실패: ' + err); return false; }
+}
+// 마지막 백업에서 7일이 지났고, 하루 안에 시도한 적이 없을 때만
+function backupIfDue() {
+  try {
+    const p = props(), old = (k, ms) => Date.now() - Number(p.getProperty(k) || 0) > ms;
+    if (!p.getProperty('BACKUP_KEY') || !old('BACKUP_LAST', BACKUP_DAYS * 864e5) || !old('BACKUP_TRY', 864e5)) return;
+    const lock = LockService.getScriptLock(); if (!lock.tryLock(1)) return;
+    try { if (old('BACKUP_TRY', 864e5)) backupNow(); } finally { lock.releaseLock(); }
+  } catch (err) { console.error(err); }
+}
+function backup(d, lock) {
+  if (d.act === 'backup-state') { backupIfDue(); return reply(true, backupState()); }
+  lock.waitLock(15000);
+  const p = props();
+  if (!p.getProperty('BACKUP_KEY')) { // 처음 켤 때: 열쇠를 새로 만들고, 저장소에는 알아볼 수 없게 바꾼 값만 보냄
+    const key = Utilities.getUuid() + Utilities.getUuid(), hex = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, key, Utilities.Charset.UTF_8).map((b) => ('0' + (b & 255).toString(16)).slice(-2)).join('');
+    const r = UrlFetchApp.fetch(MEMBER_URL + '/rest/v1/rpc/admin_backup_key', { method: 'post', contentType: 'application/json', payload: JSON.stringify({ p_hash: hex }), headers: { apikey: MEMBER_KEY, Authorization: 'Bearer ' + d.token }, muteHttpExceptions: true });
+    if (r.getResponseCode() >= 300) return reply(false);
+    p.setProperty('BACKUP_KEY', key);
+  }
+  return backupNow() ? reply(true, backupState()) : reply(false, { why: 'backup' });
+}
+
 function admin(d, lock) {
   if (!isAdmin(d.token)) return reply(false, { why: 'auth' });
+  if (d.act === 'request-mail') return requestMail(d);
+  if (d.act === 'news-test' || d.act === 'news-send') return news(d);
+  if (d.act === 'backup' || d.act === 'backup-state') return backup(d, lock);
   if (d.act === 'author-mail') return authorMail(d);
   const tabs = Object.keys(KINDS).map((k) => KINDS[k].sheet).concat(BOARD);
   const book = SpreadsheetApp.getActiveSpreadsheet();

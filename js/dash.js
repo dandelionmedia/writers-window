@@ -4,7 +4,7 @@ window.wwDash = ({ box, db, ask, pick, el, when }) => {
   const pageName = (p) => names[p] || (/^\/challenge\/log\/view/.test(p) ? '독서기록 새 글' : /^\/community\/notice\/view/.test(p) ? '공지사항 새 글' : p === '/login/' ? '로그인·회원가입' : p === '/account/' ? '내 정보' : p);
   const land = (() => { try { return new Intl.DisplayNames(['ko'], { type: 'region' }); } catch { return null; } })();
   const place = (p) => (!p ? '알 수 없음' : /^[A-Z]{2}$/.test(p) ? p === 'KR' ? '대한민국' : land?.of(p) || p : p), who = (w) => (w ? `회원 · ${w}` : '손님');
-  const ago = (t) => { const s = Math.max(0, Math.round((Date.now() - Date.parse(t)) / 1000)); return s < 60 ? '방금' : s < 3600 ? `${Math.floor(s / 60)}분 전` : s < 86400 ? `${Math.floor(s / 3600)}시간 전` : `${Math.floor(s / 86400)}일 전`; };
+  const ago = (t) => { const s = Math.max(0, Math.round((Date.now() - (typeof t === 'number' ? t : Date.parse(t))) / 1000)); return s < 60 ? '방금' : s < 3600 ? `${Math.floor(s / 60)}분 전` : s < 86400 ? `${Math.floor(s / 3600)}시간 전` : `${Math.floor(s / 86400)}일 전`; };
   const clock = (t) => new Date(t).toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hour12: false });
   const put = (k, v) => { root.querySelectorAll(`[data-k="${k}"]`).forEach((x) => { x.textContent = v; }); };
   const ICON = { 스마트폰: 'M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18.5h2', 태블릿: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM10.5 17.5h3', PC: 'M4 4h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM9 20h6M12 16v4' };
@@ -41,14 +41,23 @@ window.wwDash = ({ box, db, ask, pick, el, when }) => {
     $('.d-newest').replaceChildren(...(d.newest.length ? d.newest.map((m) => line(m.name || '이름 없음', `${m.kind || '회원 구분 없음'} · ${ago(m.at)}`)) : [el('li', 'dash-none', '아직 회원이 없습니다.')]));
     $('.d-talks').replaceChildren(...(d.talks.length ? d.talks.map((c) => line(c.body, `${c.name} · ${c.post.startsWith('log-') ? '독서기록' : '자유게시판'} · ${ago(c.at)}`, c.post.startsWith('log-') ? box.dataset.log + (c.post.startsWith('log-w-') ? `view/?id=${c.post.slice(4)}` : `${c.post.slice(4)}/`) : '')) : [el('li', 'dash-none', '아직 댓글이 없습니다.')]));
   };
+  // 신청까지의 흐름: 방문 → 화면 열기 → 쓰기 시작 → 보냄
+  const drawFlow = (d) => {
+    const v = Number(d.visit || 0), F = [['contact', '출판 상담'], ['submit', '원고 투고'], ['apply', '교육 신청'], ['check', '출판 준비 진단']], t = el('table'), head = el('tr'), body = el('tbody'), th = el('thead'); ['', '화면을 연 방문', '쓰기 시작', '끝까지 보냄'].forEach((x) => head.append(el('th', '', x))); th.append(head);
+    F.forEach(([k, name]) => { const [o, s, e] = ['open', 'start', 'sent'].map((x) => Number(d[`go:${k}:${x}`] || 0)), tr = el('tr'), cell = (x, of, label, sub) => { const c = el('td'); c.dataset.t = label; c.append(el('b', '', n(x)), el('small', '', of ? `${sub} ${Math.round(x / of * 100)}%` : '')); const bar = el('i'); bar.style.width = `${o ? Math.min(100, x / o * 100) : 0}%`; c.append(bar); return c; }; tr.append(el('th', '', name), cell(o, v, '화면을 연 방문', '방문의'), cell(s, o, '쓰기 시작', '연 방문의'), cell(e, s, '끝까지 보냄', '시작한 방문의')); body.append(tr); });
+    t.append(th, body); $('.d-flow').replaceChildren(el('p', 'dash-at', `이 기간의 방문은 ${n(v)}번입니다.`), t);
+  };
   const line = (a, b, href) => { const li = el('li'), s = el(href ? 'a' : 'strong', '', a); if (href) s.href = href; li.append(s, el('span', '', b)); return li; };
   const warn = (t) => { const w = $('.dash-warn'); w.textContent = t; w.hidden = !t; };
   async function load() {
-    const me = ++turn; warn(''); const [a, b] = await Promise.all([db.rpc('admin_dash', { p_days: days }), db.rpc('admin_live')]); if (me !== turn) return;
+    const me = ++turn; warn(''); const [a, b, c] = await Promise.all([db.rpc('admin_dash', { p_days: days }), db.rpc('admin_live'), db.rpc('admin_funnel', { p_days: days })]); if (me !== turn) return;
+    if (!c.error && c.data) drawFlow(c.data);
     const ok = !a.error && a.data?.groups, now = !b.error && b.data?.list; if (!ok || !now) warn('방문 현황을 불러오지 못했습니다. 잠시 뒤 새로 고쳐 주세요.'); if (ok) drawDash(a.data); if (now) drawLive(b.data);
   }
   // 신청 내용은 구글 시트에서 따로 가져와 조금 늦게 나옴
   async function forms() {
+    db.rpc('admin_reviews').then(({ data }) => { const w = (data || []).filter((r) => r.state === 'wait').length; put('reviews', n(w)); });
+    ask({ act: 'backup-state' }).then((b) => { const old = b.on && Date.now() - Number(b.last || 0) > 9 * 864e5; put('backup', !b.on ? '꺼짐' : b.last ? ago(Number(b.last)) : '아직 없음'); $('[data-go=backup]').classList.toggle('is-todo', !b.on || old); }, () => put('backup', '확인 못함'));
     const TAB = [['출판상담', '출판 상담'], ['원고투고', '원고 투고'], ['교육신청', '교육 신청'], ['자유게시판', '자유게시판']], all = [], done = await Promise.allSettled(TAB.map(([t]) => ask({ act: 'rows', tab: t, from: 0, q: '' })));
     done.forEach((r, i) => { const t = TAB[i][0]; put(`f-${t}`, r.status === 'fulfilled' ? n(r.value.total) : '확인 못함'); if (r.status === 'fulfilled' && t !== '자유게시판') r.value.rows.slice(0, 5).forEach((x) => all.push([x[0], t === '원고투고' ? `${x[3]} (${x[1]})` : x[1], TAB[i][1], t])); });
     all.sort((a, b) => b[0].localeCompare(a[0])); const ul = $('.d-forms'); ul.replaceChildren(...(all.length ? all.slice(0, 5).map(([t, a, k, tab]) => { const li = el('li'), b = el('button', '', a); b.type = 'button'; b.addEventListener('click', () => pick(tab)); li.append(b, el('span', '', `${k} · ${t}`)); return li; }) : [el('li', 'dash-none', done.some((r) => r.status === 'rejected') ? '신청 내용을 불러오지 못했습니다.' : '아직 신청이 없습니다.')]));

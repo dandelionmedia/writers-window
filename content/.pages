@@ -9,6 +9,9 @@ authors/kim-yuseong/index.html
 authors/kim-jina/index.html
 authors/kim-yongyeon/index.html
 publishing/index.html
+publishing/check/index.html
+search/index.html
+unsubscribe/index.html
 academy/index.html
 community/index.html
 community/find-your-topic/index.html
@@ -182,4 +185,5 @@ rss.xml
 robots.txt
 llms.txt
 34a13db705696c7a71daf9581882a6a2.txt
+data/search.json
 data/posts.json

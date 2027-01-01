@@ -137,6 +137,9 @@ if (out && location.hostname === out.dataset.host && !navigator.webdriver && !/b
   let boss1 = false, seen = true; try { boss1 = localStorage.getItem('ww-admin') === '1'; seen = !!sessionStorage.getItem('ww-seen'); sessionStorage.setItem('ww-seen', '1'); } catch { /* 저장소를 막아 둔 브라우저 */ }
   if (!boss1) {
     const here = location.pathname.replace(/index\.html$/, ''); if (!/^\/admin\//.test(here)) beat(here); if (!/^\/(admin|account)\//.test(here)) hit(here); if (!seen) hit('visit');
+    // 신청까지의 흐름: 한 번 방문하는 동안 단계마다 한 번만 셈
+    window.wwGo = (form, step) => { const k = `ww-go-${form}-${step}`; try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch { /* 셀 때마다 보냄 */ } hit(`go:${form}:${step}`); };
+    const goal = { '/contact/': 'contact', '/submit/': 'submit', '/academy/apply/': 'apply', '/publishing/check/': 'check' }[here]; if (goal) wwGo(goal, 'open');
     document.querySelectorAll('[data-buy]').forEach((a) => a.addEventListener('click', () => hit(`buy:${a.dataset.buy}`)));
   }
 }

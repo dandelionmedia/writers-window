@@ -63,9 +63,9 @@
   }
   // 회원 신청의 진행 상황: 바꾸면 회원의 내 정보에 바로 보임
   const progress = (q) => {
-    const f = el('form', 'progress'), a = el('label', '', '진행 상황'), sel = el('select'), b = el('label', '', '회원에게 보일 안내 (선택)'), t = el('textarea'), btn = el('button', 'btn', '저장하기'), m = el('p', 'form-msg');
-    ['접수', '검토 중', '답변 완료', '보류'].forEach((s) => sel.append(new Option(s, s, false, s === q.status))); t.rows = 2; t.maxLength = 500; t.value = q.note; btn.type = 'submit'; m.setAttribute('role', 'status'); a.append(sel); b.append(t); f.append(a, b, btn, m);
-    f.addEventListener('submit', async (e) => { e.preventDefault(); btn.disabled = true; const r = await db.rpc('admin_request_set', { p_id: q.id, p_status: sel.value, p_note: t.value }); btn.disabled = false; m.textContent = r.error ? '저장하지 못했습니다. 잠시 뒤 다시 해 주세요.' : '저장했습니다. 회원의 내 정보에 보입니다.'; }); return f;
+    const f = el('form', 'progress'), a = el('label', '', '진행 상황'), sel = el('select'), b = el('label', '', '회원에게 보일 안내 (선택)'), t = el('textarea'), btn = el('button', 'btn', '저장하기'), m = el('p', 'form-msg'), mail = el('input'), ml = el('label'), mb = el('div', 'field agree'); mail.type = 'checkbox'; ml.append(mail, el('span', '', '회원에게 메일로도 알리기')); mb.append(ml);
+    ['접수', '검토 중', '답변 완료', '보류'].forEach((s) => sel.append(new Option(s, s, false, s === q.status))); t.rows = 2; t.maxLength = 500; t.value = q.note; btn.type = 'submit'; m.setAttribute('role', 'status'); a.append(sel); b.append(t); f.append(a, b, mb, btn, m);
+    f.addEventListener('submit', async (e) => { e.preventDefault(); btn.disabled = true; const r = await db.rpc('admin_request_set', { p_id: q.id, p_status: sel.value, p_note: t.value }); m.textContent = r.error ? '저장하지 못했습니다. 잠시 뒤 다시 해 주세요.' : '저장했습니다. 회원의 내 정보에 보입니다.'; if (!r.error && mail.checked) { m.textContent = '저장했습니다. 메일을 보내는 중입니다.'; try { const x = await ask({ act: 'request-mail', id: q.id }); m.textContent = x.sent ? '저장하고 회원에게 메일을 보냈습니다.' : '저장했습니다. 이 회원은 이메일이 없어 메일을 보내지 않았습니다.'; mail.checked = false; } catch { m.textContent = '저장했습니다. 메일은 보내지 못했습니다.'; } } btn.disabled = false; }); return f;
   };
   // ---------- 공지, 새 책, 교육 일정 올리기 ----------
   const NAMES = { notice: '공지사항', book: '새 책', course: '교육 일정' }, pf = $('.site-post form'), pmsg = pf.querySelector('.form-msg'); let editing = null, cover = '';
@@ -80,9 +80,10 @@
     showCover();
   });
   pf.addEventListener('submit', async (e) => {
-    e.preventDefault(); const kind = kindOf(), v = (n) => pf.elements[n].value.trim(), title = v('title'), need = (n, t) => { ptell(t, true); pf.elements[n].focus(); }, keys = { notice: ['text', 'url'], book: ['text', 'url', 'by', 'publisher', 'format', 'isbn'], course: ['text', 'weeks', 'target', 'schedule', 'teacher', 'price'] }[kind];
+    e.preventDefault(); const kind = kindOf(), v = (n) => pf.elements[n].value.trim(), title = v('title'), need = (n, t) => { ptell(t, true); pf.elements[n].focus(); }, keys = { notice: ['text', 'url'], book: ['text', 'url', 'by', 'publisher', 'format', 'isbn'], course: ['text', 'start', 'until', 'seats', 'taken', 'weeks', 'target', 'schedule', 'teacher', 'price'] }[kind];
     if (title.length < 2) { need('title', '제목을 두 글자 이상 적어 주세요.'); return; } if (v('text').length < 5) { need('text', '내용을 다섯 글자 이상 적어 주세요.'); return; }
     if (kind === 'book' && !v('by')) { need('by', '저자 이름을 적어 주세요.'); return; } if (kind !== 'course' && v('url') && !/^https:\/\//.test(v('url'))) { need('url', '주소는 https:// 로 시작해야 합니다.'); return; }
+    if (kind === 'course') { for (const k of ['seats', 'taken']) if (v(k) && !/^\d{1,3}$/.test(v(k))) { need(k, '사람 수를 숫자로 적어 주세요.'); return; } if (v('start') && v('until') && v('until') > v('start')) { need('until', '신청 마감일은 개강일보다 늦을 수 없습니다.'); return; } }
     const data = Object.fromEntries(keys.map((k) => [k, v(k)]).filter(([, x]) => x)); if (kind === 'book' && cover) data.cover = cover;
     const btn = pf.querySelector('[type=submit]'); btn.disabled = true; ptell('올리는 중입니다.'); const was = editing;
     const { error } = await db.rpc('admin_post_save', { p_id: was?.id ?? null, p_kind: kind, p_title: title, p_data: data, p_shown: was ? was.shown : true }); btn.disabled = false;
@@ -91,10 +92,11 @@
   async function posts() {
     const { data, error } = await db.rpc('admin_posts'); if (error) throw error;
     return { total: data.length, next: data.length, items: data.map((p) => {
-      const LABEL = { text: '내용', url: '주소', by: '저자', publisher: '출판사', format: '형식', isbn: 'ISBN', weeks: '기간', target: '대상', schedule: '일정', teacher: '강사', price: '수강료' };
+      const LABEL = { text: '내용', url: '주소', by: '저자', publisher: '출판사', format: '형식', isbn: 'ISBN', start: '개강일', until: '신청 마감일', seats: '정원', taken: '신청 확정', weeks: '기간', target: '대상', schedule: '일정', teacher: '강사', price: '수강료' };
       const save = async (shown) => { const r = await db.rpc('admin_post_save', { p_id: p.id, p_kind: p.kind, p_title: p.title, p_data: p.data, p_shown: shown }); if (r.error) throw r.error; await load(true); };
       return row(`${p.shown ? '' : '[숨김] '}${p.title}`, `${NAMES[p.kind]} · ${when(p.created_at)}`, Object.entries(LABEL).filter(([k]) => p.data[k]).map(([k, t]) => [t, p.data[k]]),
         twice('고치기', '', async () => { clearPost(); editing = p; cover = p.data.cover || ''; pf.elements.kind.value = p.kind; pf.elements.kind.disabled = true; pf.elements.title.value = p.title; Object.keys(LABEL).forEach((k) => { if (pf.elements[k] && p.data[k]) pf.elements[k].value = p.data[k]; }); shape(); showCover(); pf.querySelector('[type=submit]').textContent = '고친 내용 저장하기'; ptell(''); $('.site-post').open = true; pf.elements.title.focus(); await load(true); }),
+        ...(p.kind === 'course' && Number(p.data.seats) ? [twice('신청 확정 1명 더하기', '', async () => { if (Number(p.data.taken || 0) < Number(p.data.seats)) p.data.taken = String(Number(p.data.taken || 0) + 1); await save(p.shown); }), twice('신청 확정 1명 빼기', '', async () => { p.data.taken = String(Math.max(0, Number(p.data.taken || 0) - 1)); await save(p.shown); })] : []),
         twice(p.shown ? '홈페이지에서 숨기기' : '다시 보이기', '', () => save(!p.shown)), twice('삭제', '한 번 더 누르면 완전히 삭제됩니다', async () => { const r = await db.rpc('admin_post_remove', { p_id: p.id }); if (r.error) throw r.error; await load(true); }));
     }) };
   }
@@ -120,19 +122,21 @@
         twice(board ? '글 삭제' : '신청 내용 삭제', '한 번 더 누르면 완전히 삭제됩니다', async () => { await ask({ act: 'remove', tab: here, id }); await db.rpc('admin_forget', { p_id: id }); await load(true); }));
     }) };
   }
+  const extra = wwManage({ db, ask, el, row, twice, when, box, again: () => load(true) }), EXTRA = ['reviews', 'previews', 'news', 'backup'];
   async function load(fresh) {
     const me = ++turn; more.disabled = true; if (fresh) { from = 0; list.replaceChildren(); list.hidden = true; more.hidden = true; say('불러오는 중입니다.'); }
     try {
-      tellAdmin(''); const r = await ({ members, authors: members, posts, stats }[tab] || rows)(from); if (me !== turn) return;
+      tellAdmin(''); const r = await ({ members, authors: members, posts, stats, ...extra }[tab] || rows)(from); if (me !== turn) return;
       list.append(...r.items); from = r.next; list.hidden = !list.children.length; more.hidden = from >= r.total; more.textContent = '더 보기';
       $('.stats').hidden = tab !== 'stats'; if (tab === 'stats') { $('.count').textContent = ''; say(''); more.disabled = false; return; }
+      if (tab === 'previews' || tab === 'backup') { $('.count').textContent = ''; say(''); more.disabled = false; return; }
       $('.count').textContent = `모두 ${Number(r.total).toLocaleString('ko-KR')}건`; say(list.children.length ? '' : tab === 'authors' ? '승인을 기다리는 작가가 없습니다.' : '아직 내용이 없습니다.');
     } catch (e) { if (me !== turn) return; $('.count').textContent = ''; say(e.message === 'auth' ? '관리자 확인을 하지 못했습니다. 다시 로그인하거나, 구글 시트 연결 설정을 확인해 주세요.' : '불러오지 못했습니다. 잠시 뒤 다시 해 주세요.'); more.hidden = false; more.textContent = '다시 불러오기'; }
     more.disabled = false;
   }
   const dash = wwDash({ box, db, ask, el, when, pick: (name) => { pick(name); scrollTo(0, 0); } });
   const pick = (name) => {
-    tab = name; $('.admin-work').hidden = name === 'dash'; all('[data-tab]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === name))); search.reset(); search.hidden = name === 'posts' || name === 'stats'; $('.stats').hidden = true; $('.site-post').hidden = $('.site-links').hidden = name !== 'posts'; write.hidden = name !== '자유게시판'; $('.find span').textContent = name === 'members' || name === 'authors' ? '이름, 이메일, 회원 구분, ISBN 등' : '찾을 말';
+    tab = name; $('.admin-work').hidden = name === 'dash'; all('[data-tab]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === name))); search.reset(); search.hidden = ['posts', 'stats', ...EXTRA].includes(name); $('.admin-extra').replaceChildren(); $('.admin-extra').hidden = !EXTRA.includes(name); $('.stats').hidden = true; $('.site-post').hidden = $('.site-links').hidden = name !== 'posts'; write.hidden = name !== '자유게시판'; $('.find span').textContent = name === 'members' || name === 'authors' ? '이름, 이메일, 회원 구분, ISBN 등' : '찾을 말';
     $('.admin-title').textContent = $(`[data-tab="${name}"]`).dataset.name; if (name === 'dash') { turn++; dash.open(); } else { dash.close(); load(true); }
   };
   (async () => {

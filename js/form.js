@@ -13,6 +13,12 @@ if (want && course && [...course.options].some((o) => o.value === want)) course.
 const named = new URLSearchParams(location.search).get('name'); // 관리자가 올린 모집 중인 과정
 if (named && course) { const o = new Option(named.slice(0, 100), 'live'); course.add(o, 1); course.value = 'live'; }
 
+// 출판 준비 진단을 마치고 오면 결과를 상담 양식에 옮겨 적음
+if (form.dataset.kind === 'contact') try {
+  const c = JSON.parse(sessionStorage.getItem('ww-check') || 'null');
+  if (c && new URLSearchParams(location.search).has('check')) { form.elements.stage.value = c.stage; form.elements.story.value = c.story; form.querySelectorAll('[name=topic]').forEach((x) => { if (x.value === c.topic) x.checked = true; }); }
+} catch { /* 빈 양식으로 시작 */ }
+
 // 로그인한 회원: 게시판은 비밀번호 없이 쓰고, 신청은 내 정보에서 진행 상황을 볼 수 있음
 let member = null, me = null;
 const ready = (async () => {
@@ -38,6 +44,7 @@ function check(f) {
   const text = wrong(f); f.querySelector('.err').textContent = text;
   inputs(f).forEach((el) => (text ? el.setAttribute('aria-invalid', 'true') : el.removeAttribute('aria-invalid'))); return !text;
 }
+if (form.dataset.kind !== 'board') form.addEventListener('input', () => window.wwGo?.(form.dataset.kind, 'start'), { once: true });
 form.addEventListener('input', (e) => { const f = e.target.closest('.field'); if (f?.querySelector('.err').textContent) check(f); if (!sending) tell(''); });
 const tell = (text, bad) => { msg.textContent = text; msg.classList.toggle('bad', Boolean(bad)); };
 
@@ -68,6 +75,7 @@ form.addEventListener('submit', async (e) => {
     const r = await res.json();
     if (!r.ok) throw Object.assign(new Error('rejected'), { why: WHY[r.why] });
     if (member && form.dataset.kind !== 'board') { const a = answers(); await member.rpc('request_add', { p_id: id, p_kind: form.dataset.kind, p_title: a.title || a.course || '출판 상담' }).then(() => {}, () => {}); }
+    if (form.dataset.kind !== 'board') { window.wwGo?.(form.dataset.kind, 'sent'); try { sessionStorage.removeItem('ww-check'); } catch { /* 없음 */ } }
     form.reset(); if (me) form.elements.name.value = me.name; form.dispatchEvent(new Event('sent')); id = newId(); form.hidden = true; done.hidden = false; done.focus(); done.scrollIntoView({ block: 'center' });
   } catch (err) {
     // 같은 접수 번호로 다시 보내므로 두 번 눌러도 한 건만 저장됨

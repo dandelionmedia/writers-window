@@ -13,16 +13,17 @@
       x.append(shelf, h, by, el('p', '', b.text || '')); if (safe(b.url)) x.append(link(b.url, '책 보러 가기')); else x.append(el('span', 'soon', '구매 링크 준비 중')); return x;
     },
     course: (p) => {
-      const c = p.data, li = el('li'), dl = el('dl'), a = el('a', 'more', '신청하기'); li.append(el('h4', '', p.title), el('p', '', c.text || ''));
-      [['기간', c.weeks], ['대상', c.target], ['일정', c.schedule], ['강사', c.teacher], ['수강료', c.price]].filter((v) => v[1]).forEach(([k, v]) => { const d = el('div'); d.append(el('dt', '', k), el('dd', '', v)); dl.append(d); });
-      a.href = `${box.dataset.apply}?name=${encodeURIComponent(p.title)}`; li.append(dl, el('span', 'soon', '모집 중'), a); return li;
+      const c = p.data, li = el('li'), dl = el('dl'), day = (t) => new Date(`${t}T00:00:00+09:00`).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', weekday: 'short' }), TODAY = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+      const seats = Number(c.seats) || 0, left = Math.max(0, seats - (Number(c.taken) || 0)), days = c.until ? Math.round((Date.parse(c.until) - Date.parse(TODAY)) / 864e5) : null, over = days !== null && days < 0, full = seats > 0 && !left, shut = over || full, a = el('a', 'more', shut ? '다음 과정 알림 신청' : '신청하기'); if (shut) li.className = 'is-shut'; li.append(el('h4', '', p.title), el('p', '', c.text || ''));
+      [['개강일', c.start && day(c.start)], ['신청 마감', c.until && `${day(c.until)}까지`], ['남은 자리', seats ? (left ? `${left}자리 (정원 ${seats}명)` : `없음 (정원 ${seats}명)`) : ''], ['기간', c.weeks], ['대상', c.target], ['일정', c.schedule], ['강사', c.teacher], ['수강료', c.price]].filter((v) => v[1]).forEach(([k, v]) => { const d = el('div'); d.append(el('dt', '', k), el('dd', '', v)); dl.append(d); });
+      a.href = `${box.dataset.apply}?name=${encodeURIComponent(p.title)}`; li.append(dl, el('span', `soon${shut ? '' : ' is-open'}`, over ? '모집 마감' : full ? '자리 마감' : days === 0 ? '오늘 마감' : days !== null && days <= 7 ? `마감 ${days}일 전` : '모집 중'), a); return li;
     },
   };
   if (box && location.protocol !== 'file:') (async () => {
     const { live: kind, url, key } = box.dataset;
     const r = await fetch(`${url}/rest/v1/site_posts?select=id,title,data,created_at&kind=eq.${kind}&shown=is.true&order=created_at.desc&limit=30`, { headers: { apikey: key } }); if (!r.ok) return;
     const rows = await r.json(); if (!rows.length) return;
-    box.prepend(...rows.map(MAKE[kind])); box.hidden = false; document.querySelectorAll('[data-live-none]').forEach((x) => { x.hidden = true; }); document.querySelectorAll('[data-live-on]').forEach((x) => { x.hidden = false; }); box.dispatchEvent(new Event('live', { bubbles: true }));
+    box.prepend(...rows.map(MAKE[kind]).sort((a, b) => a.classList.contains('is-shut') - b.classList.contains('is-shut'))); box.hidden = false; document.querySelectorAll('[data-live-none]').forEach((x) => { x.hidden = true; }); document.querySelectorAll('[data-live-on]').forEach((x) => { x.hidden = false; }); box.dispatchEvent(new Event('live', { bubbles: true }));
   })().catch(() => {});
 
   // 실행독서챌린지: 달마다 마지막 5일에 다음 달 회비를 받음 (한국 시간)

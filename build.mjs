@@ -12,7 +12,7 @@ const load = (n) => {
   catch (e) { return fail(`content/${n}.json 을 읽지 못했습니다. 쉼표나 따옴표가 빠지지 않았는지 확인해 주세요.\n${e.message}`); }
 };
 const site = load('site'), books = load('books'), authors = load('authors'), { services, process: steps, cost } = load('services');
-const challenge = load('challenge'), hero = load('hero'), courses = load('courses'), faq = load('faq'), reviews = load('reviews');
+const challenge = load('challenge'), hero = load('hero'), courses = load('courses'), faq = load('faq'), reviews = load('reviews'), readings = load('readings');
 const drafts = existsSync(join(ROOT, 'content', 'drafts.json')) ? load('drafts') : []; // 확인 중인 글: drafts 폴더에 미리보기만 만듦
 const posts = load('posts').filter((p) => p.public).sort((a, b) => b.date.localeCompare(a.date));
 
@@ -53,7 +53,7 @@ const modOf = (path, text) => { const hash = createHash('sha1').update(text).dig
 const h = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const day = (d) => { const [y, m, n] = d.split('-').map(Number); return `<time datetime="${d}">${y}년 ${m}월 ${n}일</time>`; };
 const ver = (f) => createHash('sha1').update(readFileSync(join(ROOT, f))).digest('hex').slice(0, 8);
-const V = Object.fromEntries(['css/site.css', 'js/site.js', 'js/slides.js', 'js/form.js', 'js/board.js', 'js/member.js', 'js/admin.js', 'js/my.js', 'js/live.js'].map((f) => [f, `${f}?v=${ver(f)}`]));
+const V = Object.fromEntries(['css/site.css', 'js/site.js', 'js/slides.js', 'js/form.js', 'js/board.js', 'js/member.js', 'js/admin.js', 'js/my.js', 'js/live.js', 'js/log.js'].map((f) => [f, `${f}?v=${ver(f)}`]));
 // 이미지: 작은 파일이 있고 원본이 그대로일 때만 작은 파일을 씀. 원본을 바꾸면 자동으로 원본을 보여 줌
 const SMALL = existsSync(join(ROOT, 'images/small/list.json')) ? JSON.parse(readFileSync(join(ROOT, 'images/small/list.json'), 'utf8')) : {};
 function picture(f, w, ht, alt, { sizes = '', lazy = true } = {}) {
@@ -442,12 +442,25 @@ page({
 <section class="sec sec-tight"><div class="wrap"><h2 class="sr">공지 목록</h2><ul class="posts">${C.notices.map(noteRow).join('')}</ul><p class="links"><a class="more" href="@/challenge/#join">지금 참가 방법 보기</a></p></div></section>`,
 });
 const years = [...new Set(C.logs.map((l) => ym(l.month)[0]))];
-const entry = (e) => (e.slug ? `<a href="@/challenge/log/${e.slug}/">${h(e.title)}</a>` : ext(e.url, e.title, ''));
+// 게시판: 제목과 책은 challenge.json 의 logs·tips, 본문과 날짜는 readings.json 에서 가져옴
+const idOf = (u) => new URL(u).searchParams.get('idx');
+const LOGS = [...C.logs.flatMap((l) => l.entries.map((e) => ({ ...e, book: l.book }))), ...C.tips.map((e) => ({ ...e, book: '' }))].map((e) => {
+  const id = idOf(e.url), x = readings[id]; if (!x) fail(`readings.json: ${id} 글이 없습니다 (${e.title}).`); needDate(x.date, `readings.json ${id}`);
+  for (const b of x.body) for (const [f] of b.img || []) if (!existsSync(join(ROOT, 'images/log', f))) fail(`readings.json ${id}: images/log/${f} 파일이 없습니다.`);
+  return { ...e, id, ...x, slug: e.slug || id, thumb: existsSync(join(ROOT, `images/log/${id}-t.webp`)) ? `${id}-t.webp` : '', review: C.reviews.find((v) => v.slug === e.slug) };
+}).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+if (new Set(LOGS.map((l) => l.slug)).size !== LOGS.length) fail('독서기록 주소가 겹칩니다.');
+if (LOGS.length !== Object.keys(readings).length) fail('readings.json 에 목록에 없는 글이 있습니다.');
+const dot = (d) => `<time datetime="${d}">${d.replace(/-/g, '.')}</time>`, logHref = (e) => `@/challenge/log/${e.slug}/`;
+const entry = (e) => `<a href="${logHref(LOGS.find((l) => l.url === e.url))}">${h(e.title)}</a>`;
+const boardRow = (l, i) => `<li data-year="${l.date.slice(0, 4)}"><a href="${logHref(l)}"><span class="log-no">${LOGS.length - i}</span>${l.thumb ? `<img src="@/images/log/${l.thumb}" alt="" width="84" height="84" loading="lazy" decoding="async">` : '<span class="log-noimg" aria-hidden="true">영상</span>'}<strong>${h(l.title)}</strong><span class="log-book">${l.book ? `『${h(l.book)}』` : '독서 방법'}</span>${dot(l.date)}</a></li>`;
 page({
-  path: 'challenge/log/', title: '김유성 독서기록', seo: '김유성 실행독서챌린지 독서기록', desc: `김유성 소장이 ${firstYear}년부터 한 달에 한 권씩 읽고 남긴 독서기록 ${allLogs}편을 책별로 모았습니다.`, crumbs: [['challenge/', '실행독서챌린지'], ['challenge/log/', '김유성 독서기록']],
-  body: `${head('김유성 독서기록', `${firstYear}년부터 읽은 책 ${C.logs.length}권, 독서기록 ${allLogs}편입니다.`, years.map((y) => [`#y${y}`, `${y}년`]))}
-<section class="sec sec-white"><div class="wrap"><h2>본문으로 읽는 기록</h2><ul class="posts">${C.reviews.map(logRow).join('')}</ul></div></section>
-<section class="sec"><div class="wrap"><h2>달마다 읽은 책</h2><p class="shelf-help">책 제목을 누르면 그달의 기록이 펼쳐집니다. 새 창으로 열리는 기록은 유쌤클래스 게시판의 원문입니다.</p>
+  path: 'challenge/log/', title: '김유성 독서기록', seo: '김유성 실행독서챌린지 독서기록', desc: `김유성 소장이 ${firstYear}년부터 한 달에 한 권씩 읽고 남긴 독서기록 ${allLogs}편을 게시판으로 모았습니다.`, js: ['js/log.js'], crumbs: [['challenge/', '실행독서챌린지'], ['challenge/log/', '김유성 독서기록']],
+  body: `${head('김유성 독서기록', `${firstYear}년부터 읽은 책 ${C.logs.length}권, 독서기록 ${allLogs}편입니다.`, [['#board', '독서기록 게시판'], ['#books', '달마다 읽은 책']])}
+<section class="sec sec-white" id="board" tabindex="-1"><div class="wrap"><div class="board-head"><h2>독서기록 게시판</h2><p class="log-count" role="status">전체 ${allLogs}편</p></div>
+<form class="log-tool" role="search" hidden><label><span class="sr">독서기록 검색</span><input type="search" maxlength="40" placeholder="책 이름, 제목"></label><label><span class="sr">연도 고르기</span><select><option value="">모든 연도</option>${[...new Set(LOGS.map((l) => l.date.slice(0, 4)))].map((y) => `<option value="${y}">${y}년</option>`).join('')}</select></label></form>
+<ol class="log-list" data-log>${LOGS.map(boardRow).join('\n')}</ol><p class="board-state log-none" hidden>찾는 글이 없습니다. 다른 낱말로 찾아보세요.</p><nav class="log-pages" aria-label="게시판 쪽 이동" hidden></nav></div></section>
+<section class="sec" id="books"><div class="wrap"><h2>달마다 읽은 책</h2><p class="shelf-help">책 이름을 누르면 그 달의 기록이 나옵니다.</p>
 ${years.map((y) => `<div class="split log-year" id="y${y}"><h3>${y}년</h3><div class="log-books">${C.logs.filter((l) => ym(l.month)[0] === y).map((l) => `<details><summary><span class="log-month">${ym(l.month)[1]}월</span><strong>${h(l.book)}</strong>${l.by ? `<span class="log-by">${h(l.by)}</span>` : ''}</summary><ul>${l.entries.map((e) => `<li>${entry(e)}</li>`).join('')}</ul></details>`).join('')}</div></div>`).join('\n')}
 <div class="split log-year"><h3>독서 방법</h3><ul class="ticks">${C.tips.map((e) => `<li>${entry(e)}</li>`).join('')}</ul></div></div></section>
 ${closing('이번 달, 어떤 책을 읽고 싶으세요?', '한 달에 한 권, 함께 읽고 기록해 보세요.', '<a class="btn btn-light" href="@/challenge/#join">참가 안내 보기</a>')}`,
@@ -456,10 +469,34 @@ const chPage = (dir, name, x, others, row) => page({
   path: `challenge/${dir}/${x.slug}/`, title: x.title, desc: x.summary, crumbs: [['challenge/', '실행독서챌린지'], [`challenge/${dir}/`, name], [`challenge/${dir}/${x.slug}/`, x.title]],
   ld: x.date ? [{ '@type': 'Article', headline: x.title, description: x.summary, datePublished: x.date, inLanguage: 'ko', author: personRef(ceo), publisher: orgRef, image: `${SHARE}images/share.jpg` }] : [],
   body: `<article class="article"><header><p class="back"><a href="@/challenge/${dir}/">${name}</a></p><h1>${h(x.title)}</h1>${x.date ? day(x.date) : ''}</header>${x.past ? '<p class="notice notice-past"><strong>지난 모집입니다.</strong> 신청이 끝났습니다.</p>' : ''}${rich(x.body)}<div class="links">${x.past ? '<a class="more" href="@/challenge/#join">지금 참가 방법 보기</a>' : ''}${x.url ? ext(x.url, '유쌤클래스에서 원문 보기') : ''}</div></article>
-<section class="sec sec-white"><div class="wrap"><h2>${dir === 'log' ? '다른 독서기록' : '다른 공지'}</h2><ul class="posts">${others.filter((o) => o !== x).slice(0, 3).map(row).join('')}</ul></div></section>`,
+<section class="sec sec-white"><div class="wrap"><h2>다른 공지</h2><ul class="posts">${others.filter((o) => o !== x).slice(0, 3).map(row).join('')}</ul></div></section>`,
 });
 C.notices.forEach((n) => chPage('notice', '챌린지 공지사항', n, C.notices, noteRow));
-C.reviews.forEach((x) => chPage('log', '김유성 독서기록', x, C.reviews, logRow));
+// 독서기록 본문: 글은 글로, 옛 블로그 글을 통째로 담은 그림은 그림으로 보여 줌
+const inline = (t) => h(t).replace(/https:\/\/[^\s<]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}<span class="sr"> (새 창)</span></a>`).replace(/\n/g, '<br>');
+const logBody = (l) => {
+  let out = '', ul = false, n = 0; const total = l.body.reduce((a, b) => a + (b.img ? b.img.length : 0), 0), list = (on) => { if (on !== ul) { out += on ? '<ul>' : '</ul>'; ul = on; } };
+  for (const b of l.body) {
+    if (typeof b === 'string') {
+      const li = b.startsWith('- '); list(li);
+      const title = b.startsWith('## ') || (/^\p{Extended_Pictographic}/u.test(b) && b.length < 45 && !/[\n]|[.!?:]$|(다|요)$/.test(b));
+      out += li ? `<li>${inline(b.slice(2))}</li>` : title ? `<h2>${inline(b.replace(/^## /, ''))}</h2>` : `<p>${inline(b)}</p>`;
+    } else if (b.video) { list(false); out += `<p>${ext(b.video, '유튜브에서 영상 보기', 'btn')}</p>`; } else {
+      list(false);
+      out += `<div class="${b.scan ? 'log-scan' : 'log-pic'}">${b.img.map(([f, w, ht]) => { n++; return `<a href="@/images/log/${f}" target="_blank" rel="noopener"><img src="@/images/log/${f}" alt="${h(l.title)}${total > 1 ? ` ${n}번째 그림` : ''}" width="${w}" height="${ht}"${n > 1 ? ' loading="lazy"' : ''} decoding="async"><span class="sr"> (새 창에서 크게 보기)</span></a>`; }).join('')}</div>`;
+    }
+  }
+  list(false); return out + (l.review ? rich(l.review.body) : '');
+};
+LOGS.forEach((l, i) => {
+  const r = l.review, title = r ? r.title : l.title, scan = l.body.some((b) => b.scan), [y, m, d] = l.date.split('-').map(Number), side = (x, t) => (x ? `<a href="${logHref(x)}"><span>${t}</span><strong>${h(x.title)}</strong></a>` : '<span></span>');
+  const desc = r ? r.summary : `김유성 소장이 ${y}년 ${m}월 ${d}일에 쓴 ${l.book ? `『${l.book}』 독서기록` : '독서 방법'}입니다. ${l.title}`;
+  page({
+    path: `challenge/log/${l.slug}/`, title, desc, crumbs: [['challenge/', '실행독서챌린지'], ['challenge/log/', '김유성 독서기록'], [`challenge/log/${l.slug}/`, title]],
+    ld: [{ '@type': 'Article', headline: title, description: desc, datePublished: l.date, inLanguage: 'ko', author: personRef(ceo), publisher: orgRef, image: l.body.find((b) => b.img) ? `${SHARE}images/log/${l.body.find((b) => b.img).img[0][0]}` : `${SHARE}images/share.jpg` }],
+    body: `<article class="article log-article"><header><p class="back"><a href="@/challenge/log/">김유성 독서기록</a></p><h1>${h(title)}</h1><p class="log-meta">${l.book ? `<span>『${h(l.book)}』</span>` : ''}${day(l.date)}</p></header>${scan ? '<p class="log-tip">글씨가 작으면 그림을 눌러 크게 볼 수 있습니다.</p>' : ''}${logBody(l)}<div class="links"><a class="more" href="@/challenge/log/">목록으로</a>${ext(l.url, '유쌤클래스에서 원문 보기')}</div><nav class="log-side" aria-label="이전 글과 다음 글">${side(LOGS[i + 1], '이전 글')}${side(LOGS[i - 1], '다음 글')}</nav></article>`,
+  });
+});
 
 // ---------- 신청 양식 ----------
 const OPEN = Boolean(site.endpoint);
@@ -651,7 +688,7 @@ if (LIVE) {
   out.set('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...files.values()].filter((v) => !v.noindex).map((v) => `<url><loc>${h(LIVE + v.path)}</loc><lastmod>${v.mod}</lastmod></url>`).join('\n')}\n</urlset>\n`);
   out.set('CNAME', `${new URL(LIVE).hostname}\n`); // GitHub Pages 에 연결할 도메인
   // 네이버와 구독 프로그램에 제출하는 새 글 목록 (날짜가 있는 글만)
-  const feed = [...posts.map((p) => [p, `community/${p.slug}/`, p.type]), ...C.notices.map((n) => [n, `challenge/notice/${n.slug}/`, '실행독서챌린지 공지']), ...C.reviews.filter((r) => r.date).map((r) => [r, `challenge/log/${r.slug}/`, '김유성 독서기록'])].sort((a, b) => b[0].date.localeCompare(a[0].date));
+  const feed = [...posts.map((p) => [p, `community/${p.slug}/`, p.type]), ...C.notices.map((n) => [n, `challenge/notice/${n.slug}/`, '실행독서챌린지 공지']), ...LOGS.slice(0, 15).map((l) => [l.review ? { ...l.review, date: l.date } : { title: l.title, summary: `${l.book ? `『${l.book}』 ` : ''}독서기록입니다.`, date: l.date, body: l.body.filter((b) => typeof b === 'string').length ? l.body.filter((b) => typeof b === 'string') : [`『${l.book}』 독서기록입니다. 그림으로 남긴 글이라 홈페이지에서 볼 수 있습니다.`] }, `challenge/log/${l.slug}/`, '김유성 독서기록'])].sort((a, b) => b[0].date.localeCompare(a[0].date));
   const rfc = (d) => new Date(`${d}T00:00:00Z`).toUTCString().replace('GMT', '+0900');
   out.set('rss.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">\n<channel>\n<title>${h(site.name)}</title>\n<link>${h(LIVE)}</link>\n<description>${h(site.description)}</description>\n<language>ko</language>\n<atom:link href="${h(LIVE)}rss.xml" rel="self" type="application/rss+xml"/>\n${feed.map(([x, path, type]) => `<item>\n<title>${h(x.title)}</title>\n<link>${h(LIVE + path)}</link>\n<guid isPermaLink="true">${h(LIVE + path)}</guid>\n<category>${h(type)}</category>\n<pubDate>${rfc(x.date)}</pubDate>\n<description>${h(rich(x.body))}</description>\n</item>`).join('\n')}\n</channel>\n</rss>\n`);
   // 모든 검색 로봇을 허용. 이름을 따로 적은 것은 네이버, 구글, 빙, 챗GPT, 클로드, 퍼플렉시티의 검색용 로봇

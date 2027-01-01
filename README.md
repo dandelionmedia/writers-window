@@ -68,6 +68,10 @@ git commit -m "내용 수정"
 git push
 ```
 
+### 회원가입과 관리자 페이지
+
+설정 순서는 `member/설정방법.md`에 있습니다. `site.json`의 `member`가 비어 있으면 로그인 메뉴가 보이지 않고, 페이지에는 준비 중으로 표시됩니다.
+
 ### 검색 등록
 
 `site.json`의 `searchVerify`에 구글 서치 콘솔(`google`)과 네이버 서치어드바이저(`naver`)의 확인 코드(`content` 값만)를 넣고 `build.bat`을 실행합니다. 등록이 끝난 뒤에도 코드를 지우면 안 됩니다. 두 곳에 제출할 사이트맵 주소는 `https://writerswindow.com/sitemap.xml`입니다. 네이버의 RSS 제출에는 `https://writerswindow.com/rss.xml`을 넣습니다. 날짜가 있는 새 글을 추가하고 빌드하면 RSS에도 자동으로 들어갑니다.

@@ -23,6 +23,10 @@ document.addEventListener('keydown', (e) => {
 ['pointerover', 'focusin'].forEach((t) => menu.addEventListener(t, () => menu.classList.remove('shut')));
 matchMedia('(min-width: 1240px)').addEventListener('change', () => setMenu(false));
 
+// 로그인한 브라우저에서는 '로그인'을 '내 정보'로 바꿈
+const who = document.querySelector('.nav-login');
+try { if (who && localStorage.getItem('ww-auth')) { who.textContent = '내 정보'; who.href = who.dataset.in; } } catch { /* 저장소를 막아 둔 브라우저 */ }
+
 // 맨 위로
 const topBtn = document.querySelector('.to-top');
 // 글을 가리지 않도록 위로 올릴 때와 맨 아래에서만 보임

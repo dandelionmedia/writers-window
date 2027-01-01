@@ -31,6 +31,10 @@ authors.forEach((a) => needImage(a.photo, `authors.json ${a.name}`));
 posts.forEach((p) => { needDate(p.date, `posts.json ${p.title}`); needImage(p.image, `posts.json ${p.title}`); if (!TYPES.includes(p.type)) fail(`posts.json: ${p.title} 의 type 은 공지사항 또는 출판 이야기로 적어 주세요.`); });
 slugOk(challenge.notices, 'challenge.json notices'); slugOk(challenge.reviews, 'challenge.json reviews'); challenge.notices.forEach((n) => needDate(n.date, `challenge.json ${n.title}`));
 const FT = site.footer; needDate(FT.updated, 'site.json footer.updated');
+const MB = site.member || { url: '', key: '', on: [] }, MEMBER_OPEN = Boolean(MB.url && MB.key && MB.on.length);
+if (MB.url && !/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(MB.url)) fail('site.json: member.url 은 https://이름.supabase.co 형식이며 끝에 / 가 없어야 합니다.');
+if (MB.key && !/^sb_publishable_/.test(MB.key)) fail('site.json: member.key 에는 sb_publishable_ 로 시작하는 공개용 키만 넣습니다. 비밀 키(sb_secret_, service_role)는 절대 넣지 마세요.');
+if (MB.on.some((x) => !['google', 'kakao', 'naver', 'email'].includes(x))) fail('site.json: member.on 에는 google, kakao, naver, email 만 쓸 수 있습니다.');
 const isUrl = (u) => { try { return new URL(u).protocol === 'https:'; } catch { return false; } };
 if (site.domain && !isUrl(site.domain)) fail('site.json: domain 은 https://주소/ 형식으로 적어 주세요.');
 if (site.boardEndpoint && !isUrl(site.boardEndpoint)) fail('site.json: boardEndpoint 는 https:// 로 시작하는 주소여야 합니다.');
@@ -48,7 +52,7 @@ const modOf = (path, text) => { const hash = createHash('sha1').update(text).dig
 const h = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const day = (d) => { const [y, m, n] = d.split('-').map(Number); return `<time datetime="${d}">${y}년 ${m}월 ${n}일</time>`; };
 const ver = (f) => createHash('sha1').update(readFileSync(join(ROOT, f))).digest('hex').slice(0, 8);
-const V = Object.fromEntries(['css/site.css', 'js/site.js', 'js/slides.js', 'js/form.js', 'js/board.js'].map((f) => [f, `${f}?v=${ver(f)}`]));
+const V = Object.fromEntries(['css/site.css', 'js/site.js', 'js/slides.js', 'js/form.js', 'js/board.js', 'js/member.js', 'js/admin.js'].map((f) => [f, `${f}?v=${ver(f)}`]));
 // 이미지: 작은 파일이 있고 원본이 그대로일 때만 작은 파일을 씀. 원본을 바꾸면 자동으로 원본을 보여 줌
 const SMALL = existsSync(join(ROOT, 'images/small/list.json')) ? JSON.parse(readFileSync(join(ROOT, 'images/small/list.json'), 'utf8')) : {};
 function picture(f, w, ht, alt, { sizes = '', lazy = true } = {}) {
@@ -74,9 +78,11 @@ const MENU = [
 
 // 글꼴은 화면을 먼저 보여 준 뒤 적용
 const FONTS = ['https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&amp;display=swap', 'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css'];
+// 로그인 기능에만 쓰는 Supabase 공식 프로그램. 내용이 바뀌면 브라우저가 실행하지 않도록 지문(integrity)을 함께 적음
+const LIB = ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js', 'sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p'];
 const files = new Map();
 // 페이지 하나: 본문 안의 @/ 는 홈페이지 첫 주소를 뜻함
-function page({ path, title, seo = '', desc, body, ld = [], crumbs = [], js = [], image = 'images/share.jpg', noindex = false, abs = false, bodyClass = '', kind = 'website', date = '' }) {
+function page({ path, title, seo = '', desc, body, ld = [], crumbs = [], js = [], image = 'images/share.jpg', noindex = false, abs = false, bodyClass = '', kind = 'website', date = '', lib = false }) {
   const mod = noindex ? '' : modOf(path, [title, seo, desc, body].join('\n'));
   const root = abs ? BASE : '../'.repeat(path.split('/').length - 1) || './';
   const top = path.split('/')[0] + '/';
@@ -111,7 +117,7 @@ ${FONTS.map((u) => `<link rel="stylesheet" href="${u}" media="print" onload="thi
 <noscript>${FONTS.map((u) => `<link rel="stylesheet" href="${u}">`).join('')}</noscript>
 <link rel="stylesheet" href="@/${V['css/site.css']}">
 ${graph.length ? `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c').replaceAll('$MOD', mod)}</script>\n` : ''}<script>document.documentElement.classList.add('js');</script>
-${['js/site.js', ...js].map((f) => `<script src="@/${V[f]}" defer></script>`).join('\n')}
+${lib ? `<script src="${LIB[0]}" integrity="${LIB[1]}" crossorigin="anonymous" defer></script>\n` : ''}${['js/site.js', ...js].map((f) => `<script src="@/${V[f]}" defer></script>`).join('\n')}
 </head>
 <body${bodyClass ? ` class="${bodyClass}"` : ''}>
 <a class="skip" href="#main">본문 바로가기</a>
@@ -119,7 +125,7 @@ ${['js/site.js', ...js].map((f) => `<script src="@/${V[f]}" defer></script>`).jo
 <a class="logo" href="@/">${picture('logo.png', 640, 200, "작가의 창 WRITER'S WINDOW", { lazy: false })}</a>
 <nav class="site-nav" id="site-nav" aria-label="주 메뉴"><ul class="menu">
 ${nav}
-</ul><a class="nav-submit" href="@/submit/">원고 투고</a></nav>
+</ul><a class="nav-submit" href="@/submit/">원고 투고</a>${MEMBER_OPEN ? '<a class="nav-submit nav-login" href="@/login/" data-in="@/account/">로그인</a>' : ''}</nav>
 <a class="btn btn-main head-cta" href="@/contact/"${path === 'contact/' ? ' aria-current="page"' : ''}>출판 상담</a>
 <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav"><span class="bars" aria-hidden="true"></span><span class="sr">메뉴 열기</span></button>
 </header>
@@ -129,15 +135,13 @@ ${body}
 <footer class="site-footer">
 <div class="wrap brands"><p class="brands-title" lang="en">Family Brands</p><ul>${FT.brands.map((b) => { const img = picture(b.image, b.width, b.height, b.name); return `<li>${b.url === '/' ? `<a href="@/" aria-label="작가의 창 첫 화면">${img}</a>` : b.url ? `<a href="${h(b.url)}" target="_blank" rel="noopener" aria-label="${h(b.name)} (새 창)">${img}</a>` : `<span>${img}</span>`}</li>`; }).join('')}</ul></div>
 <div class="wrap foot-info">
-<div><a class="foot-logo" href="@/">${picture('logo-white.png', 700, 220, "작가의 창 WRITER'S WINDOW")}</a>
-<p><b>${h(FT.org)}</b> · ${h(FT.orgRole)}</p>
-<p>${[...(site.email ? [`<span>이메일 <a href="mailto:${h(site.email)}">${h(site.email)}</a></span>`] : []), ...FT.phones.map((t) => `<span>${h(t.name)} <a href="tel:${t.number.replace(/\D/g, '')}">${h(t.number)}</a></span>`)].join(' · ')}</p>
-<p>${ext(FT.site, new URL(FT.site).hostname.replace(/^www\./, ''), '')}</p></div>
-<div><p><b>${h(FT.company)}</b> · <span>대표 ${h(site.ceo)}</span> · <span>사업자등록번호 ${h(FT.businessNo)}</span></p>
+<div><a class="foot-logo" href="@/">${picture('logo-white.png', 700, 220, "작가의 창 WRITER'S WINDOW")}</a></div>
+<div><p class="foot-name"><b>${h(FT.company)}</b><i></i><span>대표 ${h(site.ceo)}</span></p>
+<p>출판사 신고번호 ${h(FT.publisherNo)}</p>
 <p>통신판매업신고 ${h(FT.salesNo)}</p>
-<p>${h(FT.address)}</p>
-<p>마지막 업데이트 ${FT.updated.replace(/-/g, '.')} · <a href="@/privacy/"><b>개인정보처리방침</b></a></p>
-<p>© ${FT.updated.slice(0, 4)} ${h(FT.org)} · ${h(FT.company)}. All rights reserved.</p></div>
+<p>사업자등록번호 ${h(FT.businessNo)}</p>
+<p>주소 ${h(FT.address)}${site.email ? `<i></i><span>이메일 <a href="mailto:${h(site.email)}">${h(site.email)}</a></span>` : ''}${FT.phones.map((t) => `<i></i><span>${h(t.name)} <a href="tel:${t.number.replace(/\D/g, '')}">${h(t.number)}</a></span>`).join('')}</p>
+<p class="foot-end">© ${FT.updated.slice(0, 4)} ${h(FT.company)}. All rights reserved.<i></i><span>마지막 업데이트 ${FT.updated.replace(/-/g, '.')}</span><i></i><a href="@/privacy/"><b>개인정보처리방침</b></a></p></div>
 </div>
 </footer>
 <a class="to-top" href="#main" aria-label="맨 위로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 12l6-6 6 6"/></svg></a>
@@ -516,16 +520,71 @@ page({
   path: 'privacy/', title: '개인정보처리방침', desc: '작가의 창 출판사가 상담, 투고, 교육 신청에서 받는 개인정보와 보관 기간, 이용자의 권리를 안내합니다.', crumbs: [['privacy/', '개인정보처리방침']],
   body: `${head('개인정보처리방침', '작가의 창 출판사는 필요한 정보만 받고, 정한 기간이 지나면 지웁니다.')}
 <section class="sec sec-tight"><div class="wrap"><dl class="rows policy">
-<div><dt>받는 정보</dt><dd>공통: 이름, 이메일 또는 전화번호<br>출판 상담: 지금 단계, 관심 있는 서비스(선택), 쓰고 싶은 이야기<br>원고 투고: 작품 제목, 분야, 원고 상태, 작품 소개, 원고 일부(선택)<br>교육 신청: 관심 과정, 글쓰기 경험, 궁금한 점(선택)<br>자유게시판: 이름 또는 별명, 제목, 내용, 삭제 비밀번호(알아볼 수 없게 바꿔 저장)</dd></div>
-<div><dt>이용 목적</dt><dd>상담 답변, 투고 검토와 답변, 신청한 교육의 안내에만 사용합니다. 자유게시판의 이름(별명), 제목, 내용, 작성 시각은 홈페이지에 공개합니다.</dd></div>
-<div><dt>보관 기간</dt><dd>상담, 투고 검토, 교육 안내가 끝난 뒤 1년 동안 보관하고 지웁니다. 그 전에 삭제를 요청하면 바로 지웁니다. 자유게시판 글은 쓴 사람이 지우거나 삭제를 요청할 때까지 보관합니다.</dd></div>
-<div><dt>이용하는 외부 서비스</dt><dd>신청 내용과 게시판 글은 Google의 스프레드시트와 이메일 서비스에 저장되며, Google의 해외 서버에서 처리될 수 있습니다. 홈페이지는 GitHub Pages로 제공하고 글꼴은 jsDelivr와 Google Fonts에서 불러오므로, 접속할 때 IP 주소 같은 접속 정보가 이 서비스들에 전달됩니다.</dd></div>
+<div><dt>받는 정보</dt><dd>공통: 이름, 이메일 또는 전화번호<br>출판 상담: 지금 단계, 관심 있는 서비스(선택), 쓰고 싶은 이야기<br>원고 투고: 작품 제목, 분야, 원고 상태, 작품 소개, 원고 일부(선택)<br>교육 신청: 관심 과정, 글쓰기 경험, 궁금한 점(선택)<br>자유게시판: 이름 또는 별명, 제목, 내용, 삭제 비밀번호(알아볼 수 없게 바꿔 저장)${MEMBER_OPEN ? '<br>회원: 이름(별명), 이메일, 가입 방법, 가입과 로그인 시각' + [["email", "비밀번호(이메일 가입, 알아볼 수 없게 바꿔 저장)"], ["google", "구글이 보내는 프로필 사진 주소와 회원 번호"], ["kakao", "카카오가 보내는 프로필 사진 주소와 회원 번호"], ["naver", "네이버 회원 번호와 이름"]].filter(([k]) => MB.on.includes(k)).map(([, t]) => `, ${t}`).join('') + '' : ''}</dd></div>
+<div><dt>이용 목적</dt><dd>상담 답변, 투고 검토와 답변, 신청한 교육의 안내에만 사용합니다. 자유게시판의 이름(별명), 제목, 내용, 작성 시각은 홈페이지에 공개합니다.${MEMBER_OPEN ? ' 회원 정보는 본인 확인과 회원 관리에만 사용합니다. 만 14세 미만은 가입할 수 없습니다.' : ''}</dd></div>
+<div><dt>보관 기간</dt><dd>상담, 투고 검토, 교육 안내가 끝난 뒤 1년 동안 보관하고 지웁니다. 그 전에 삭제를 요청하면 바로 지웁니다. 자유게시판 글은 쓴 사람이 지우거나 삭제를 요청할 때까지 보관합니다.${MEMBER_OPEN ? ' 회원 정보는 탈퇴하면 바로 지웁니다.' : ''}</dd></div>
+<div><dt>이용하는 외부 서비스</dt><dd>신청 내용과 게시판 글은 Google의 스프레드시트와 이메일 서비스에 저장되며, Google의 해외 서버에서 처리될 수 있습니다.${MEMBER_OPEN ? ' 회원 정보는 Supabase(미국 회사)의 서울 지역 서버에 저장됩니다.' + (MB.on.includes('email') ? ' 가입 확인과 비밀번호 변경 메일은 Google 메일로 보냅니다.' : '') : ''} 홈페이지는 GitHub Pages로 제공하고 글꼴은 jsDelivr와 Google Fonts에서 불러오므로, 접속할 때 IP 주소 같은 접속 정보가 이 서비스들에 전달됩니다.</dd></div>
 <div><dt>제3자 제공</dt><dd>받은 정보를 다른 곳에 팔거나 제공하지 않습니다. 법에 따라 요구받은 경우는 예외입니다.</dd></div>
 <div><dt>이용자의 권리</dt><dd>자신의 정보를 보거나 고치거나 지워 달라고 언제든지 요청할 수 있습니다.</dd></div>
 <div><dt>보호책임자</dt><dd>대표 ${h(site.ceo)}, 문의: ${site.email ? `<a href="mailto:${h(site.email)}">${h(site.email)}</a>` : '연락처 준비 중'}</dd></div>
-<div><dt>시행일</dt><dd>${BOARD_OPEN ? '자유게시판은 2026년 12월 31일부터, 상담·투고·교육 신청은 온라인 접수를 시작하는 날부터 적용합니다.' : '온라인 접수나 자유게시판을 시작하는 날부터 적용합니다.'}</dd></div>
+<div><dt>시행일</dt><dd>${BOARD_OPEN ? '자유게시판은 2026년 12월 31일부터, ' + (MEMBER_OPEN ? '회원가입은 2027년 1월 1일부터, ' : '') + '상담·투고·교육 신청은 온라인 접수를 시작하는 날부터 적용합니다.' : '온라인 접수나 자유게시판을 시작하는 날부터 적용합니다.'}</dd></div>
 </dl></div></section>`,
 });
+// ---------- 회원과 관리자 ----------
+const SOCIAL = [['google', 'google', '구글로 계속하기', '<path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.5 5.5 0 0 1-2.4 3.6v3h3.9c2.2-2.1 3.5-5.1 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8L20 3.2A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/>'],
+  ['kakao', 'kakao', '카카오로 계속하기', '<path fill="#191919" d="M12 3C6.5 3 2 6.5 2 10.8c0 2.8 1.9 5.2 4.7 6.6l-1 3.6c-.1.4.3.7.6.5l4.3-2.9 1.4.1c5.5 0 10-3.5 10-7.9S17.5 3 12 3z"/>'],
+  ['naver', 'custom:naver', '네이버로 계속하기', '<path fill="#fff" d="M15.5 12.7 8.2 2.5H3v19h5.5V11.300l7.300 10.2H21v-19h-5.5z"/>']];
+const socials = (which) => `<div class="socials">${SOCIAL.filter(([n]) => which.includes(n)).map(([n, id, t, svg]) => `<button type="button" class="social social-${n}" data-with="${id}"${MEMBER_OPEN ? '' : ' disabled'}><svg viewBox="0 0 24 24" aria-hidden="true">${svg}</svg><span>${t}</span></button>`).join('')}</div>`;
+const input = (n, t, type, more = '', help = '') => `<div class="field"><label>${t}${help ? `<small>${help}</small>` : ''}<input type="${type}" name="${n}" ${more}></label></div>`;
+const joinAgree = '<div class="field agree"><label><input type="checkbox" name="agree"><span>만 14세 이상이며, 회원 관리를 위해 이름(별명)과 로그인 정보를 수집하고 이용하는 데 동의합니다. 탈퇴할 때까지 보관합니다. 동의하지 않으면 가입할 수 없습니다. <a href="@/privacy/" target="_blank" rel="noopener">개인정보처리방침<span class="sr"> (새 창)</span></a></span></label></div>';
+const MSG = '<p class="form-msg" role="status"></p>';
+const leave = `<details class="leave"><summary>회원 탈퇴</summary><p>탈퇴하면 회원 정보가 바로 지워지고 되돌릴 수 없습니다. 자유게시판에 쓴 글은 함께 지워지지 않으니 먼저 지워 주세요.</p><form novalidate>${input('word', '확인을 위해 ‘탈퇴’라고 적어 주세요', 'text', 'maxlength="10" autocomplete="off"')}<button class="btn" type="submit">탈퇴하기</button>${MSG}</form></details>`;
+const memberPage = (kind, title, desc, intro, body) => page({
+  path: `${kind}/`, title, desc, noindex: true, js: ['js/member.js'], lib: MEMBER_OPEN,
+  body: `${head(title, intro)}
+<section class="sec sec-tight"><div class="wrap member" data-member="${kind}" data-url="${h(MB.url)}" data-key="${h(MB.key)}">
+${body}
+<div data-view="fail" hidden><p class="lead">화면을 불러오지 못했습니다.</p><p>인터넷 연결을 확인하고 새로 고쳐 주세요. 내 컴퓨터의 파일로 열었다면 공개된 홈페이지에서 이용해 주세요.</p></div>
+<noscript><p class="notice">로그인하려면 브라우저의 자바스크립트를 켜 주세요.</p></noscript>
+</div></section>`,
+});
+const off = MEMBER_OPEN ? '' : ' disabled';
+memberPage('login', '로그인', '작가의 창 회원 로그인과 회원가입 페이지입니다.', '쓰던 계정으로 간편하게 가입하고 로그인할 수 있습니다.', `${MEMBER_OPEN ? '<p data-view="wait" role="status">불러오는 중입니다.</p>' : '<p class="notice form-off"><strong>회원가입을 준비하고 있습니다.</strong> 아직 가입하거나 로그인할 수 없습니다.</p>'}
+<div data-view="login"${MEMBER_OPEN ? ' hidden' : ''}>
+${socials(MEMBER_OPEN ? MB.on : ['google', 'kakao', 'naver'])}
+${!MEMBER_OPEN || MB.on.includes('email') ? `<p class="or"><span>또는 이메일로</span></p>
+<div class="filters" role="group" aria-label="로그인 또는 회원가입"><button type="button" data-mode="login" aria-pressed="true"${off}>로그인</button><button type="button" data-mode="join" aria-pressed="false"${off}>회원가입</button></div>` : ''}
+<form novalidate${!MEMBER_OPEN || MB.on.includes('email') ? '' : ' hidden'}><fieldset${off}>
+<div data-join hidden>${input('name', '이름 또는 별명', 'text', 'maxlength="30" autocomplete="nickname"')}</div>
+${input('email', '이메일', 'email', 'maxlength="200" autocomplete="email"')}
+${input('password', '비밀번호', 'password', 'maxlength="72" autocomplete="current-password"', '가입할 때는 8자 이상')}
+<div data-join hidden>${joinAgree}</div>
+<button class="btn btn-main" type="submit">로그인</button></fieldset>
+<button type="button" class="forgot"${off}>비밀번호를 잊으셨나요?</button>
+</form>${MSG}</div>
+<div data-view="mail" tabindex="-1" hidden><h2>메일을 확인해 주세요</h2><p class="lead">보내드린 메일의 확인 링크를 누르면 가입이 끝납니다.</p><p>메일이 보이지 않으면 스팸함을 살펴봐 주세요. 이미 가입한 이메일이라면 새 메일이 가지 않을 수 있으니 로그인해 주세요.</p></div>`);
+memberPage('account', '내 정보', '작가의 창 회원 정보를 확인하고 고치는 페이지입니다.', '회원 정보를 확인하고 고칠 수 있습니다.', `${MEMBER_OPEN ? '<p data-view="wait" role="status">불러오는 중입니다.</p>' : '<p class="notice form-off"><strong>회원 기능을 준비하고 있습니다.</strong></p>'}
+<div data-view="out" hidden><p class="lead">로그인이 필요합니다.</p><a class="btn btn-main" href="@/login/">로그인하기</a></div>
+<div data-view="finish" hidden><h2>가입을 마무리해 주세요</h2><form class="finish" novalidate>${input('name', '이름 또는 별명', 'text', 'maxlength="30" autocomplete="nickname"')}${joinAgree}<button class="btn btn-main" type="submit">가입 마치기</button>${MSG}</form><p class="links"><button type="button" class="forgot" data-out>다른 계정으로 로그인</button></p>${leave}</div>
+<div data-view="main" hidden><dl class="rows"><div><dt>이름</dt><dd class="me-name"></dd></div><div><dt>이메일</dt><dd class="me-mail"></dd></div><div><dt>가입 방법</dt><dd class="me-way"></dd></div><div><dt>가입일</dt><dd class="me-date"></dd></div></dl>
+<div class="btns"><a class="btn btn-main to-admin" href="@/admin/" hidden>관리자 페이지</a><button type="button" class="btn" data-out>로그아웃</button></div>
+<form class="rename" novalidate><h2>이름 바꾸기</h2>${input('name', '이름 또는 별명', 'text', 'maxlength="30" autocomplete="nickname"')}<button class="btn" type="submit">저장하기</button>${MSG}</form>
+<form class="repass" novalidate hidden><h2>비밀번호 바꾸기</h2>${input('password', '새 비밀번호', 'password', 'maxlength="72" autocomplete="new-password"', '8자 이상')}<button class="btn" type="submit">비밀번호 바꾸기</button>${MSG}</form>${leave}</div>
+<div data-view="bye" tabindex="-1" hidden><p class="lead">탈퇴했습니다. 회원 정보를 지웠습니다.</p><a class="more" href="@/">홈으로 가기</a></div>`);
+const TABS = [['members', '회원'], ['출판상담', '출판 상담'], ['원고투고', '원고 투고'], ['교육신청', '교육 신청'], ['자유게시판', '자유게시판']];
+page({ path: 'admin/', title: '관리자', desc: '작가의 창 관리자 페이지입니다.', noindex: true, js: ['js/admin.js'], lib: MEMBER_OPEN,
+  body: `${head('관리자', '회원과 신청 내용, 자유게시판을 관리합니다.')}
+<section class="sec sec-tight"><div class="wrap" data-admin data-url="${h(MB.url)}" data-key="${h(MB.key)}" data-sheet="${h(site.boardEndpoint)}">
+${MEMBER_OPEN ? '<p data-view="wait" role="status">불러오는 중입니다.</p>' : '<p class="notice form-off"><strong>관리자 페이지를 준비하고 있습니다.</strong> 회원 기능을 연결하면 쓸 수 있습니다.</p>'}
+<div data-view="out" class="member"${MEMBER_OPEN ? ' hidden' : ''}><p class="lead">관리자 구글 계정으로 로그인해 주세요.</p>${socials(['google'])}</div>
+<div data-view="no" hidden><p class="lead">관리자 계정이 아닙니다.</p><p>관리자로 정한 구글 계정으로만 들어올 수 있습니다.</p><button type="button" class="btn" data-out>다른 계정으로 로그인</button></div>
+<div data-view="main" hidden><div class="board-head"><h2>관리</h2><button type="button" class="forgot" data-out>로그아웃</button></div>
+<div class="filters" role="group" aria-label="관리할 내용">${TABS.map(([k, t]) => `<button type="button" data-tab="${k}" aria-pressed="false">${t}</button>`).join('')}</div>
+<form class="find" hidden><label>이름이나 이메일 <input type="search" name="q" maxlength="100"></label><button class="btn" type="submit">찾기</button></form>
+<p class="count" role="status"></p><p class="board-state" role="status"></p><ul class="board-list" hidden></ul><button type="button" class="btn board-more" hidden>더 보기</button></div>
+<div data-view="fail" hidden><p class="lead">화면을 불러오지 못했습니다.</p><p>인터넷 연결을 확인하고 새로 고쳐 주세요. 관리자 페이지는 공개된 홈페이지 주소에서만 열립니다.</p></div>
+</div></section>` });
+
 page({ path: '404.html', title: '페이지를 찾을 수 없습니다', desc: '주소가 바뀌었거나 없는 페이지입니다.', noindex: true, abs: true, body: `${head('페이지를 찾을 수 없습니다', '주소가 바뀌었거나 없는 페이지입니다.')}<section class="sec sec-tight"><div class="wrap btns"><a class="btn btn-main" href="@/">홈으로 가기</a><a class="btn" href="@/books/">도서 소개 보기</a></div></section>` });
 
 // ---------- 저장 ----------

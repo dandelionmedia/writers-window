@@ -152,15 +152,15 @@
   "date": "2027-01-01"
  },
  "contact/": {
-  "hash": "76c2600f21c7",
+  "hash": "22d678568cba",
   "date": "2027-01-01"
  },
  "submit/": {
-  "hash": "b9343a995ec0",
+  "hash": "646607fa510a",
   "date": "2027-01-01"
  },
  "academy/apply/": {
-  "hash": "e5f3deb5e139",
+  "hash": "e1a536ee0df2",
   "date": "2027-01-01"
  },
  "community/board/": {
@@ -168,7 +168,7 @@
   "date": "2027-01-01"
  },
  "privacy/": {
-  "hash": "db08394c1ef6",
+  "hash": "d1a29ba909db",
   "date": "2027-01-01"
  }
 }

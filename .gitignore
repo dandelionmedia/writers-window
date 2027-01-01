@@ -7,3 +7,6 @@ node_modules/
 # 공개 전 글 초안
 drafts/
 content/drafts.json
+
+# 관리자 이메일이 들어 있는 설정 파일
+member/setup.private.sql

@@ -59,11 +59,41 @@ function boardDelete(d, id) {
   return reply(true);
 }
 
+// 관리자 페이지: Supabase 에 로그인한 사람이 관리자인지 물어본 뒤에만 내용을 보냅니다. 두 값은 공개용이라 비밀이 아닙니다.
+const MEMBER_URL = 'https://ljhircopoxamogujklog.supabase.co', MEMBER_KEY = 'sb_publishable_9aAdWq5OVe6pUoUDs6nZ8g_m5VhUV3j', ADMIN_PAGE = 50;
+function isAdmin(token) {
+  if (!MEMBER_URL || !MEMBER_KEY || typeof token !== 'string' || token.length > 6000 || !/^[\w-]+\.[\w-]+\.[\w-]+$/.test(token)) return false;
+  const r = UrlFetchApp.fetch(MEMBER_URL + '/rest/v1/rpc/is_admin', { method: 'post', contentType: 'application/json', payload: '{}', headers: { apikey: MEMBER_KEY, Authorization: 'Bearer ' + token }, muteHttpExceptions: true });
+  return r.getResponseCode() === 200 && r.getContentText().trim() === 'true';
+}
+
+function admin(d, lock) {
+  if (!isAdmin(d.token)) return reply(false, { why: 'auth' });
+  const tabs = Object.keys(KINDS).map((k) => KINDS[k].sheet).concat(BOARD);
+  if (d.act === 'rows' && tabs.indexOf(d.tab) >= 0) {
+    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(d.tab), all = sheet && sheet.getLastRow() > 1 ? sheet.getDataRange().getDisplayValues() : [];
+    if (!all.length) return reply(true, { head: [], rows: [], total: 0 });
+    const safe = all.map((r) => (d.tab === BOARD ? r.filter((_, i) => i !== 5) : r).map(plain)); // 삭제 비밀번호 칸은 보내지 않음
+    const from = Math.max(0, Math.floor(Number(d.from) || 0)), rows = safe.slice(1).reverse();
+    return reply(true, { head: safe[0], rows: rows.slice(from, from + ADMIN_PAGE), total: rows.length });
+  }
+  if (d.act === 'hide') {
+    lock.waitLock(15000);
+    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(BOARD), at = boardRows(sheet).findIndex((r) => r[6] && r[6] === d.id);
+    if (at < 0) return reply(false);
+    sheet.getRange(at + 2, 5, 1, 1).setValues([[d.on === true ? '숨김' : '']]);
+    SpreadsheetApp.flush();
+    return reply(true);
+  }
+  return reply(false);
+}
+
 function doPost(e) {
   const lock = LockService.getScriptLock();
   try {
     if (!e || !e.postData || e.postData.contents.length > 20000) return reply(false);
     const d = JSON.parse(e.postData.contents);
+    if (d.kind === 'admin') return admin(d, lock);
     if (d.website) return reply(true); // 자동 스팸: 저장하지 않음
     if (d.kind === 'board' || d.kind === 'board-delete') {
       if (!/^[0-9a-f]{24}$/.test(String(d.id || ''))) return reply(false);

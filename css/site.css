@@ -350,3 +350,13 @@ main:focus { outline: 0; }
 .nav-login:not(.is-in):hover { background: var(--blue); color: #fff; text-decoration: none; } .nav-join:hover { background: #E3C798; border-color: #E3C798; text-decoration: none; }
 @media (min-width: 1240px) { .nav-login:not(.is-in), .nav-join { align-self: center; } .nav-join { margin-left: -6px; } }
 @media (max-width: 1239px) { .nav-login:not(.is-in), .nav-join { margin-top: 14px; padding: 13px 15px !important; } }
+
+/* 좁은 화면 상단: 로그인, 회원가입, 출판 상담을 나란히 */
+.head-in { display: none; }
+@media (max-width: 1239px) {
+  .head-in { display: flex; gap: 8px; } .head-in a { display: grid; place-items: center; min-height: 46px; padding: 0 16px; border: 1px solid var(--blue); border-radius: 3px; color: var(--blue); font-size: 16px; font-weight: 700; text-decoration: none; white-space: nowrap; } .head-in a[hidden] { display: none; } .head-in .head-join { border-color: var(--gold); background: var(--gold); color: #2B2210; }
+}
+@media (max-width: 560px) {
+  .site-header { gap: 5px; padding-inline: 14px; } .logo { display: grid; align-items: center; min-height: 48px; } .head-in { gap: 5px; } .logo img { width: clamp(70px, 22.5vw, 116px); }
+  .head-in a, .head-cta { min-height: 44px; padding: 0 clamp(4px, 2vw, 11px); font-size: clamp(12px, 3.6vw, 15px); letter-spacing: -.03em; } .menu-btn { width: 40px; margin-right: -8px; }
+}

@@ -12,6 +12,8 @@ const PIN = '공지', BOARD = '자유게시판', BOARD_HEAD = ['작성일시', '
 const count = (key, seconds) => { const c = CacheService.getScriptCache(), n = Number(c.get(key) || 0) + 1; c.put(key, String(n), seconds); return n; };
 const hash = (id, pass) => Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, id + ':' + pass, Utilities.Charset.UTF_8));
 const boardRows = (sheet) => (sheet && sheet.getLastRow() > 1 ? sheet.getRange(2, 1, sheet.getLastRow() - 1, BOARD_HEAD.length).getDisplayValues() : []);
+// 누구나 보는 글에 휴대전화 번호, 주민등록번호, 이메일이 있으면 받지 않음
+const PRIVATE = /(^|\D)01[016789][-\s.]?\d{3,4}[-\s.]?\d{4}(?!\d)|(^|\D)\d{6}-[1-4]\d{6}(?!\d)|[\w.%+-]+@[\w-]+\.[a-z]{2,}/i;
 const plain = (v) => v.replace(/^'(?=[=+\-@\t\r])/, '');
 
 // 글 목록: 게시판 탭에서 공개해도 되는 칸만 보냅니다.
@@ -40,6 +42,7 @@ function boardWrite(d, id, me) {
   const v = fields.map((f) => String(d[f[0]] == null ? '' : d[f[0]]).trim().slice(0, f[1]));
   if (d.agree !== true || v.some((x, i) => x.length < fields[i][2])) return reply(false);
   if ((v.join(' ').match(/https?:\/\/|www\./gi) || []).length > 2) return reply(false, { why: 'links' });
+  if (PRIVATE.test(v.slice(0, 3).join('\n'))) return reply(false, { why: 'private' });
   const book = SpreadsheetApp.getActiveSpreadsheet(), sheet = book.getSheetByName(BOARD) || book.insertSheet(BOARD);
   if (sheet.getLastRow() === 0) { sheet.appendRow(BOARD_HEAD); sheet.setFrozenRows(1); }
   if (boardRows(sheet).some((r) => r[6] === id)) return reply(true); // 이미 올린 글
@@ -175,8 +178,8 @@ function doPost(e) {
     SpreadsheetApp.flush();
 
     try {
-      MailApp.sendEmail(Session.getEffectiveUser().getEmail(), '[작가의 창] 새 ' + kind.sheet + ': ' + values[0].replace(/[\r\n]/g, ' '),
-        kind.fields.map((f, i) => f[1] + ': ' + (values[i] || '적지 않음')).concat(['', book.getUrl()]).join('\n'));
+      MailApp.sendEmail(Session.getEffectiveUser().getEmail(), '[작가의 창] 새 신청: ' + kind.sheet,
+        ['새 신청이 들어왔습니다: ' + kind.sheet, '', '개인정보를 지키려고 이름과 연락처, 내용은 메일에 적지 않습니다. 아래에서 로그인해 확인해 주세요.', '', '관리자 페이지: ' + SITE + 'admin/', '구글 시트: ' + book.getUrl()].join('\n'));
     } catch (err) { console.error('이메일 알림 실패: ' + err); } // 시트에는 저장된 상태
     return reply(true);
   } catch (err) {

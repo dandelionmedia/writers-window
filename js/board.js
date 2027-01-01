@@ -31,7 +31,7 @@
     const box = el('div', 'talk'), ul = el('ul'); box.append(el('h3', '', '댓글'), ul); talk.set(id, { num, list: ul });
     if (!db) { const a = el('a', 'more', '로그인하고 댓글 쓰기'); a.href = board.dataset.login; box.append(a); return box; }
     const f = el('form'), lab = el('label', '', '댓글 쓰기 (이름과 댓글이 모두에게 보입니다)'), t = el('textarea'), b = el('button', 'btn', '댓글 올리기'), m = el('p', 'err'); t.rows = 2; t.maxLength = 500; b.type = 'submit'; m.setAttribute('role', 'alert'); lab.append(t); f.append(lab, b, m); f.noValidate = true;
-    f.addEventListener('submit', async (e) => { e.preventDefault(); const v = t.value.trim(); if (b.disabled) return; if (v.length < 2) { m.textContent = '두 글자 이상 적어 주세요.'; return; } b.disabled = true; m.textContent = ''; try { await api('comment_add', { p_post: id, p_body: v }); t.value = ''; await loadTalk([id]); } catch (x) { m.textContent = /links/.test(x.message) ? '인터넷 주소는 하나까지만 넣을 수 있습니다.' : /busy/.test(x.message) ? '잠시 뒤에 다시 써 주세요.' : '올리지 못했습니다. 내 정보에서 가입을 마쳤는지 확인해 주세요.'; } b.disabled = false; });
+    f.addEventListener('submit', async (e) => { e.preventDefault(); const v = t.value.trim(); if (b.disabled) return; if (v.length < 2) { m.textContent = '두 글자 이상 적어 주세요.'; return; } if (wwPrivate.test(v)) { m.textContent = '개인정보를 지키려고 전화번호, 이메일, 주민등록번호가 있는 글은 올리지 않습니다. 지우고 다시 눌러 주세요.'; return; } b.disabled = true; m.textContent = ''; try { await api('comment_add', { p_post: id, p_body: v }); t.value = ''; await loadTalk([id]); } catch (x) { m.textContent = /links/.test(x.message) ? '인터넷 주소는 하나까지만 넣을 수 있습니다.' : /busy/.test(x.message) ? '잠시 뒤에 다시 써 주세요.' : '올리지 못했습니다. 내 정보에서 가입을 마쳤는지 확인해 주세요.'; } b.disabled = false; });
     box.append(f); return box;
   }
 

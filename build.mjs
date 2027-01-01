@@ -84,6 +84,9 @@ const FONTS = ['https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;
 const LIB = ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js', 'sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p'];
 const files = new Map();
 // 페이지 하나: 본문 안의 @/ 는 홈페이지 첫 주소를 뜻함
+// 보안 규칙: 정한 프로그램만 실행하고, 정한 곳(회원 저장소, 신청 접수)으로만 내용을 보냄
+const JS_ON = "document.documentElement.classList.add('js');", FONT_ON = "this.media='all'", sha = (t) => `'sha256-${createHash('sha256').update(t).digest('base64')}'`;
+const CSP = `default-src 'none'; script-src 'self' 'unsafe-hashes' ${sha(JS_ON)} ${sha(FONT_ON)} ${LIB[0]}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self'; manifest-src 'self'; connect-src 'self' ${MB.url} https://script.google.com https://script.googleusercontent.com; form-action 'self'; base-uri 'none'`;
 function page({ path, title, seo = '', desc, body, ld = [], crumbs = [], js = [], image = 'images/share.jpg', noindex = false, abs = false, bodyClass = '', kind = 'website', date = '', lib = false }) {
   const mod = noindex ? '' : modOf(path, [title, seo, desc, body].join('\n'));
   const root = abs ? BASE : '../'.repeat(path.split('/').length - 1) || './';
@@ -109,16 +112,17 @@ ${noindex ? '<meta name="robots" content="noindex">\n' : '<meta name="robots" co
 <meta property="og:image" content="${h(SHARE + image)}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#173B4B">
+<meta http-equiv="Content-Security-Policy" content="${CSP}">
 ${path === '' ? Object.entries(site.searchVerify || {}).filter(([, c]) => c).map(([k, c]) => `<meta name="${k}-site-verification" content="${h(c)}">\n`).join('') : ''}${LIVE ? '<link rel="alternate" type="application/rss+xml" title="작가의 창 새 글" href="@/rss.xml">\n' : ''}<link rel="icon" sizes="16x16 32x32 48x48" href="@/favicon.ico?v=2">
 <link rel="icon" type="image/png" sizes="192x192" href="@/images/icon-192.png?v=2">
 <link rel="apple-touch-icon" href="@/images/icon-192.png?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-${FONTS.map((u) => `<link rel="stylesheet" href="${u}" media="print" onload="this.media='all'">`).join('\n')}
+${FONTS.map((u) => `<link rel="stylesheet" href="${u}" media="print" onload="${FONT_ON}">`).join('\n')}
 <noscript>${FONTS.map((u) => `<link rel="stylesheet" href="${u}">`).join('')}</noscript>
 <link rel="stylesheet" href="@/${V['css/site.css']}">
-${graph.length ? `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c').replaceAll('$MOD', mod)}</script>\n` : ''}<script>document.documentElement.classList.add('js');</script>
+${graph.length ? `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c').replaceAll('$MOD', mod)}</script>\n` : ''}<script>${JS_ON}</script>
 ${lib ? `<script src="${LIB[0]}" integrity="${LIB[1]}" crossorigin="anonymous" defer></script>\n` : ''}${['js/site.js', ...js].map((f) => `<script src="@/${V[f]}" defer></script>`).join('\n')}
 </head>
 <body${bodyClass ? ` class="${bodyClass}"` : ''}>
@@ -128,6 +132,7 @@ ${lib ? `<script src="${LIB[0]}" integrity="${LIB[1]}" crossorigin="anonymous" d
 <nav class="site-nav" id="site-nav" aria-label="주 메뉴"><ul class="menu">
 ${nav}
 </ul><a class="nav-submit" href="@/submit/">원고 투고</a>${MEMBER_OPEN ? `<a class="nav-submit nav-login" href="@/login/" data-in="@/account/">로그인</a><a class="nav-submit nav-join" href="@/login/?join=1">회원가입</a><button type="button" class="nav-submit nav-out" data-url="${h(MB.url)}" data-key="${h(MB.key)}" data-to="@/" data-lib="${LIB[0]}" data-sri="${LIB[1]}" data-host="${LIVE ? new URL(LIVE).hostname : ''}" hidden>로그아웃</button>` : ''}</nav>
+${MEMBER_OPEN ? '<div class="head-in"><a class="head-login" href="@/login/">로그인</a><a class="head-join" href="@/login/?join=1">회원가입</a></div>' : ''}
 <a class="btn btn-main head-cta" href="@/contact/"${path === 'contact/' ? ' aria-current="page"' : ''}>출판 상담</a>
 <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav"><span class="bars" aria-hidden="true"></span><span class="sr">메뉴 열기</span></button>
 </header>
@@ -524,7 +529,7 @@ ${BOARD_FIELDS.map(field).join('\n')}
 <p class="form-msg" role="status"></p>
 </form>
 <div class="done" tabindex="-1" hidden><h2>글을 올렸습니다</h2><p>글 목록 맨 위에서 볼 수 있습니다.</p><div class="btns"><a class="btn btn-main" href="#list">글 목록 보기</a><button class="btn" type="button">하나 더 쓰기</button></div></div>
-</div><aside aria-label="게시판 안내"><div><h2>함께 지켜 주세요</h2><p>광고, 욕설과 비방, 다른 사람의 저작물을 그대로 옮긴 글은 알리지 않고 숨기거나 지울 수 있습니다.</p></div><div><h2>개인정보는 적지 마세요</h2><p>모두가 보는 게시판입니다. 전화번호, 주소, 계좌번호는 쓰지 말아 주세요.</p></div><div><h2>글을 지우고 싶다면</h2><p>글을 펼쳐 삭제 비밀번호를 넣으면 바로 지워집니다. 회원이 쓴 글은 로그인하면 비밀번호 없이 지울 수 있습니다. 비밀번호를 잊었거나 문제가 되는 글을 보셨다면 이메일로 알려 주세요.</p>${site.email ? `<a class="more" href="mailto:${h(site.email)}">${h(site.email)}</a>` : ''}</div></aside></div></section>`,
+</div><aside aria-label="게시판 안내"><div><h2>함께 지켜 주세요</h2><p>광고, 욕설과 비방, 다른 사람의 저작물을 그대로 옮긴 글은 알리지 않고 숨기거나 지울 수 있습니다.</p></div><div><h2>개인정보는 적지 마세요</h2><p>모두가 보는 게시판입니다. 전화번호, 주소, 계좌번호는 쓰지 말아 주세요. 전화번호와 이메일이 들어간 글은 올라가지 않습니다.</p></div><div><h2>글을 지우고 싶다면</h2><p>글을 펼쳐 삭제 비밀번호를 넣으면 바로 지워집니다. 회원이 쓴 글은 로그인하면 비밀번호 없이 지울 수 있습니다. 비밀번호를 잊었거나 문제가 되는 글을 보셨다면 이메일로 알려 주세요.</p>${site.email ? `<a class="more" href="mailto:${h(site.email)}">${h(site.email)}</a>` : ''}</div></aside></div></section>`,
 });
 
 // ---------- 정책, 오류 ----------
@@ -537,10 +542,11 @@ page({
 <div><dt>보관 기간</dt><dd>상담, 투고 검토, 교육 안내가 끝난 뒤 1년 동안 보관하고 지웁니다. 그 전에 삭제를 요청하면 바로 지웁니다. 자유게시판 글은 쓴 사람이 지우거나 삭제를 요청할 때까지 보관합니다.${MEMBER_OPEN ? ' 회원 정보는 탈퇴하면 바로 지웁니다. 선택 정보는 내 정보에서 동의를 거두면 바로 지웁니다. 회원의 신청 내역, 관심 도서, 독서 기록, 댓글도 탈퇴하면 함께 지웁니다.' : ''}</dd></div>
 <div><dt>이용하는 외부 서비스</dt><dd>신청 내용과 게시판 글은 Google의 스프레드시트와 이메일 서비스에 저장되며, Google의 해외 서버에서 처리될 수 있습니다.${MEMBER_OPEN ? ' 회원 정보는 Supabase Pte. Ltd.(싱가포르 회사)에 맡겨 서울 지역 서버에 저장합니다.' + (MB.on.includes('email') ? ' 가입 확인과 비밀번호 변경 메일은 네이버 메일로 보냅니다.' : '') : ''} 홈페이지는 GitHub Pages로 제공하고 글꼴은 jsDelivr와 Google Fonts에서 불러오므로, 접속할 때 IP 주소 같은 접속 정보가 이 서비스들에 전달됩니다.</dd></div>
 ${MEMBER_OPEN ? `<div><dt>개인정보 국외 이전</dt><dd>회원가입과 로그인 기능을 운영하려고 외국 회사에 처리를 맡깁니다.<br>받는 곳: Supabase Pte. Ltd. (privacy@supabase.com)<br>국가: 싱가포르, 미국(기술 지원을 맡은 계열사 Supabase, Inc.)<br>항목: 위의 회원 정보<br>시기와 방법: 가입하거나 로그인할 때, 회원 정보를 고칠 때 암호화된 통신으로 전송<br>목적: 회원 정보 보관과 로그인 처리<br>보관 기간: 회원 탈퇴 또는 위탁 계약이 끝날 때까지<br>거부 방법: 가입하지 않거나 탈퇴하면 이전되지 않습니다. 이 경우 회원 기능은 쓸 수 없지만 홈페이지는 그대로 볼 수 있습니다.</dd></div>` : ''}
+<div><dt>보호 조치</dt><dd>모든 내용은 암호화된 통신으로 주고받습니다. 신청 내용은 출판사만 볼 수 있는 문서에 보관하고, 알림 메일에는 이름과 연락처를 적지 않습니다.${MEMBER_OPEN ? ' 회원 정보는 본인과 관리자만 볼 수 있으며, 관리자인지는 서버에서 매번 확인합니다. 비밀번호는 알아볼 수 없게 바꿔 저장합니다.' : ''} 자유게시판에는 전화번호와 이메일, 주민등록번호가 들어간 글을 올릴 수 없습니다.</dd></div>
 <div><dt>제3자 제공</dt><dd>받은 정보를 다른 곳에 팔거나 제공하지 않습니다. 법에 따라 요구받은 경우는 예외입니다.</dd></div>
 <div><dt>이용자의 권리</dt><dd>자신의 정보를 보거나 고치거나 지워 달라고 언제든지 요청할 수 있습니다.</dd></div>
 <div><dt>보호책임자</dt><dd>대표 ${h(site.ceo)}, 문의: ${site.email ? `<a href="mailto:${h(site.email)}">${h(site.email)}</a>` : '연락처 준비 중'}</dd></div>
-<div><dt>시행일</dt><dd>${BOARD_OPEN ? '자유게시판은 2026년 12월 31일부터, ' + (MEMBER_OPEN ? '회원가입은 2027년 1월 1일부터, ' : '') + '상담·투고·교육 신청은 온라인 접수를 시작하는 날부터 적용합니다.' : '온라인 접수나 자유게시판을 시작하는 날부터 적용합니다.'}</dd></div>
+<div><dt>시행일</dt><dd>${BOARD_OPEN ? '자유게시판은 2026년 12월 31일부터, ' + (MEMBER_OPEN ? '회원가입은 2027년 1월 1일부터, ' : '') + (OPEN ? '상담·투고·교육 신청은 2027년 1월 1일부터 적용합니다.' : '상담·투고·교육 신청은 온라인 접수를 시작하는 날부터 적용합니다.') : '온라인 접수나 자유게시판을 시작하는 날부터 적용합니다.'}</dd></div>
 </dl></div></section>`,
 });
 // ---------- 회원과 관리자 ----------

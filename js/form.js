@@ -5,7 +5,7 @@ const fields = [...form.querySelectorAll('.field')];
 const inputs = (f) => [...f.querySelectorAll('input, select, textarea')];
 const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
 let id = newId(), sending = false;
-const WHY = { auth: '로그인이 끝났습니다. 새로 고쳐 다시 로그인해 주세요.', links: '인터넷 주소는 한 글에 2개까지만 넣을 수 있습니다.', busy: '지금 글이 많이 올라오고 있습니다. 10분 뒤에 다시 눌러 주세요.' };
+const WHY = { private: '개인정보를 지키려고 전화번호, 이메일, 주민등록번호가 있는 글은 올리지 않습니다. 지우고 다시 눌러 주세요.', auth: '로그인이 끝났습니다. 새로 고쳐 다시 로그인해 주세요.', links: '인터넷 주소는 한 글에 2개까지만 넣을 수 있습니다.', busy: '지금 글이 많이 올라오고 있습니다. 10분 뒤에 다시 눌러 주세요.' };
 
 // 교육 과정에서 넘어오면 그 과정을 골라 둠
 const want = new URLSearchParams(location.search).get('course'), course = form.elements.course;
@@ -60,6 +60,7 @@ form.addEventListener('submit', async (e) => {
   if (bad.length) { tell(`확인이 필요한 항목이 ${bad.length}개 있습니다.`, true); inputs(bad[0])[0].focus(); return; }
   if (!endpoint && form.dataset.kind === 'board') { tell('빠진 항목은 없습니다. 다만 게시판을 준비하고 있어 글은 올라가지 않았습니다.'); return; }
   if (!endpoint) { tell(`빠진 항목은 없습니다. 다만 온라인 접수를 준비하고 있어 신청은 전송되지 않았습니다.${email ? ` 급한 문의는 ${email} 로 보내 주세요.` : ''}`); return; }
+  if (form.dataset.kind === 'board' && wwPrivate.test(['name', 'title', 'story'].map((n) => form.elements[n].value).join('\n'))) { tell(WHY.private, true); return; }
   sending = true; btn.disabled = true; btn.textContent = '보내는 중'; tell(''); await ready;
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 25000);
   try {

@@ -12,6 +12,10 @@
   const INFO = [['kind', '회원 구분'], ['phone', '연락처'], ['region', '활동 지역'], ['interest', '관심 있는 일'], ['genre', '쓰는 분야'], ['stage', '원고 상태'], ['intro', '소개']];
   const when = (t) => (t ? new Date(t).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'medium', timeStyle: 'short' }) : '없음');
   let tab = 'members', from = 0, turn = 0;
+  // 자리를 비운 사이 다른 사람이 보지 못하도록 30분 동안 쓰지 않으면 로그아웃
+  let last = Date.now(); ['pointerdown', 'keydown', 'scroll'].forEach((t) => addEventListener(t, () => { last = Date.now(); }, { passive: true, capture: true }));
+  const idle = () => { if (Date.now() - last > 18e5 && localStorage.getItem('ww-auth')) { $('[data-view=main]').hidden = true; document.querySelector('.nav-out').click(); } };
+  setInterval(idle, 30000); document.addEventListener('visibilitychange', idle);
   const ask = async (body) => {
     const { data } = await db.auth.getSession(); if (!data.session) throw new Error('auth');
     const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 30000);
@@ -112,7 +116,7 @@
       const mark = (as) => async () => { await ask({ act: 'mark', tab: here, id, as }); await load(true); };
       const pairs = r.head.map((k, i) => [k, x[i]]).filter(([k]) => !/번호$/.test(k)), id = x[x.length - 1], pin = board && x[4] === '공지', off = board && !!x[4] && !pin;
       const q = byId.get(id);
-      return row(board ? `${off ? '[숨김] ' : pin ? '[공지] ' : ''}${x[2]}` : tab === '원고투고' ? `${x[3]} (${x[1]})` : x[1], `${board ? `${x[1]} · ` : ''}${x[0]}${q ? ` · 회원 · ${q.status}` : ''}`, pairs, ...(q ? [progress(q)] : []), ...(board ? [twice(off ? '다시 보이기' : '홈페이지에서 숨기기', '', mark(off ? '' : '숨김')), ...(off ? [] : [twice(pin ? '고정 풀기' : '공지로 맨 위에 고정', '', mark(pin ? '' : '공지'))])] : []),
+      return row(board ? `${off ? '[숨김] ' : pin ? '[공지] ' : ''}${x[2]}` : tab === '원고투고' ? `${x[3]} (${x[1]})` : x[1], `${board ? `${x[1]} · ` : ''}${x[0]}${q ? ` · 회원 · ${q.status}` : ''}`, pairs, ...(!board && Date.now() - Date.parse(x[0].slice(0, 10)) > 365 * 864e5 ? [el('p', 'notice', '접수한 지 1년이 지났습니다. 상담이나 검토가 끝난 지 1년이 되었다면 아래에서 삭제해 주세요.')] : []), ...(q ? [progress(q)] : []), ...(board ? [twice(off ? '다시 보이기' : '홈페이지에서 숨기기', '', mark(off ? '' : '숨김')), ...(off ? [] : [twice(pin ? '고정 풀기' : '공지로 맨 위에 고정', '', mark(pin ? '' : '공지'))])] : []),
         twice(board ? '글 삭제' : '신청 내용 삭제', '한 번 더 누르면 완전히 삭제됩니다', async () => { await ask({ act: 'remove', tab: here, id }); await db.rpc('admin_forget', { p_id: id }); await load(true); }));
     }) };
   }

@@ -34,6 +34,8 @@ window.wwFace = ({ name = '', photo = '', author = false }, size = '') => {
   return box;
 };
 // 로그인한 브라우저에서는 '로그인'을 얼굴과 '내 정보'로 바꿈. 얼굴은 내 정보를 열 때 이 브라우저에 적어 둔 것(ww-face)
+// 다른 사이트가 로그인 화면을 몰래 끼워 넣어 누르게 하지 못하도록 막음
+if (window.top !== window.self && document.querySelector('[data-member], [data-admin]')) document.documentElement.style.display = 'none';
 const who = document.querySelector('.nav-login'), out = document.querySelector('.nav-out');
 // 관리자에게만 '관리자' 메뉴를 보임. ww-admin은 이 브라우저에서 메뉴를 보일지만 정하는 표시이고, 관리자 권한은 늘 서버가 따로 확인함
 const boss = document.createElement('a'); boss.className = 'nav-submit nav-admin';
@@ -50,6 +52,7 @@ window.wwHeader = () => {
     if (!who) return;
     if (!localStorage.getItem('ww-auth')) { localStorage.removeItem('ww-face'); localStorage.removeItem('ww-admin'); return; }
     who.href = who.dataset.in; const me = JSON.parse(localStorage.getItem('ww-face') || 'null');
+    const hl = document.querySelector('.head-login'); hl.href = who.dataset.in; hl.textContent = '내 정보'; hl.nextElementSibling.hidden = true;
     document.querySelector('.nav-join').hidden = true; out.hidden = false;
     who.replaceChildren(...(me ? [wwFace(me, 'mface-s')] : []), '내 정보'); who.classList.toggle('with-face', !!me); who.classList.add('is-in');
     const on = localStorage.getItem('ww-admin') === '1'; nav.classList.toggle('is-admin', on);
@@ -88,6 +91,9 @@ if (out && location.hostname === out.dataset.host && !navigator.webdriver && !/b
     document.querySelectorAll('[data-buy]').forEach((a) => a.addEventListener('click', () => hit(`buy:${a.dataset.buy}`)));
   }
 }
+
+// 누구나 보는 글에 적으면 안 되는 개인정보: 휴대전화 번호, 주민등록번호, 이메일
+window.wwPrivate = /(^|\D)01[016789][-\s.]?\d{3,4}[-\s.]?\d{4}(?!\d)|(^|\D)\d{6}-[1-4]\d{6}(?!\d)|[\w.%+-]+@[\w-]+\.[a-z]{2,}/i;
 
 // 관심 도서
 const heart = document.querySelector('.heart');

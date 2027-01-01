@@ -233,6 +233,7 @@ language plpgsql security definer set search_path = '' as $$
 begin
   if not public.joined() then raise exception 'not allowed'; end if;
   if (select count(*) from regexp_matches(p_body, 'https?://|www\.', 'gi')) > 1 then raise exception 'links'; end if;
+  if p_body ~ '(^|[^0-9])01[016789][- .]?[0-9]{3,4}[- .]?[0-9]{4}([^0-9]|$)|(^|[^0-9])[0-9]{6}-[1-4][0-9]{6}([^0-9]|$)|[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}' then raise exception 'private'; end if;
   if (select count(*) from public.comments where user_id = auth.uid() and created_at > now() - interval '10 minutes') >= 10 then raise exception 'busy'; end if;
   insert into public.comments (post_id, user_id, body) values (p_post, auth.uid(), btrim(p_body));
 end $$;

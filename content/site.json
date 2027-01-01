@@ -2,6 +2,7 @@
   "domain": "https://writerswindow.com/",
   "previewUrl": "https://dandelionmedia.github.io/writers-window/",
   "searchVerify": { "google": "UzE7reM-WTKeKmET_j99jby7uArWhlZnkP0NRGYUbBA", "naver": "ebe442f35a28bba3432f0c56a218a2093585bf88" },
+  "indexNowKey": "34a13db705696c7a71daf9581882a6a2",
   "endpoint": "",
   "boardEndpoint": "https://script.google.com/macros/s/AKfycbwqCYVGRhKQTdpvxjlvwGvnPiLKZncdenTVNQbYfVnBIxnFrN6vW-yYrutPgLBsIHhH/exec",
   "email": "kyseong3@naver.com",

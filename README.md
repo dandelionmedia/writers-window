@@ -72,6 +72,8 @@ git push
 
 `site.json`의 `searchVerify`에 구글 서치 콘솔(`google`)과 네이버 서치어드바이저(`naver`)의 확인 코드(`content` 값만)를 넣고 `build.bat`을 실행합니다. 등록이 끝난 뒤에도 코드를 지우면 안 됩니다. 두 곳에 제출할 사이트맵 주소는 `https://writerswindow.com/sitemap.xml`입니다. 네이버의 RSS 제출에는 `https://writerswindow.com/rss.xml`을 넣습니다. 날짜가 있는 새 글을 추가하고 빌드하면 RSS에도 자동으로 들어갑니다.
 
+작가 이름으로 검색될 때 쓰는 설명은 `authors.json`의 `seo`, 화면 아래 질문과 답은 `faq`에서 고칩니다. 검색용 데이터는 화면에 보이는 내용과 같아야 합니다. `robots.txt`(검색 로봇 허용), `llms.txt`(AI용 안내문), `sitemap.xml`의 수정일은 빌드할 때 자동으로 만들어집니다. `content/.lastmod.json`은 수정일을 기억하는 파일이니 지우지 않습니다. `indexNowKey`는 네이버와 빙에 바뀐 주소를 알릴 때 쓰는 공개 확인값으로, 비밀번호가 아닙니다.
+
 ### 도메인
 
 운영 도메인은 `writerswindow.com`이고 카페24에서 관리합니다. `site.json`의 `domain`을 바꾸고 `build.bat`을 실행하면 `CNAME`, `sitemap.xml`, `robots.txt`, 대표 주소(canonical)가 함께 바뀝니다.

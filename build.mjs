@@ -40,6 +40,11 @@ if (site.endpoint && !isUrl(site.endpoint)) fail('site.json: endpoint 는 https:
 const LIVE = site.domain ? site.domain.replace(/\/*$/, '/') : '';
 const SHARE = LIVE || site.previewUrl; // 공유 이미지에 쓰는 주소
 const BASE = new URL(SHARE).pathname;
+const ID = (x) => `${SHARE}#${x}`; // 구조화 데이터에서 같은 대상을 가리키는 이름
+// 본문이 바뀐 날짜를 기억함: sitemap.xml 과 작가 프로필에 실제 수정일을 적기 위함
+const MODFILE = join(ROOT, 'content/.lastmod.json'), MODS = existsSync(MODFILE) ? JSON.parse(readFileSync(MODFILE, 'utf8')) : {}, NEWMODS = {};
+const TODAY = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+const modOf = (path, text) => { const hash = createHash('sha1').update(text).digest('hex').slice(0, 12), old = MODS[path]; return (NEWMODS[path] = old && old.hash === hash ? old : { hash, date: TODAY }).date; };
 const h = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const day = (d) => { const [y, m, n] = d.split('-').map(Number); return `<time datetime="${d}">${y}년 ${m}월 ${n}일</time>`; };
 const ver = (f) => createHash('sha1').update(readFileSync(join(ROOT, f))).digest('hex').slice(0, 8);
@@ -71,7 +76,8 @@ const MENU = [
 const FONTS = ['https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&amp;display=swap', 'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css'];
 const files = new Map();
 // 페이지 하나: 본문 안의 @/ 는 홈페이지 첫 주소를 뜻함
-function page({ path, title, seo = '', desc, body, ld = [], crumbs = [], js = [], image = 'images/share.jpg', noindex = false, abs = false, bodyClass = '' }) {
+function page({ path, title, seo = '', desc, body, ld = [], crumbs = [], js = [], image = 'images/share.jpg', noindex = false, abs = false, bodyClass = '', kind = 'website', date = '' }) {
+  const mod = noindex ? '' : modOf(path, [title, seo, desc, body].join('\n'));
   const root = abs ? BASE : '../'.repeat(path.split('/').length - 1) || './';
   const top = path.split('/')[0] + '/';
   const full = path ? `${seo || title} - 작가의 창 출판사` : seo || title;
@@ -87,7 +93,7 @@ function page({ path, title, seo = '', desc, body, ld = [], crumbs = [], js = []
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${h(full)}</title>
 <meta name="description" content="${h(desc)}">
-${noindex ? '<meta name="robots" content="noindex">\n' : ''}${LIVE && !noindex ? `<link rel="canonical" href="${h(LIVE + path)}">\n<meta property="og:url" content="${h(LIVE + path)}">\n` : ''}<meta property="og:type" content="website">
+${noindex ? '<meta name="robots" content="noindex">\n' : '<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">\n'}${LIVE && !noindex ? `<link rel="canonical" href="${h(LIVE + path)}">\n<meta property="og:url" content="${h(LIVE + path)}">\n` : ''}<meta property="og:type" content="${kind}">${date ? `\n<meta property="article:published_time" content="${date}T00:00:00+09:00">` : ''}
 <meta property="og:site_name" content="작가의 창">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:title" content="${h(full)}">
@@ -104,7 +110,7 @@ ${path === '' ? Object.entries(site.searchVerify || {}).filter(([, c]) => c).map
 ${FONTS.map((u) => `<link rel="stylesheet" href="${u}" media="print" onload="this.media='all'">`).join('\n')}
 <noscript>${FONTS.map((u) => `<link rel="stylesheet" href="${u}">`).join('')}</noscript>
 <link rel="stylesheet" href="@/${V['css/site.css']}">
-${graph.length ? `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c')}</script>\n` : ''}<script>document.documentElement.classList.add('js');</script>
+${graph.length ? `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c').replaceAll('$MOD', mod)}</script>\n` : ''}<script>document.documentElement.classList.add('js');</script>
 ${['js/site.js', ...js].map((f) => `<script src="@/${V[f]}" defer></script>`).join('\n')}
 </head>
 <body${bodyClass ? ` class="${bodyClass}"` : ''}>
@@ -138,7 +144,7 @@ ${body}
 </body>
 </html>
 `;
-  files.set(`${path}${path === '404.html' ? '' : 'index.html'}`, { html: html.replace(/@\//g, root), path, noindex });
+  files.set(`${path}${path === '404.html' ? '' : 'index.html'}`, { html: html.replace(/@\//g, root), path, noindex, mod, title, desc });
 }
 
 // ---------- 되풀이되는 조각 ----------
@@ -168,9 +174,17 @@ const closing = (title, text, btns = '<a class="btn btn-light" href="@/contact/"
 const empty = (title, text, link = '') => `<div class="empty"><h3>${title}</h3><p>${text}</p>${link}</div>`;
 
 // ---------- 구조화 데이터 (확인된 사실만) ----------
-const person = (a) => ({ '@type': 'Person', name: a.name, jobTitle: a.role, description: a.short, ...(LIVE ? { url: `${LIVE}authors/${a.slug}/` } : a.links[0] ? { url: a.links[0].url } : {}) });
-const ORG = { '@type': 'Organization', name: '작가의 창', alternateName: site.nameEn, description: site.description, slogan: site.slogan, foundingDate: site.foundingYear, founder: { '@type': 'Person', name: site.ceo }, logo: `${SHARE}images/logo.png`, ...(LIVE ? { url: LIVE } : {}), ...(site.email ? { email: site.email } : {}) };
-const bookLd = (b) => ({ '@type': 'Book', name: b.title, alternativeHeadline: b.subtitle, author: person(authorOf(b)), inLanguage: 'ko', description: b.short, image: `${SHARE}images/${b.cover}`, ...(b.isbn ? { isbn: b.isbn } : {}), ...(b.date ? { datePublished: b.date } : {}), ...(b.publisher ? { publisher: { '@type': 'Organization', name: b.publisher } } : {}), bookFormat: b.formats.includes('종이책') ? 'https://schema.org/Paperback' : 'https://schema.org/EBook', ...(b.buy[0] ? { sameAs: b.buy.map((x) => x.url) } : {}) });
+const orgRef = { '@type': 'Organization', '@id': ID('organization'), name: '작가의 창', url: SHARE };
+const personId = (a) => `${SHARE}authors/${a.slug}/#person`;
+const personRef = (a) => ({ '@type': 'Person', '@id': personId(a), name: a.name, jobTitle: a.role, url: `${SHARE}authors/${a.slug}/` });
+const orgName = (name) => ({ '@type': 'Organization', name });
+// 작가 프로필: 화면에 보이는 내용만 적음
+const person = (a) => { const p = a.profile || {}, s = a.seo || {}; return { ...personRef(a), description: a.short, ...(s.alternateName ? { alternateName: s.alternateName } : {}), ...(a.photo ? { image: `${SHARE}images/${a.photo}` } : {}), ...(p.posts ? { worksFor: p.posts.slice(0, 3).map(([n]) => n === '출판사 작가의 창' ? orgRef : orgName(n)) } : {}), ...(s.alumniOf ? { alumniOf: s.alumniOf.map((n) => ({ '@type': 'CollegeOrUniversity', name: n })) } : {}), ...(p.certs ? { hasCredential: p.certs.map((n) => ({ '@type': 'EducationalOccupationalCredential', name: n.replace(/ 등$/, '') })) } : {}), ...(p.areas ? { knowsAbout: p.areas.map(([n]) => n) } : {}), ...(s.sameAs ? { sameAs: s.sameAs } : {}) }; };
+const ORG = { ...orgRef, alternateName: [site.nameEn, '작가의 창 출판사', '출판사 작가의 창'], description: site.description, slogan: site.slogan, foundingDate: site.foundingYear, founder: personRef(authors.find((a) => a.name === site.ceo)), logo: `${SHARE}images/logo.png`, image: `${SHARE}images/share.jpg`, ...(site.email ? { email: site.email } : {}), telephone: '+82-' + FT.phones[0].number.replace(/^0/, ''), address: { '@type': 'PostalAddress', addressCountry: 'KR', streetAddress: FT.address } };
+const bookLd = (b) => ({ '@type': 'Book', '@id': `${SHARE}books/${b.slug}/#book`, url: `${SHARE}books/${b.slug}/`, name: b.title, alternativeHeadline: b.subtitle, author: personRef(authorOf(b)), inLanguage: 'ko', description: b.short, image: `${SHARE}images/${b.cover}`, genre: b.subject, ...(b.isbn ? { isbn: b.isbn } : {}), ...(b.date ? { datePublished: b.date } : {}), ...(b.publisher ? { publisher: { '@type': 'Organization', name: b.publisher } } : {}), bookFormat: b.formats.includes('종이책') ? 'https://schema.org/Paperback' : 'https://schema.org/EBook', ...(b.buy[0] ? { sameAs: b.buy.map((x) => x.url) } : {}) });
+const faqLd = (list) => ({ '@type': 'FAQPage', mainEntity: list.map(([q, x]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: x } })) });
+// 검색 설명이 너무 짧은 글은 본문 앞부분을 이어 붙임
+const longDesc = (summary, body) => { let t = summary; for (const l of body) { if (t.length >= 70) break; if (!/^(- |#)/.test(l)) t += ` ${l}`; } return t.length > 130 ? `${t.slice(0, 128).replace(/\s+\S*$/, '')}…` : t; };
 const FAQ_LD = { '@type': 'FAQPage', mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) };
 
 // ---------- 메인 ----------
@@ -182,7 +196,7 @@ const newBooks = books.filter((b) => b.isNew).slice(0, 3);
 const stage = (n, inner = '', first = false) => `<div class="stage"><picture><source media="(max-width: 900px)" srcset="@/images/scene/${n}-m.webp"><img src="@/images/scene/${n}.webp" width="2000" height="1125" alt=""${first ? ' fetchpriority="high"' : ' loading="lazy"'}></picture>${inner}</div>`;
 const COURSE_IDS = [['전자책 출판', 'ebook'], ['종이책 출판', 'paper'], ['AI 글쓰기', 'ai'], ['작가 활동', 'writer']];
 page({
-  path: '', title: '작가의 창 출판사 - 전자책·종이책 출판과 책쓰기 교육', desc: site.description, js: ['js/slides.js'], ld: [ORG, { '@type': 'WebSite', name: '작가의 창', inLanguage: 'ko', ...(LIVE ? { url: LIVE } : {}) }, ...newBooks.map(bookLd)], bodyClass: 'home',
+  path: '', title: '작가의 창 출판사 - 전자책·종이책 출판과 책쓰기 교육', desc: site.description, js: ['js/slides.js'], ld: [ORG, { '@type': 'WebSite', '@id': ID('website'), name: '작가의 창', alternateName: ['작가의 창 출판사', site.nameEn], inLanguage: 'ko', url: SHARE, publisher: { '@id': ID('organization') } }, ...newBooks.map(bookLd)], bodyClass: 'home',
   body: `<section class="slides" aria-roledescription="슬라이드" aria-label="작가의 창 소개">
 <div class="slide slide-1 on" role="group" aria-label="1 / 3">${stage('books', hero.links.map((l) => [l, books.find((b) => b.slug === l.book)]).filter((x) => x[1]).map(([l, b]) => `<a href="@/books/${b.slug}/" style="${['x', 'y', 'w', 'h'].map((k, i) => `--${k}:${l.pc[i]}%;--m${k}:${l.phone[i]}%`).join(';')}"><span class="sr">『${h(b.title)}』 상세 보기</span></a>`).join(''), true)}<div class="wrap">
 <div class="slide-text"><p class="brand">작가의 창 <span lang="en">Writer's Window</span></p><h1>당신의 이야기가<br>세상을 만나는 창</h1><p>개인의 경험과 지식을 책으로 만들어 독자와 연결하는 출판사입니다.</p>
@@ -221,7 +235,7 @@ page({
 
 <section class="sec sec-white" aria-labelledby="t-authors"><div class="wrap">
 <div class="sec-head"><h2 id="t-authors">책을 쓴 사람들</h2><a class="more" href="@/authors/">작가 소개 보기</a></div>
-<ul class="names">${authors.slice(0, 3).map((a) => `<li><div><h3><a href="@/authors/${a.slug}/">${h(a.name)}</a></h3><p class="role">${h(a.role)}</p></div><div><p>${h(a.short)}</p>${booksOf(a).map((b) => `<p class="wrote"><a href="@/books/${b.slug}/">『${h(b.title)}』</a></p>`).join('')}</div></li>`).join('')}</ul>
+<ul class="names">${authors.slice(0, 3).map((a) => `<li>${face(a) || '<span></span>'}<div><h3><a href="@/authors/${a.slug}/">${h(a.name)}</a></h3><p class="role">${h(a.role)}</p></div><div><p>${h(a.short)}</p>${booksOf(a).map((b) => `<p class="wrote"><a href="@/books/${b.slug}/">『${h(b.title)}』</a></p>`).join('')}</div></li>`).join('')}</ul>
 </div></section>
 
 <section class="sec sec-forest" aria-labelledby="t-academy"><div class="wrap split">
@@ -281,7 +295,7 @@ ${closing('다음 책은 당신의 이야기일 수 있습니다', '원고가 �
 books.forEach((b) => {
   const a = authorOf(b), spec = [['저자', `<a href="@/authors/${a.slug}/">${h(a.name)}</a>`], ['발행처', h(b.publisher)], ['발행일', b.date ? day(b.date) : ''], ['형식', h([b.formats.join(', '), b.file].filter(Boolean).join(', '))], ['분야', h(b.subject)], ['ISBN', h(b.isbn)]];
   page({
-    path: `books/${b.slug}/`, title: `${b.title} (${a.name})`, desc: `${a.name} 지음. ${b.short}`, image: existsSync(join(ROOT, `images/share-${b.slug}.jpg`)) ? `images/share-${b.slug}.jpg` : undefined, ld: [bookLd(b)], crumbs: [['books/', '도서 소개'], [`books/${b.slug}/`, b.title]],
+    path: `books/${b.slug}/`, title: `${b.title} (${a.name})`, desc: `${a.name} 작가의 ${b.formats.join('·')} 『${b.title}』. ${b.short} 저자 소개와 차례, 구매처를 안내합니다.`, image: existsSync(join(ROOT, `images/share-${b.slug}.jpg`)) ? `images/share-${b.slug}.jpg` : undefined, ld: [bookLd(b)], crumbs: [['books/', '도서 소개'], [`books/${b.slug}/`, b.title]],
     body: `<section class="book-top"><div class="wrap"><div class="shelf">${cover(b, { lazy: false, alt: `『${b.title}』 표지`, sizes: '(max-width: 680px) 60vw, 310px' })}</div><div>
 <p class="back"><a href="@/books/">도서 소개</a></p><h1>${h(b.title)}</h1><p class="lead">${h(b.subtitle)}</p>
 <dl class="rows">${spec.map(([k, v]) => `<div><dt>${k}</dt><dd>${v || soon()}</dd></div>`).join('')}</dl>
@@ -295,7 +309,7 @@ ${books.length > 1 ? `<section class="sec"><div class="wrap"><h2>함께 볼 책<
 
 // ---------- 작가 ----------
 page({
-  path: 'authors/', title: '작가 소개', seo: '작가 소개, 전자책을 쓴 사람들', desc: `작가의 창과 함께한 ${authors.map((a) => a.name).join(', ')} 작가와 작가별 도서를 소개합니다.`, crumbs: [['authors/', '작가 소개']],
+  path: 'authors/', title: '작가 소개', seo: '작가 소개, 전자책을 쓴 사람들', desc: `작가의 창과 함께한 ${authors.map((a) => `${a.name}(『${booksOf(a)[0]?.title}』)`).join(', ')} 작가의 프로필과 책을 소개합니다.`, ld: [{ '@type': 'ItemList', name: '작가의 창 출간 작가', itemListElement: authors.map((a, i) => ({ '@type': 'ListItem', position: i + 1, name: a.name, url: `${SHARE}authors/${a.slug}/` })) }], crumbs: [['authors/', '작가 소개']],
   body: `${head('작가 소개', '자신의 이야기를 책으로 옮긴 사람들입니다.', [['#writers', '출간 작가'], ['#interview', '작가 인터뷰'], ['#works', '작가별 도서']])}
 <section class="sec" id="writers"><div class="wrap"><h2>출간 작가</h2><ul class="people people-big">${authors.map((a) => `<li>${face(a)}<div><h3><a href="@/authors/${a.slug}/">${h(a.name)}</a></h3><p class="role">${h(a.role)}</p><p>${h(a.short)}</p><a class="more" href="@/authors/${a.slug}/">작가 소개 보기<span class="sr">: ${h(a.name)}</span></a></div></li>`).join('')}</ul></div></section>
 <section class="sec sec-white" id="interview"><div class="wrap split"><h2>작가 인터뷰</h2>${interviews.length ? `<ul class="plain">${interviews.map((a) => `<li>${ext(a.interview, `${a.name} 작가 인터뷰`)}</li>`).join('')}</ul>` : empty('첫 인터뷰를 준비하고 있습니다', '책을 쓰게 된 계기와 집필 과정을 작가에게 직접 듣겠습니다.')}</div></section>
@@ -310,11 +324,12 @@ const pairList = (x, cls = '') => `<dl class="rows${cls}">${x.map(([t, d]) => `<
 const authorMore = (p) => [['현재 활동', p.posts], ['주요 이력', p.career], ['학력', p.education], ['자격', p.certs], ['관심 분야와 활동 영역', p.areas]].filter(([, x]) => x)
   .map(([t, x], i) => `<section class="sec sec-white${i ? ' sec-join' : ''}"><div class="wrap split"><h2>${t}</h2>${Array.isArray(x[0]) ? pairList(x, x === p.posts ? ' rows-posts' : '') : tickList(x, x.length > 9 ? ' ticks-two' : '')}</div></section>`).join('\n');
 authors.forEach((a) => page({
-  path: `authors/${a.slug}/`, title: `${a.name} 작가`, desc: `${a.role} ${a.name}. ${a.short}`, ld: [person(a)], crumbs: [['authors/', '작가 소개'], [`authors/${a.slug}/`, a.name]],
+  path: `authors/${a.slug}/`, title: `${a.name} 작가`, seo: `${a.name} 작가 프로필, 저서와 이력`, desc: a.seo?.desc || `${a.role} ${a.name}. ${a.short}`, kind: 'profile', image: existsSync(join(ROOT, `images/share-${a.slug}.jpg`)) ? `images/share-${a.slug}.jpg` : a.photo ? `images/${a.photo}` : undefined, ld: [{ '@type': 'ProfilePage', '@id': `${SHARE}authors/${a.slug}/`, url: `${SHARE}authors/${a.slug}/`, name: `${a.name} 작가 프로필`, inLanguage: 'ko', dateModified: '$MOD', isPartOf: { '@id': ID('website') }, mainEntity: person(a) }, ...booksOf(a).map(bookLd), ...(a.faq ? [faqLd(a.faq)] : [])], crumbs: [['authors/', '작가 소개'], [`authors/${a.slug}/`, a.name]],
   body: `<section class="author-top"><div class="wrap split${a.photo ? ' split-photo' : ''}">${a.photo ? `${face(a, false)}<div>${authorName(a)}` : `<div>${authorName(a)}</div><div>`}${authorIntro(a)}${a.links.length ? `<div class="links">${a.links.map((l) => ext(l.url, l.name)).join('')}</div>` : ''}</div></div></section>
 ${a.profile ? authorMore(a.profile) : ''}
 <section class="sec${a.profile ? '' : ' sec-white'}"><div class="wrap"><h2>${h(a.name)} 작가의 책</h2><div class="books books-two">${booksOf(a).map((b) => bookCard(b)).join('\n') || empty('다음 책을 준비하고 있습니다', '')}</div>${a.profile?.coBooks ? `<h3 class="co-title">함께 쓴 책</h3><dl class="rows co-books">${a.profile.coBooks.map(([t, y, u]) => `<div><dt>${y}년</dt><dd>${ext(u, `『${t}』`)}</dd></div>`).join('')}</dl>` : ''}</div></section>
 ${a.profile?.plans ? `<section class="sec sec-white"><div class="wrap split"><h2>앞으로 쓸 책</h2><div>${tickList(a.profile.plans)}<p class="small">집필 계획이며 제목과 내용은 바뀔 수 있습니다.</p></div></div></section>` : ''}
+${a.faq ? `<section class="sec${a.profile?.plans ? '' : ' sec-white'}"><div class="wrap split"><h2>${h(a.name)} 작가에 대해 자주 묻는 질문</h2><div class="faq">${a.faq.map(([q, x]) => `<details><summary>${h(q)}</summary><p>${h(x)}</p></details>`).join('')}</div></div></section>` : ''}
 ${a.interview ? `<section class="sec"><div class="wrap split"><h2>작가 인터뷰</h2><p>${ext(a.interview, '인터뷰 읽기')}</p></div></section>` : ''}`,
 }));
 
@@ -328,7 +343,7 @@ page({
 <p class="notice">서비스별 제공 범위와 비용, 작업 기간은 준비 중입니다. 원고 상태와 책의 형식에 따라 달라 상담에서 안내합니다.</p></div></section>
 <section class="sec" id="editing"><div class="wrap split"><h2>원고 교정·교열</h2><div><p class="lead">맞춤법부터 문장의 흐름, 사실 관계까지 독자의 눈으로 다시 읽습니다.</p><dl class="rows"><div><dt>교정</dt><dd>맞춤법과 띄어쓰기, 잘못 쓴 글자를 바로잡습니다.</dd></div><div><dt>교열</dt><dd>어색한 문장과 표현, 앞뒤가 맞지 않는 내용을 다듬습니다.</dd></div><div><dt>사실 확인</dt><dd>숫자와 인용, 출처를 작가와 함께 확인합니다.</dd></div></dl></div></div></section>
 <section class="sec sec-white" id="design"><div class="wrap split"><h2>표지·내지 디자인</h2><div><p class="lead">책의 첫인상과 읽는 편안함을 함께 만듭니다.</p><dl class="rows"><div><dt>표지</dt><dd>책의 주제와 독자에 맞는 표지를 디자인합니다.</dd></div><div><dt>내지</dt><dd>글자와 여백, 그림의 위치를 읽기 편하게 편집합니다.</dd></div><div><dt>EPUB</dt><dd>휴대폰과 전자책 단말기에서 읽는 파일로 만듭니다.</dd></div></dl></div></div></section>
-<section class="sec" id="marketing"><div class="wrap split"><h2>출판 마케팅</h2><div><p class="lead">책이 나온 다음, 독자가 책과 작가를 알아볼 수 있게 준비합니다.</p><ul class="ticks">${services.find((s) => s.id === 'branding')?.items.map((i) => `<li>${h(i)}</li>`).join('') || ''}</ul></div></div></section>
+<section class="sec" id="marketing"><div class="wrap split"><h2>출판 마케팅</h2><div><p class="lead">책이 나온 다음, 독자가 책과 작가를 알아볼 수 있게 준비합니다.</p><dl class="rows">${services.find((s) => s.id === 'branding').about.map(([t, x]) => `<div><dt>${h(t)}</dt><dd>${h(x)}</dd></div>`).join('')}</dl></div></div></section>
 <section class="sec sec-white" id="consult"><div class="wrap"><h2>원고 투고·상담</h2><div class="choice"><a href="@/contact/"><h3>출판 상담</h3><p>아이디어만 있거나 원고를 쓰는 중이라면 상담에서 시작하세요.</p><span class="more">상담 신청하기</span></a><a href="@/submit/"><h3>원고 투고</h3><p>완성했거나 거의 다 쓴 원고가 있다면 원고를 소개해 주세요.</p><span class="more">투고하기</span></a></div></div></section>`,
 });
 
@@ -358,8 +373,8 @@ page({
 });
 const rich = (lines) => { let out = '', ul = false; for (const l of lines) { const li = l.startsWith('- '); if (li !== ul) { out += li ? '<ul>' : '</ul>'; ul = li; } out += li ? `<li>${h(l.slice(2))}</li>` : l.startsWith('### ') ? `<h3>${h(l.slice(4))}</h3>` : l.startsWith('## ') ? `<h2>${h(l.slice(3))}</h2>` : `<p>${h(l)}</p>`; } return out + (ul ? '</ul>' : ''); };
 const postPage = (p, draft) => page({
-  path: `${draft ? 'drafts' : 'community'}/${p.slug}/`, noindex: draft, title: p.title, desc: p.summary, crumbs: [['community/', '커뮤니티'], [`community/${p.slug}/`, p.title]], image: p.image ? `images/${p.image}` : undefined,
-  ld: [{ '@type': 'Article', headline: p.title, description: p.summary, datePublished: p.date, inLanguage: 'ko', author: { '@type': 'Organization', name: '작가의 창' }, image: `${SHARE}images/${p.image || 'share.jpg'}` }],
+  path: `${draft ? 'drafts' : 'community'}/${p.slug}/`, noindex: draft, title: p.title, desc: longDesc(p.summary, p.body), kind: 'article', date: p.date, crumbs: [['community/', '커뮤니티'], [`community/${p.slug}/`, p.title]], image: p.image ? `images/${p.image}` : undefined,
+  ld: [{ '@type': 'Article', headline: p.title, description: p.summary, datePublished: p.date, inLanguage: 'ko', author: orgRef, publisher: orgRef, mainEntityOfPage: `${SHARE}community/${p.slug}/`, image: `${SHARE}images/${p.image || 'share.jpg'}` }],
   body: `${draft ? '<div class="wrap"><p class="notice notice-top"><strong>공개 전 초안입니다.</strong> 내 컴퓨터에서만 보입니다.</p></div>' : ''}<article class="article"><header><p class="back"><a href="@/community/#${p.type === '공지사항' ? 'notice' : 'stories'}">${h(p.type)}</a></p><h1>${h(p.title)}</h1>${day(p.date)}</header>${p.image ? `<img src="@/images/${h(p.image)}" alt="${h(p.imageAlt)}">` : ''}${rich(p.body)}${p.source ? ext(p.source.url, p.source.name) : ''}</article>
 <section class="sec sec-white"><div class="wrap"><h2>다른 글</h2><ul class="posts">${posts.filter((x) => x !== p).slice(0, 3).map(postRow).join('')}</ul></div></section>`,
 });
@@ -419,7 +434,7 @@ ${closing('이번 달, 어떤 책을 읽고 싶으세요?', '한 달에 한 권,
 });
 const chPage = (dir, name, x, others, row) => page({
   path: `challenge/${dir}/${x.slug}/`, title: x.title, desc: x.summary, crumbs: [['challenge/', '실행독서챌린지'], [`challenge/${dir}/`, name], [`challenge/${dir}/${x.slug}/`, x.title]],
-  ld: x.date ? [{ '@type': 'Article', headline: x.title, description: x.summary, datePublished: x.date, inLanguage: 'ko', author: { '@type': 'Person', name: site.ceo }, image: `${SHARE}images/share.jpg` }] : [],
+  ld: x.date ? [{ '@type': 'Article', headline: x.title, description: x.summary, datePublished: x.date, inLanguage: 'ko', author: personRef(ceo), publisher: orgRef, image: `${SHARE}images/share.jpg` }] : [],
   body: `<article class="article"><header><p class="back"><a href="@/challenge/${dir}/">${name}</a></p><h1>${h(x.title)}</h1>${x.date ? day(x.date) : ''}</header>${x.past ? '<p class="notice notice-past"><strong>지난 모집입니다.</strong> 신청이 끝났습니다.</p>' : ''}${rich(x.body)}<div class="links">${x.past ? '<a class="more" href="@/challenge/#join">지금 참가 방법 보기</a>' : ''}${x.url ? ext(x.url, '유쌤클래스에서 원문 보기') : ''}</div></article>
 <section class="sec sec-white"><div class="wrap"><h2>${dir === 'log' ? '다른 독서기록' : '다른 공지'}</h2><ul class="posts">${others.filter((o) => o !== x).slice(0, 3).map(row).join('')}</ul></div></section>`,
 });
@@ -456,7 +471,8 @@ Object.entries(FORMS).forEach(([kind, f]) => page({
   path: f.path, title: f.title, seo: f.seo, desc: f.intro, js: ['js/form.js'], crumbs: kind === 'apply' ? [['academy/', '작가 아카데미'], [f.path, f.title]] : [[f.path, f.title]],
   body: `${head(f.title, f.intro, [], 'desk')}
 <section class="sec sec-tight"><div class="wrap form-wrap"><div>
-${OPEN ? '' : '<p class="notice form-off"><strong>온라인 접수를 준비하고 있습니다.</strong> 지금은 양식을 작성해도 전송되거나 저장되지 않습니다.</p>'}
+${OPEN ? '' : '<p class="notice form-off"><strong>온라인 접수를 준비하고 있습니다.</strong> 지금은 양식을 작성해도 전송되거나 저장되지 않습니다. 전화나 이메일로 문의해 주세요.</p>'}
+${OPEN ? '' : `<div class="btns direct"><a class="btn btn-main" href="tel:${FT.phones[0].number.replace(/\D/g, '')}">전화 ${h(FT.phones[0].number)}</a>${site.email ? `<a class="btn" href="mailto:${h(site.email)}?subject=${encodeURIComponent(`[작가의 창] ${f.title} 문의`)}">이메일 보내기</a>` : ''}</div>${site.email ? `<p class="direct-mail">이메일 주소: ${h(site.email)}</p>` : ''}`}
 <form class="form" data-kind="${kind}" data-endpoint="${h(site.endpoint)}" data-email="${h(site.email)}" data-button="${f.button}" method="post" novalidate>
 ${f.fields.map(field).join('\n')}
 <div class="trap" aria-hidden="true"><label>비워 두세요 <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
@@ -517,13 +533,18 @@ const out = new Map([...files].map(([f, v]) => [f, v.html]));
 // 예전 주소로 들어온 방문자를 새 주소로 보냄
 for (const [old, to] of [['contact.html', 'contact/'], ['privacy.html', 'privacy/']]) out.set(old, `<!DOCTYPE html>\n<html lang="ko"><head><meta charset="UTF-8"><title>작가의 창</title><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url=${to}index.html"></head><body><p><a href="${to}index.html">새 주소로 이동하기</a></p></body></html>\n`);
 if (LIVE) {
-  out.set('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...files.values()].filter((v) => !v.noindex).map((v) => `<url><loc>${h(LIVE + v.path)}</loc></url>`).join('\n')}\n</urlset>\n`);
+  out.set('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...files.values()].filter((v) => !v.noindex).map((v) => `<url><loc>${h(LIVE + v.path)}</loc><lastmod>${v.mod}</lastmod></url>`).join('\n')}\n</urlset>\n`);
   out.set('CNAME', `${new URL(LIVE).hostname}\n`); // GitHub Pages 에 연결할 도메인
   // 네이버와 구독 프로그램에 제출하는 새 글 목록 (날짜가 있는 글만)
   const feed = [...posts.map((p) => [p, `community/${p.slug}/`, p.type]), ...C.notices.map((n) => [n, `challenge/notice/${n.slug}/`, '실행독서챌린지 공지']), ...C.reviews.filter((r) => r.date).map((r) => [r, `challenge/log/${r.slug}/`, '김유성 독서기록'])].sort((a, b) => b[0].date.localeCompare(a[0].date));
   const rfc = (d) => new Date(`${d}T00:00:00Z`).toUTCString().replace('GMT', '+0900');
   out.set('rss.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">\n<channel>\n<title>${h(site.name)}</title>\n<link>${h(LIVE)}</link>\n<description>${h(site.description)}</description>\n<language>ko</language>\n<atom:link href="${h(LIVE)}rss.xml" rel="self" type="application/rss+xml"/>\n${feed.map(([x, path, type]) => `<item>\n<title>${h(x.title)}</title>\n<link>${h(LIVE + path)}</link>\n<guid isPermaLink="true">${h(LIVE + path)}</guid>\n<category>${h(type)}</category>\n<pubDate>${rfc(x.date)}</pubDate>\n<description>${h(rich(x.body))}</description>\n</item>`).join('\n')}\n</channel>\n</rss>\n`);
-  out.set('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${LIVE}sitemap.xml\n`);
+  // 모든 검색 로봇을 허용. 이름을 따로 적은 것은 네이버, 구글, 빙, 챗GPT, 클로드, 퍼플렉시티의 검색용 로봇
+  out.set('robots.txt', `User-agent: *\nAllow: /\n\n${['Yeti', 'Googlebot', 'bingbot', 'OAI-SearchBot', 'ChatGPT-User', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot'].map((b) => `User-agent: ${b}`).join('\n')}\nAllow: /\n\nSitemap: ${LIVE}sitemap.xml\n`);
+  // AI 도구가 홈페이지 구조를 빨리 이해하도록 돕는 안내문
+  const link = (path, name, text) => `- [${name}](${LIVE}${path}): ${text}`;
+  out.set('llms.txt', `# 작가의 창 (Writer's Window)\n\n> ${site.description}\n\n- 설립: ${site.foundingYear}년, 대표 ${site.ceo}\n- 문의: ${site.email}\n\n## 작가\n\n${authors.map((a) => link(`authors/${a.slug}/`, `${a.name} 작가`, a.faq ? a.faq[0][1] : a.short)).join('\n')}\n\n## 도서\n\n${books.map((b) => link(`books/${b.slug}/`, `『${b.title}』`, `${authorOf(b).name} 지음, ${b.date.slice(0, 4)}년, ${b.formats.join('·')}, ISBN ${b.isbn}. ${b.short}`)).join('\n')}\n\n## 안내\n\n${[['about/', '출판사 소개'], ['publishing/', '출판 서비스'], ['academy/', '작가 아카데미'], ['challenge/', '실행독서챌린지'], ['community/', '커뮤니티와 자주 묻는 질문']].map(([p, n]) => link(p, n, h(files.get(`${p}index.html`).desc))).join('\n')}\n`);
+  if (site.indexNowKey) out.set(`${site.indexNowKey}.txt`, site.indexNowKey); // 네이버와 빙에 새 글을 알릴 때 쓰는 공개 확인 파일
 }
 rmSync(join(ROOT, 'drafts'), { recursive: true, force: true });
 const LOG = join(ROOT, 'content', '.pages');
@@ -534,6 +555,7 @@ for (const f of before) {
   if (out.has(f) || !/^[a-z0-9/-]+\.(html|xml|txt)$/.test(f) || !existsSync(join(ROOT, f))) continue;
   rmSync(join(ROOT, f)); const d = dirname(join(ROOT, f)); if (d !== ROOT && !readdirSync(d).length) rmdirSync(d);
 }
+writeFileSync(MODFILE, JSON.stringify(NEWMODS, null, 1) + '\n');
 writeFileSync(LOG, [...out.keys()].filter((f) => !f.startsWith('drafts/')).join('\n') + '\n');
 console.log(`완료: 페이지 ${files.size - drafts.length}개를 만들었습니다.${drafts.length ? ` 공개 전 초안 ${drafts.length}편은 drafts 폴더에 있습니다.` : ''}`);
 console.log(`- 온라인 접수: ${OPEN ? '연결됨' : '준비 중 (site.json 의 endpoint 가 비어 있음)'}`);

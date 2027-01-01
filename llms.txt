@@ -1,0 +1,26 @@
+# 작가의 창 (Writer's Window)
+
+> 작가의 창(Writer's Window)은 개인의 경험과 지식을 책으로 만들어 독자와 연결하는 출판사입니다. 전자책·종이책 출판, 작가 아카데미, 제작 지원과 작가 마케팅을 안내합니다.
+
+- 설립: 2026년, 대표 김유성
+- 문의: kyseong3@naver.com
+
+## 작가
+
+- [김유성 작가](https://writerswindow.com/authors/kim-yuseong/): 김유성 작가는 출판사 작가의 창 대표이자 AI콘텐츠마케팅연구소 유쌤클래스 소장입니다. ‘친절한유성쌤’이라는 이름으로 활동하며, 25년 넘는 방송·미디어 현장 경험을 바탕으로 생성형 AI와 AI 영상제작을 가르칩니다.
+- [김진아 작가](https://writerswindow.com/authors/kim-jina/): 김진아 작가는 시니어와 지역 주민에게 스마트폰과 생성형 AI 활용을 가르치는 디지털·AI 교육 강사입니다. 도시락 가게를 7년간 운영한 뒤 평생교육학을 공부하고 강사가 되었습니다.
+- [김용연 작가](https://writerswindow.com/authors/kim-yongyeon/): 김용연 작가는 대기업에서 32년간 식품 연구개발과 품질관리, 식품안전 업무를 한 뒤 작가이자 지식 콘텐츠 크리에이터로 활동하고 있습니다. OPL(One Point Lab)이라는 이름을 함께 씁니다.
+
+## 도서
+
+- [『AI 영상제작의 기초부터 실전까지』](https://writerswindow.com/books/ai-video/): 김유성 지음, 2026년, 전자책, ISBN 9791139073553. 영상 제작의 72가지 핵심 개념과 생성형 AI 콘텐츠 제작 실무를 담았습니다.
+- [『하다 보니, 어릴 적 꿈을 향해 가고 있었다』](https://writerswindow.com/books/childhood-dream/): 김진아 지음, 2026년, 전자책, ISBN 9791139073560. 자영업 7년을 지나 디지털 강사에 도전한 이야기를 담은 에세이입니다.
+- [『안전한 식탁의 비밀』](https://writerswindow.com/books/safe-table/): 김용연 지음, 2026년, 전자책, ISBN 9791139074994. 장보기부터 보관, 조리, 남은 음식까지 가정에서 실천하는 식품안전을 안내합니다.
+
+## 안내
+
+- [출판사 소개](https://writerswindow.com/about/): 작가의 창은 김유성 대표가 2026년에 설립한 출판사입니다. 출판 철학, 대표 소개, 연혁을 안내합니다.
+- [출판 서비스](https://writerswindow.com/publishing/): 전자책·종이책 출판, 원고 교정·교열, 표지·내지 디자인, 출판 마케팅까지 상담부터 홍보까지의 절차를 안내합니다.
+- [작가 아카데미](https://writerswindow.com/academy/): 전자책 출판, 종이책 출판, AI 글쓰기 등 작가의 창이 준비하는 교육 과정과 기간을 안내합니다.
+- [실행독서챌린지](https://writerswindow.com/challenge/): 한 달에 한 권, 읽고 싶은 책을 골라 4주간 읽고 매일 기록하는 온라인 독서모임입니다. 월 회비는 10,000원입니다.
+- [커뮤니티와 자주 묻는 질문](https://writerswindow.com/community/): 작가의 창 공지사항과 출판 이야기, 출판과 교육에 관해 자주 묻는 질문을 모았습니다.
